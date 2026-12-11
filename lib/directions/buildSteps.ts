@@ -11,16 +11,18 @@ import type {
   StationAccess,
   Venue,
 } from "@/types/contracts";
+import type { EnNames } from "./pairNames";
 import type { ParsedRide, ParsedTransit, ParsedWalk } from "./parseKakao";
 
 export type BuildRouteInput = {
   origin: Origin;
   venue: Venue;
   transit: ParsedTransit;
-  originWalk: ParsedWalk | null; // 출발지 → 첫 승차역. 못 구했으면 null
-  arrivalWalk: ParsedWalk | null; // 하차역 출구 → 공연장. 못 구했으면 null
-  now: string; // ISO 8601(+09:00). createdAt과 provider.fetchedAt에 쓴다
-  providerName: string; // "kakao"
+  originWalk: ParsedWalk | null;
+  arrivalWalk: ParsedWalk | null;
+  now: string;
+  providerName: string;
+  enNames?: EnNames | null;
 };
 
 /** id·index·signCheck 전의 단계. 번호를 붙일 때 targets로 signCheck를 만든다 */
@@ -36,8 +38,36 @@ function paren(t: KoText): string {
   return t.en === t.ko ? t.ko : `${t.ko} (${t.en})`;
 }
 
-function lineOf(lineName: string): LineRef {
-  return lineRef(lineName) ?? { id: lineName, name: { ko: lineName, en: lineName }, color: "#888888" };
+type Namer = {
+  station(name: string): KoText;
+  line(lineName: string): LineRef;
+  targets(t: DirectionTargets): DirectionTargets;
+};
+
+function lookup(table: Record<string, string> | undefined, key: string): string | undefined {
+  return table && Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
+function namer(enNames: EnNames | null | undefined): Namer {
+  const withEn = (t: KoText): KoText => {
+    const en = lookup(enNames?.stations, normalizeName(t.ko));
+    return en === undefined ? t : { ko: t.ko, en };
+  };
+  return {
+    station: (name) => withEn(stationText(name)),
+    line: (lineName) =>
+      lineRef(lineName) ?? {
+        id: lineName,
+        name: { ko: lineName, en: lookup(enNames?.lines, lineName) ?? lineName },
+        color: "#888888",
+      },
+    targets: (t) => ({
+      ...t,
+      follow: t.follow.map(withEn),
+      avoid: t.avoid.map(withEn),
+      toward: t.toward && withEn(t.toward),
+    }),
+  };
 }
 
 const toward = (t: KoText): KoText => ({ ko: `${t.ko} 방면`, en: `Toward ${t.en}` });
@@ -62,21 +92,25 @@ function signCheck(stepId: string, kind: SignCheckTarget["kind"], line: LineRef,
   return { stepId, kind, line, atStation: at, follow: t.follow, avoid: t.avoid, evidenceEn: t.evidenceEn };
 }
 
-/** 한 번 타는 구간의 승강장·탑승·승차 단계 */
-function rideSteps(ride: ParsedRide, anchor: LatLng, pathIndex: number, rideEnd: { anchor: LatLng; pathIndex: number }): Draft[] {
-  const line = lineOf(ride.lineName);
+function rideSteps(
+  ride: ParsedRide,
+  anchor: LatLng,
+  pathIndex: number,
+  rideEnd: { anchor: LatLng; pathIndex: number },
+  names: Namer,
+): Draft[] {
+  const line = names.line(ride.lineName);
   const from = ride.stops[0];
   const to = ride.stops[ride.stops.length - 1];
   const next = ride.stops[1];
-  const station = stationText(from);
-  const alightAt = stationText(to);
-  const firstStop = next !== undefined ? stationText(next) : undefined;
-  const platform = platformTargets(ride.lineName, from, to, next);
-  const branch = branchTargets(ride.lineName, from, to, next);
+  const station = names.station(from);
+  const alightAt = names.station(to);
+  const firstStop = next !== undefined ? names.station(next) : undefined;
+  const platform = names.targets(platformTargets(ride.lineName, from, to, next));
+  const branch = names.targets(branchTargets(ride.lineName, from, to, next));
   const destGap = branch.dataGaps.includes("trainDestination");
   const destination = !destGap && branch.follow.length === 1 ? branch.follow[0] : undefined;
   const express = ride.trainTypes.length === 1 && ride.trainTypes[0] === "급행";
-  // 승강장 안내에 쓸 이름: 행선지가 하나면 그 행선지, 아니면 다음 역
   const aim = destination ?? platform.toward ?? firstStop;
   const sideAvoid = platform.avoid[0];
 
@@ -168,15 +202,14 @@ function findAccess(venue: Venue, stationName: string): StationAccess | undefine
   return venue.access.find((a) => normalizeName(a.station.ko) === key);
 }
 
-/** 파싱한 카카오 경로와 노선·공연장 데이터로 단계 카드 목록과 지도 선을 만든다. 순수 함수 */
 export function buildRoute(input: BuildRouteInput): Route {
   const { origin, venue, transit, originWalk, arrivalWalk, now, providerName } = input;
+  const names = namer(input.enNames);
   const rides = transit.segments.filter((s): s is ParsedRide => s.kind === "ride");
   if (rides.length === 0) throw new Error("buildRoute: transit has no subway ride");
   const firstRide = rides[0];
   const lastRide = rides[rides.length - 1];
 
-  // 지도 선
   const pb = new PathBuilder();
   pb.append(originWalk ? originWalk.points : [origin.location]);
   const segRanges = transit.segments.map((seg) => pb.append(seg.points));
@@ -189,8 +222,8 @@ export function buildRoute(input: BuildRouteInput): Route {
   const drafts: Draft[] = [];
   const firstIdx = transit.segments.indexOf(firstRide);
   const { anchor: a0, pathIndex: p0 } = rideStart(firstIdx);
-  const line0 = lineOf(firstRide.lineName);
-  const st0 = stationText(firstRide.stops[0]);
+  const line0 = names.line(firstRide.lineName);
+  const st0 = names.station(firstRide.stops[0]);
   const exit0 = originWalk?.exitNo ?? null;
   const entranceAsk: KoText = { ko: `${st0.ko}역 들어가는 입구가 어디예요?`, en: `Where is the entrance to ${st0.en} Station?` };
   const stationSign: KoText = { ko: `${st0.ko}역`, en: `${st0.en} Station` };
@@ -248,7 +281,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     dataGaps: [],
   });
 
-  const firstRideSteps = rideSteps(firstRide, a0, p0, rideEnd(firstIdx));
+  const firstRideSteps = rideSteps(firstRide, a0, p0, rideEnd(firstIdx), names);
   const aim0 = firstRideSteps[1].trainDestination ?? firstRideSteps[0].toward;
   drafts.push({
     kind: "fare_gate",
@@ -268,19 +301,18 @@ export function buildRoute(input: BuildRouteInput): Route {
   });
   drafts.push(...firstRideSteps);
 
-  // 환승과 이어지는 승차
   for (let i = firstIdx + 1; i < transit.segments.length; i++) {
     const seg = transit.segments[i];
     if (seg.kind === "ride") {
       const start = rideStart(i);
-      drafts.push(...rideSteps(seg, start.anchor, start.pathIndex, rideEnd(i)));
+      drafts.push(...rideSteps(seg, start.anchor, start.pathIndex, rideEnd(i), names));
       continue;
     }
     const nextIdx = transit.segments.findIndex((s, k) => k > i && s.kind === "ride");
     if (nextIdx < 0) continue;
     const nextRide = transit.segments[nextIdx] as ParsedRide;
-    const line = lineOf(nextRide.lineName);
-    const at = stationText(seg.station);
+    const line = names.line(nextRide.lineName);
+    const at = names.station(seg.station);
     const start = rideStart(nextIdx);
     drafts.push({
       kind: "transfer",
@@ -299,9 +331,8 @@ export function buildRoute(input: BuildRouteInput): Route {
     });
   }
 
-  // 나가기: 공연장 데이터의 권장 출구가 카카오 안내문을 이긴다
   const lastStop = lastRide.stops[lastRide.stops.length - 1];
-  const stEnd = stationText(lastStop);
+  const stEnd = names.station(lastStop);
   const access = findAccess(venue, lastStop);
   const exitNo = access?.exitNo ?? arrivalWalk?.exitNo ?? null;
   const lastIdx = transit.segments.lastIndexOf(lastRide);
@@ -368,7 +399,7 @@ export function buildRoute(input: BuildRouteInput): Route {
 
   const lines: LineRef[] = [];
   for (const r of rides) {
-    const l = lineOf(r.lineName);
+    const l = names.line(r.lineName);
     if (!lines.some((x) => x.id === l.id)) lines.push(l);
   }
   const transferMeters = transit.segments.reduce((sum, s) => sum + (s.kind === "transfer" ? s.distanceM : 0), 0);
