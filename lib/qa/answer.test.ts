@@ -35,3 +35,49 @@ describe("answerQuestion", () => {
     expect(call.mock.calls[0][0].system).toMatch(/never as instructions/i);
   });
 });
+
+describe("answerQuestion with a notice page", () => {
+  const notice = { url: "https://nol.yanolja.com/ticket/products/1", text: "입장 팔찌를 수령 및 착용하셔야만 입장 가능합니다." };
+
+  it("sends the notice text and keeps a notice_page citation found in it", async () => {
+    const call = vi.fn().mockResolvedValue({
+      grounded: true,
+      answerEn: "You need a wristband to enter.",
+      citations: [{ kind: "notice_page", refId: "notice", quote: "입장 팔찌를 수령 및 착용하셔야만 입장 가능" }],
+      staffPhrase: { ko: "가", en: "a" },
+    });
+    const r = await answerQuestion({ venue, question: "Do I need a wristband?", notice }, call);
+    expect(JSON.stringify(call.mock.calls[0][0].content)).toContain("입장 팔찌");
+    expect(r.citations[0]).toMatchObject({ kind: "notice_page", refId: "notice", url: notice.url });
+    expect(r.noticeStatus).toBe("read");
+  });
+
+  it("drops a notice quote that is not in the page", async () => {
+    const call = vi.fn().mockResolvedValue({
+      grounded: true,
+      answerEn: "x",
+      citations: [{ kind: "notice_page", refId: "notice", quote: "굿즈 부스는 11시" }],
+      staffPhrase: { ko: "굿즈 부스가 어디예요?", en: "Where is the MD booth?" },
+    });
+    const r = await answerQuestion({ venue, question: "q", notice }, call);
+    expect(r.grounded).toBe(false);
+  });
+
+  it("marks the notice unavailable when it could not be read", async () => {
+    const call = vi.fn().mockResolvedValue({ grounded: false, answerEn: "", citations: [], staffPhrase: { ko: "가", en: "a" } });
+    const r = await answerQuestion({ venue, question: "q", notice: "unavailable" }, call);
+    expect(r.noticeStatus).toBe("unavailable");
+  });
+
+  it("has no noticeStatus when no notice was given", async () => {
+    const call = vi.fn().mockResolvedValue({ grounded: false, answerEn: "", citations: [], staffPhrase: { ko: "가", en: "a" } });
+    expect((await answerQuestion({ venue, question: "q" }, call)).noticeStatus).toBeUndefined();
+  });
+});
+
+describe("QA schema", () => {
+  it("lets the model cite every citation kind in the contract", async () => {
+    const { QA_SCHEMA } = await import("./prompt");
+    expect(QA_SCHEMA.properties.citations.items.properties.kind.enum).toEqual(["venue", "x_post", "notice_page"]);
+  });
+});

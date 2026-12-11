@@ -1,4 +1,5 @@
 import { callClaudeJson, type CallClaudeJsonArgs } from "@/lib/llm/claude";
+import type { NoticePage } from "@/lib/notice/client";
 import type { QaAnswer, Venue, XPost } from "@/types/contracts";
 import { QA_SCHEMA, QA_SYSTEM } from "./prompt";
 import { buildRefs } from "./refs";
@@ -8,14 +9,15 @@ type Caller = <T>(args: CallClaudeJsonArgs) => Promise<T>;
 
 export const MAX_POSTS = 20;
 
-export type AnswerInput = { venue: Venue; question: string; officialPosts?: XPost[] };
+export type AnswerInput = { venue: Venue; question: string; officialPosts?: XPost[]; notice?: NoticePage | "unavailable" };
 
 export async function answerQuestion(
-  { venue, question, officialPosts = [] }: AnswerInput,
+  { venue, question, officialPosts = [], notice }: AnswerInput,
   call: Caller = callClaudeJson,
 ): Promise<QaAnswer> {
   const posts = officialPosts.slice(0, MAX_POSTS);
-  const items = [...buildRefs(venue, posts).values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
+  const page = notice === "unavailable" ? undefined : notice;
+  const items = [...buildRefs(venue, posts, page).values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
 
   const draft = await call<QaDraft>({
     system: QA_SYSTEM,
@@ -29,5 +31,7 @@ export async function answerQuestion(
     effort: "low",
   });
 
-  return verifyCitations(draft, venue, posts);
+  const answer = verifyCitations(draft, venue, posts, page);
+  if (notice === undefined) return answer;
+  return { ...answer, noticeStatus: page ? "read" : "unavailable" };
 }
