@@ -1,0 +1,14 @@
+{
+  "status": "unsupported_venue",
+  "venueId": null,
+  "candidates": [],
+  "extracted": {
+    "artist": "NOVA9",
+    "eventTitle": "NOVA9 FANMEETING",
+    "dates": ["2026-12-20"],
+    "venueText": "Jangchung Arena"
+  },
+  "evidenceEn": "The poster says \"Jangchung Arena\". It is not one of the supported venues.",
+  "ignoredInstructions": [],
+  "suggestedAccountQuery": "NOVA9"
+}

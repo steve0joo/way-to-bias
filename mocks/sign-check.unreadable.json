@@ -1,0 +1,12 @@
+{
+  "verdict": "UNREADABLE",
+  "headlineEn": "Can't read this sign",
+  "readTexts": [],
+  "evidence": {
+    "fromPhotoEn": "The photo is too blurry to read.",
+    "fromRouteDataEn": "You are looking for 마천 Macheon."
+  },
+  "ignored": [],
+  "nextActionEn": "Retake the photo closer and steadier, or ask staff.",
+  "staffPhrase": { "ko": "마천 가는 열차 타는 곳이 어디예요?", "en": "Where is the platform for trains to Macheon?" }
+}

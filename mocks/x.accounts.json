@@ -1,0 +1,38 @@
+{
+  "query": "NOVA9",
+  "candidates": [
+    {
+      "userId": null,
+      "handle": "NOVA9_official",
+      "displayName": "NOVA9 (노바나인)",
+      "verifiedType": "unknown",
+      "followers": null,
+      "bio": "NOVA9 Official X",
+      "avatarUrl": null,
+      "profileUrl": "https://x.com/NOVA9_official",
+      "signalsEn": ["Handle appears on the poster", "Listed in this show's venue data", "Recent posts found by X search"],
+      "recentPosts": [
+        {
+          "id": "2130588258923446272",
+          "handle": "NOVA9_official",
+          "text": "[공지] NOVA9 WORLD TOUR [ORBIT] IN SEOUL 공식 MD 현장 판매 안내",
+          "createdAt": "2026-12-09T18:00:00+09:00",
+          "url": "https://x.com/NOVA9_official/status/2130588258923446272",
+          "hasMedia": true
+        }
+      ]
+    },
+    {
+      "userId": null,
+      "handle": "nova9_fanpage",
+      "displayName": "NOVA9 fan updates",
+      "verifiedType": "unknown",
+      "followers": null,
+      "bio": "fan account",
+      "avatarUrl": null,
+      "profileUrl": "https://x.com/nova9_fanpage",
+      "signalsEn": ["Bio says \"fan account\""],
+      "recentPosts": []
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "query": "Gwanghwamun",
+  "places": [
+    { "id": "kakao-0001", "label": "Gwanghwamun Square", "labelKo": "광화문광장", "location": { "lat": 37.5726, "lng": 126.9769 } }
+  ]
+}

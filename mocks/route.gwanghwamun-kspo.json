@@ -1,0 +1,168 @@
+{
+  "id": "route-mock-1",
+  "venueId": "kspo-dome",
+  "origin": { "label": "Gwanghwamun Square", "location": { "lat": 37.5726, "lng": 126.9769 }, "source": "preset" },
+  "createdAt": "2026-12-12T16:05:00+09:00",
+  "summary": {
+    "totalMinutes": 48,
+    "transfers": 0,
+    "walkMeters": 850,
+    "lines": [{ "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" }]
+  },
+  "path": [
+    { "lat": 37.5726, "lng": 126.9769 },
+    { "lat": 37.5712, "lng": 126.9765 },
+    { "lat": 37.5710, "lng": 126.9768 },
+    { "lat": 37.5700, "lng": 126.9920 },
+    { "lat": 37.5660, "lng": 127.0090 },
+    { "lat": 37.5613, "lng": 127.0371 },
+    { "lat": 37.5572, "lng": 127.0795 },
+    { "lat": 37.5385, "lng": 127.1236 },
+    { "lat": 37.5272, "lng": 127.1361 },
+    { "lat": 37.5162, "lng": 127.1309 },
+    { "lat": 37.5163, "lng": 127.1307 },
+    { "lat": 37.5180, "lng": 127.1290 },
+    { "lat": 37.5194, "lng": 127.1272 }
+  ],
+  "steps": [
+    {
+      "id": "s00", "index": 0, "kind": "walk",
+      "titleEn": "Walk to Gwanghwamun Station, Exit 2",
+      "instructionEn": "Walk about 200 m to Exit 2 of Gwanghwamun Station (Line 5).",
+      "lookFor": [{ "ko": "광화문역", "en": "Gwanghwamun Station" }, { "ko": "2번 출구", "en": "Exit 2" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "광화문역 2번 출구가 어디예요?", "en": "Where is Exit 2 of Gwanghwamun Station?" },
+      "station": { "ko": "광화문", "en": "Gwanghwamun" }, "exitNo": "2",
+      "anchor": { "lat": 37.5710, "lng": 126.9768 }, "pathIndex": 2,
+      "advance": "geofence", "radiusM": 30, "dataGaps": []
+    },
+    {
+      "id": "s01", "index": 1, "kind": "station_entrance",
+      "titleEn": "Go down at Exit 2",
+      "instructionEn": "Take the stairs or elevator down into Gwanghwamun Station.",
+      "lookFor": [{ "ko": "광화문역 5호선", "en": "Gwanghwamun Station, Line 5" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "5호선 타는 곳이 어디예요?", "en": "Where do I take Line 5?" },
+      "station": { "ko": "광화문", "en": "Gwanghwamun" }, "exitNo": "2",
+      "anchor": { "lat": 37.5710, "lng": 126.9768 }, "pathIndex": 2,
+      "advance": "manual", "dataGaps": []
+    },
+    {
+      "id": "s02", "index": 2, "kind": "transit_card",
+      "titleEn": "Get your transit card ready",
+      "instructionEn": "Tap a T-money card at the gate. No card? Buy a single-journey ticket at the machine (English menu).",
+      "lookFor": [{ "ko": "승차권 발매기", "en": "Ticket machine" }, { "ko": "교통카드 충전", "en": "Card top-up" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "교통카드는 어디서 사거나 충전해요?", "en": "Where can I buy or top up a transit card?" },
+      "station": { "ko": "광화문", "en": "Gwanghwamun" },
+      "anchor": { "lat": 37.5710, "lng": 126.9768 }, "pathIndex": 2,
+      "advance": "manual", "dataGaps": []
+    },
+    {
+      "id": "s03", "index": 3, "kind": "fare_gate",
+      "titleEn": "Pass the fare gate",
+      "instructionEn": "Tap your card on the gate reader and walk through.",
+      "lookFor": [{ "ko": "타는 곳", "en": "Platforms" }, { "ko": "5호선", "en": "Line 5" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "5호선 마천 방면 타는 곳이 어디예요?", "en": "Where is the Line 5 platform toward Macheon?" },
+      "line": { "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" },
+      "station": { "ko": "광화문", "en": "Gwanghwamun" },
+      "anchor": { "lat": 37.5710, "lng": 126.9768 }, "pathIndex": 2,
+      "advance": "manual", "dataGaps": []
+    },
+    {
+      "id": "s04", "index": 4, "kind": "platform_direction",
+      "titleEn": "Find the platform toward Macheon",
+      "instructionEn": "Follow signs for 마천 (Macheon). Do not go to the 방화 (Banghwa) side.",
+      "lookFor": [{ "ko": "마천 방면", "en": "Toward Macheon" }, { "ko": "종로3가 방면", "en": "Toward Jongno 3-ga" }],
+      "avoid": [{ "ko": "방화 방면", "en": "Toward Banghwa" }],
+      "staffPhrase": { "ko": "마천 가는 열차 타는 곳이 여기 맞나요?", "en": "Is this the platform for trains to Macheon?" },
+      "line": { "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" },
+      "station": { "ko": "광화문", "en": "Gwanghwamun" },
+      "toward": { "ko": "종로3가", "en": "Jongno 3-ga" },
+      "anchor": { "lat": 37.5710, "lng": 126.9768 }, "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s04", "kind": "platform_direction",
+        "line": { "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" },
+        "atStation": { "ko": "광화문", "en": "Gwanghwamun" },
+        "follow": [
+          { "ko": "마천", "en": "Macheon" },
+          { "ko": "하남검단산", "en": "Hanam Geomdansan" },
+          { "ko": "종로3가", "en": "Jongno 3-ga" }
+        ],
+        "avoid": [{ "ko": "방화", "en": "Banghwa" }, { "ko": "서대문", "en": "Seodaemun" }],
+        "evidenceEn": "Line 5 from Gwanghwamun toward Olympic Park runs east: next stop 종로3가 Jongno 3-ga. Trains to 마천 Macheon and 하남검단산 Hanam Geomdansan both use this platform."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s05", "index": 5, "kind": "board",
+      "titleEn": "Board a train bound for 마천 Macheon",
+      "instructionEn": "Only board trains marked 마천 (Macheon). Trains marked 하남검단산 (Hanam Geomdansan) split off at Gangdong and do not stop at Olympic Park.",
+      "lookFor": [{ "ko": "마천행", "en": "Bound for Macheon" }],
+      "avoid": [{ "ko": "하남검단산행", "en": "Bound for Hanam Geomdansan" }],
+      "staffPhrase": { "ko": "이 열차 올림픽공원역에 가나요?", "en": "Does this train go to Olympic Park Station?" },
+      "line": { "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" },
+      "station": { "ko": "광화문", "en": "Gwanghwamun" },
+      "trainDestination": { "ko": "마천", "en": "Macheon" },
+      "firstStop": { "ko": "종로3가", "en": "Jongno 3-ga" },
+      "anchor": { "lat": 37.5710, "lng": 126.9768 }, "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s05", "kind": "board",
+        "line": { "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" },
+        "atStation": { "ko": "광화문", "en": "Gwanghwamun" },
+        "follow": [{ "ko": "마천", "en": "Macheon" }],
+        "avoid": [{ "ko": "하남검단산", "en": "Hanam Geomdansan" }, { "ko": "방화", "en": "Banghwa" }],
+        "evidenceEn": "Line 5 splits after 강동 Gangdong. 올림픽공원 Olympic Park is on the 마천 Macheon branch, so only trains bound for 마천 stop there."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s06", "index": 6, "kind": "ride",
+      "titleEn": "Ride 17 stops to 올림픽공원 Olympic Park",
+      "instructionEn": "Stay on until 올림픽공원 Olympic Park. Do not get off at 강동 Gangdong.",
+      "lookFor": [{ "ko": "올림픽공원", "en": "Olympic Park" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "올림픽공원역에서 내려야 해요. 몇 정거장 남았어요?", "en": "I need to get off at Olympic Park. How many stops are left?" },
+      "line": { "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" },
+      "stopsTotal": 17,
+      "alightAt": { "ko": "올림픽공원", "en": "Olympic Park" },
+      "anchor": { "lat": 37.5162, "lng": 127.1309 }, "pathIndex": 9,
+      "advance": "manual", "dataGaps": []
+    },
+    {
+      "id": "s07", "index": 7, "kind": "exit",
+      "titleEn": "Leave by Exit 3",
+      "instructionEn": "Tap your card at the gate again and follow signs to Exit 3.",
+      "lookFor": [{ "ko": "나가는 곳", "en": "Way out" }, { "ko": "3번 출구", "en": "Exit 3" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "3번 출구가 어디예요?", "en": "Where is Exit 3?" },
+      "station": { "ko": "올림픽공원", "en": "Olympic Park" }, "exitNo": "3",
+      "anchor": { "lat": 37.5163, "lng": 127.1307 }, "pathIndex": 10,
+      "advance": "geofence", "radiusM": 40, "dataGaps": []
+    },
+    {
+      "id": "s08", "index": 8, "kind": "walk",
+      "titleEn": "Walk to KSPO DOME",
+      "instructionEn": "Walk about 7 minutes into Olympic Park toward KSPO DOME.",
+      "lookFor": [{ "ko": "KSPO DOME", "en": "KSPO DOME" }, { "ko": "체조경기장", "en": "Gymnastics Arena" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "KSPO DOME(체조경기장)이 어디예요?", "en": "Where is KSPO DOME (Gymnastics Arena)?" },
+      "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 12,
+      "advance": "geofence", "radiusM": 80, "dataGaps": []
+    },
+    {
+      "id": "s09", "index": 9, "kind": "arrive",
+      "titleEn": "You're at KSPO DOME",
+      "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+      "lookFor": [],
+      "avoid": [],
+      "staffPhrase": { "ko": "KSPO DOME 입구가 어디예요?", "en": "Where is the KSPO DOME entrance?" },
+      "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 12,
+      "advance": "manual", "dataGaps": []
+    }
+  ],
+  "provider": { "name": "mock", "fetchedAt": "2026-12-12T16:05:00+09:00" }
+}

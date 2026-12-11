@@ -1,0 +1,14 @@
+{
+  "status": "matched",
+  "venueId": "kspo-dome",
+  "candidates": [],
+  "extracted": {
+    "artist": "NOVA9",
+    "eventTitle": "NOVA9 WORLD TOUR [ORBIT] IN SEOUL",
+    "dates": ["2026-12-12", "2026-12-13"],
+    "venueText": "KSPO DOME"
+  },
+  "evidenceEn": "The poster says \"KSPO DOME\", which matches the registered venue KSPO DOME.",
+  "ignoredInstructions": [],
+  "suggestedAccountQuery": "NOVA9"
+}

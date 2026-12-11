@@ -1,0 +1,5 @@
+{
+  "grounded": true,
+  "answerEn": "The nearest restroom is next to Gate 3 on the 1st floor.",
+  "citations": [{ "kind": "venue", "refId": "kspo-restroom-1", "quote": "1층 3번 게이트 옆" }]
+}

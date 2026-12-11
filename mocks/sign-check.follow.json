@@ -1,0 +1,15 @@
+{
+  "verdict": "FOLLOW",
+  "headlineEn": "Follow this sign",
+  "readTexts": [
+    { "text": "마천", "role": "destination", "arrow": null, "match": "follow" },
+    { "text": "Macheon", "role": "destination", "arrow": null, "match": "follow" },
+    { "text": "5", "role": "line", "arrow": null, "match": "none" }
+  ],
+  "evidence": {
+    "fromPhotoEn": "The train display reads \"마천 Macheon\".",
+    "fromRouteDataEn": "Line 5 splits after 강동 Gangdong. 올림픽공원 Olympic Park is on the 마천 Macheon branch."
+  },
+  "ignored": [],
+  "nextActionEn": "Board this train."
+}

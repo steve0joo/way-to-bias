@@ -1,0 +1,21 @@
+{
+  "alerts": [
+    {
+      "id": "2130588258923446272",
+      "category": "goods",
+      "titleEn": "On-site MD sales: booth info posted",
+      "summaryEn": "The official account posted on-site MD sales info for the Seoul show.",
+      "quote": "공식 MD 현장 판매 안내",
+      "post": {
+        "id": "2130588258923446272",
+        "handle": "NOVA9_official",
+        "text": "[공지] NOVA9 WORLD TOUR [ORBIT] IN SEOUL 공식 MD 현장 판매 안내",
+        "createdAt": "2026-12-09T18:00:00+09:00",
+        "url": "https://x.com/NOVA9_official/status/2130588258923446272",
+        "hasMedia": true
+      }
+    }
+  ],
+  "scannedPosts": 7,
+  "checkedAt": "2026-12-12T15:58:00+09:00"
+}

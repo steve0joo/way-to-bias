@@ -1,0 +1,14 @@
+{
+  "verdict": "NOT_THIS_WAY",
+  "headlineEn": "Not this way",
+  "readTexts": [
+    { "text": "하남검단산", "role": "destination", "arrow": null, "match": "avoid" },
+    { "text": "Hanam Geomdansan", "role": "destination", "arrow": null, "match": "avoid" }
+  ],
+  "evidence": {
+    "fromPhotoEn": "The train display reads \"하남검단산 Hanam Geomdansan\".",
+    "fromRouteDataEn": "Trains to 하남검단산 Hanam Geomdansan leave the 마천 Macheon branch after 강동 Gangdong and skip Olympic Park."
+  },
+  "ignored": [],
+  "nextActionEn": "Do not board. Wait for a train marked 마천 Macheon."
+}

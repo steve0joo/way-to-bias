@@ -1,0 +1,62 @@
+{
+  "id": "kspo-dome",
+  "name": { "ko": "올림픽공원 KSPO DOME(체조경기장)", "en": "KSPO DOME (Olympic Gymnastics Arena)" },
+  "aliases": ["KSPO DOME", "KSPO돔", "올림픽체조경기장", "체조경기장", "Olympic Gymnastics Arena", "Olympic Hall Gymnastics"],
+  "address": { "ko": "서울특별시 송파구 올림픽로 424", "en": "424 Olympic-ro, Songpa-gu, Seoul" },
+  "location": { "lat": 37.5194, "lng": 127.1272 },
+  "arrivalRadiusM": 80,
+  "access": [
+    {
+      "station": { "ko": "올림픽공원", "en": "Olympic Park" },
+      "lines": ["5호선", "9호선"],
+      "exitNo": "3",
+      "exitLocation": { "lat": 37.5163, "lng": 127.1307 },
+      "walkMinutes": 7
+    }
+  ],
+  "facilities": [
+    {
+      "id": "kspo-restroom-1",
+      "kind": "restroom",
+      "name": { "ko": "화장실", "en": "Restroom" },
+      "where": { "ko": "1층 3번 게이트 옆", "en": "Next to Gate 3, 1F" },
+      "eventSpecific": false,
+      "source": { "label": "목업", "checkedAt": "2026-12-10" }
+    },
+    {
+      "id": "kspo-fanclub-1",
+      "kind": "fanclub_booth",
+      "name": { "ko": "공식 팬클럽 부스", "en": "Official fan club booth" },
+      "where": { "ko": "KSPO DOME 앞 광장 왼쪽 천막", "en": "Tent on the left side of the plaza in front of KSPO DOME" },
+      "hoursEn": "12:00-17:00 on show days",
+      "notesEn": "Bring your membership card or app QR.",
+      "eventSpecific": true,
+      "source": { "label": "목업", "checkedAt": "2026-12-10" }
+    },
+    {
+      "id": "kspo-goods-1",
+      "kind": "goods_booth",
+      "name": { "ko": "MD 판매 부스", "en": "Official MD (goods) booth" },
+      "where": { "ko": "평화의 광장 MD 부스", "en": "MD booth at Peace Plaza" },
+      "hoursEn": "11:00 until sold out",
+      "notesEn": "Card payment only.",
+      "eventSpecific": true,
+      "source": { "label": "목업", "checkedAt": "2026-12-10" }
+    }
+  ],
+  "events": [
+    {
+      "id": "nova9-2026-seoul",
+      "artist": "NOVA9",
+      "title": { "ko": "NOVA9 월드투어 서울", "en": "NOVA9 World Tour in Seoul" },
+      "dates": ["2026-12-12", "2026-12-13"],
+      "officialXHandle": "NOVA9_official",
+      "goods": [
+        { "id": "nova9-lightstick", "name": { "ko": "공식 응원봉", "en": "Official light stick" }, "priceKrw": 45000 },
+        { "id": "nova9-tee", "name": { "ko": "투어 티셔츠", "en": "Tour T-shirt" }, "priceKrw": 39000, "notesEn": "S/M/L/XL" }
+      ],
+      "source": { "label": "목업", "checkedAt": "2026-12-10" }
+    }
+  ],
+  "sources": [{ "label": "목업", "checkedAt": "2026-12-10" }]
+}
