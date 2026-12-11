@@ -243,6 +243,16 @@ describe("NavigateScreen", () => {
     expect(onMode).toHaveBeenCalledExactlyOnceWith("sim");
   });
 
+  it("keeps Ask someone and Try Simulated walk on one row, with Location is off describing the button", () => {
+    setup(0);
+    sendDenied();
+    const ask = screen.getByRole("button", { name: "Ask someone" });
+    const trySim = screen.getByRole("button", { name: "Try Simulated walk" });
+    expect(trySim.parentElement).toBe(ask.parentElement);
+    const describedBy = trySim.getAttribute("aria-describedby");
+    expect(describedBy && document.getElementById(describedBy)?.textContent).toBe("Location is off");
+  });
+
   it("shows Location is off when navigator.geolocation is missing", () => {
     Object.defineProperty(navigator, "geolocation", { value: undefined, configurable: true });
     setup(0);
