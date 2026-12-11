@@ -24,6 +24,11 @@ export function Drawer({
   const dragStartY = useRef<number | null>(null);
   const ignoreNextClick = useRef(false);
 
+  function setExpanded(next: boolean) {
+    onExpandedChange(next);
+    if (!next) handleRef.current?.focus();
+  }
+
   function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
     dragStartY.current = event.clientY;
     ignoreNextClick.current = false;
@@ -41,10 +46,10 @@ export function Drawer({
     const deltaY = event.clientY - startY;
     if (deltaY < -DRAG_THRESHOLD_PX) {
       ignoreNextClick.current = true;
-      onExpandedChange(true);
+      setExpanded(true);
     } else if (deltaY > DRAG_THRESHOLD_PX) {
       ignoreNextClick.current = true;
-      onExpandedChange(false);
+      setExpanded(false);
     }
   }
 
@@ -53,13 +58,12 @@ export function Drawer({
       ignoreNextClick.current = false;
       return;
     }
-    onExpandedChange(!expanded);
+    setExpanded(!expanded);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== "Escape" || !expanded) return;
-    onExpandedChange(false);
-    handleRef.current?.focus();
+    setExpanded(false);
   }
 
   return (
