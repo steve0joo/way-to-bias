@@ -1,7 +1,7 @@
 import type { RideQuery, RideTargets, TargetResolver } from "@/lib/lines/resolveTargets";
 import type { LatLng, Origin, Route, Venue } from "@/types/contracts";
-import { assembleRoute, pickTransitRoutes } from "./alternatives";
 import { buildRoute, findAccess } from "./buildSteps";
+import { labelRoutes, pickCandidates } from "./criteria";
 import { pairTransitNames, type EnNames } from "./pairNames";
 import {
   parseTransitRoutes,
@@ -11,7 +11,7 @@ import {
   type ParsedTransitRoute,
   type ParsedWalk,
 } from "./parseKakao";
-import { buildWalkRoute, preferWalkOnly, shouldTryWalkOnly } from "./walkOnly";
+import { buildWalkRoute, shouldTryWalkOnly } from "./walkOnly";
 
 export class RouteNotFoundError extends Error {
   constructor(message = "No route found") {
@@ -132,20 +132,18 @@ export async function getRoute(
     tryWalkOnly ? walk(origin.location, venue.location) : Promise.resolve(null),
   ]);
 
-  const { primary, others } = pickTransitRoutes(parseTransitRoutes(rawKo));
+  const [fastest, ...others] = pickCandidates(parseTransitRoutes(rawKo));
   const enNames = rawEn === null ? null : pairTransitNames(rawKo, rawEn);
   const build = (transit: ParsedTransitRoute) => buildTransitRoute(input, transit, enNames, calls);
 
-  const [transitRoute, ...otherRoutes] = await Promise.all([
-    primary ? build(primary) : Promise.resolve(null),
+  const built = await Promise.all([
+    fastest ? build(fastest) : Promise.resolve(null),
     ...others.map((transit) => orNull(build(transit))),
   ]);
 
-  const route = assembleRoute({
-    transit: transitRoute,
-    others: otherRoutes.filter((r): r is Route => r !== null),
+  const route = labelRoutes({
+    transit: built.filter((r): r is Route => r !== null),
     walkOnly: walkOnly && buildWalkRoute({ origin, venue, walk: walkOnly, now, providerName: PROVIDER_NAME }),
-    preferWalk: preferWalkOnly(walkOnly, primary?.totalSec ?? null),
   });
   if (!route) throw new RouteNotFoundError();
   return route;

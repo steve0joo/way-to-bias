@@ -115,9 +115,9 @@ describe("buildRoute: 광화문→KSPO DOME", () => {
     expect(board.dataGaps).toEqual([]);
   });
 
-  it("signCheck는 갈림길 두 단계에만 있고 목업 s04·s05와 같다", () => {
-    const withCheck = route.steps.filter((s) => s.signCheck);
-    expect(withCheck.map((s) => s.kind)).toEqual(["platform_direction", "board"]);
+  it("갈림길 두 단계의 signCheck는 목업 s04·s05와 같고, 그 밖에는 개찰구·출구 단계에만 있다", () => {
+    expect(route.steps.filter((s) => s.signCheck).map((s) => s.kind)).toEqual(["fare_gate", "platform_direction", "board", "exit"]);
+    const withCheck = route.steps.filter((s) => s.kind === "platform_direction" || s.kind === "board");
     for (const step of withCheck) {
       const mock = mockSteps.find((m) => m.kind === step.kind)!;
       expect(step.signCheck!.stepId).toBe(step.id);
@@ -512,7 +512,7 @@ describe("buildRoute: 버스가 낀 경로", () => {
     expect(board.titleEn).toBe(`Take bus ${bus.buses[0].name}`);
     expect(board.advance).toBe("manual");
     for (const s of [board, one(route, "bus_stop"), one(route, "bus_ride")]) {
-      expect(s.signCheck).toBeUndefined();
+      if (s.kind !== "bus_stop") expect(s.signCheck).toBeUndefined();
       expect(s.line).toBeUndefined();
       expect(s.trainDestination).toBeUndefined();
       expect(s.toward).toBeUndefined();
@@ -618,7 +618,7 @@ describe("buildRoute: 버스가 낀 경로", () => {
     expect(exit.staffPhrase.ko).not.toMatch(/\d번 출구/);
     expect(route.summary.mode).toBe("bus_and_subway");
     expect(route.summary.lines.map((l) => l.id)).toEqual(["5"]);
-    expect(route.steps.filter((s) => s.signCheck).map((s) => s.kind)).toEqual(["platform_direction", "board"]);
+    expect(route.steps.filter((s) => s.signCheck).map((s) => s.kind)).toEqual(["fare_gate", "platform_direction", "board", "bus_stop"]);
     expectWellFormed(route);
   });
 
@@ -674,9 +674,298 @@ describe("buildRoute: 버스가 낀 경로", () => {
     for (const transit of routes) expectWellFormed(build(transit));
   });
 
-  it("지하철만 있는 경로는 ParsedTransitRoute로 넘겨도 mode 말고는 같다", () => {
+  it("지하철만 있는 경로는 ParsedTransitRoute로 넘겨도 mode와 id 말고는 같다", () => {
     const route = build(routes[0]);
+    const old = gwanghwamun();
     expect(route.summary.mode).toBe("subway");
-    expect(route).toEqual(gwanghwamun());
+    expect(route.id).toBe(old.id.replace("-subway-", "-r0-"));
+    expect({ ...route, id: old.id }).toEqual(old);
+  });
+});
+
+describe("buildRoute: 환승 카드와 판정 대상", () => {
+  const line = (n: string) => ({ ko: `${n}호선`, en: `Line ${n}` });
+  const hongdaeKspo = (overrides: Partial<Parameters<typeof buildRoute>[0]> = {}) =>
+    buildRoute({
+      origin: HONGDAE,
+      venue: KSPO,
+      transit: transit("hongdae-kspo"),
+      originWalk: null,
+      arrivalWalk: null,
+      now: NOW,
+      providerName: "kakao",
+      ...overrides,
+    });
+  const withLines = (lines: { ko: string; en: string }[]): RideTargets => {
+    const base: DirectionTargets = {
+      line: null,
+      follow: [{ ko: "중앙보훈병원", en: "VHS Medical Center" }],
+      avoid: [{ ko: "개화", en: "Gaehwa" }],
+      toward: { ko: "국회의사당", en: "National Assembly" },
+      evidenceEn: "Seoul Open Data timetable: test",
+      dataGaps: [],
+    };
+    return { branch: base, platform: base, source: "timetable", linesAtBoarding: lines };
+  };
+
+  it("환승 단계: 걷는 거리 96m, 4분, dataGaps 없음, 칸 필드 없음, 갈아타는 곳을 묻는 문장", () => {
+    const step = one(hongdaeKspo(), "transfer");
+    expect(step.walkMeters).toBe(96);
+    expect(step.walkMinutes).toBe(4);
+    expect(step.dataGaps).toEqual([]);
+    expect("transferCar" in step).toBe(false);
+    expect(step.staffPhrase.ko).toContain("갈아타는 곳");
+    expect(step.avoid).toEqual([]);
+  });
+
+  it("환승 단계의 toward는 다음 platform_direction과 같고 안내 문장에 시간과 방면이 있다", () => {
+    const route = hongdaeKspo();
+    const step = one(route, "transfer");
+    const nextPlatform = route.steps.slice(step.index + 1).find((s) => s.kind === "platform_direction")!;
+    const nextBoard = route.steps.slice(step.index + 1).find((s) => s.kind === "board")!;
+    expect(step.toward).toBeDefined();
+    expect(step.toward).toEqual(nextPlatform.toward);
+    expect(step.trainDestination).toEqual(nextBoard.trainDestination);
+    expect(step.instructionEn).toContain("4 min");
+    expect(step.instructionEn).toContain("100 m");
+    expect(step.instructionEn).toContain("toward");
+    expect(step.instructionEn).toContain(`(${nextBoard.trainDestination!.ko}`);
+  });
+
+  it("다음 구간의 linesAtBoarding이 있으면 avoid는 갈아탈 노선을 뺀 전부", () => {
+    const step = one(hongdaeKspo({ rideTargets: [null, withLines([line("2"), line("9")])] }), "transfer");
+    const sc = step.signCheck!;
+    expect(sc.stepId).toBe(step.id);
+    expect(sc.kind).toBe("transfer");
+    expect(sc.line?.id).toBe("9");
+    expect(sc.atStation.ko).toBe("당산");
+    expect(sc.follow).toEqual([line("9")]);
+    expect(sc.avoid).toEqual([line("2")]);
+    expect(sc.evidenceEn).toContain("Seoul Open Data");
+    expect(sc.evidenceEn).toBe(
+      "Your route changes to Line 9 at 당산 Dangsan. Seoul Open Data lists 2호선 Line 2, 9호선 Line 9 at this station.",
+    );
+  });
+
+  it("세 노선 역에서 4호선 → 5호선이면 avoid는 2호선, 4호선", () => {
+    const parsed = transit("hongdae-kspo");
+    const rides = parsed.segments.filter((s): s is ParsedRide => s.kind === "ride");
+    const segments = parsed.segments.map((s) =>
+      s === rides[0] ? { ...s, lineName: "4호선" } : s === rides[1] ? { ...s, lineName: "5호선" } : s,
+    );
+    const route = hongdaeKspo({
+      transit: { ...parsed, segments },
+      rideTargets: [null, withLines([line("2"), line("4"), line("5")])],
+    });
+    const sc = one(route, "transfer").signCheck!;
+    expect(sc.follow).toEqual([line("5")]);
+    expect(sc.avoid).toEqual([line("2"), line("4")]);
+  });
+
+  it("rideTargets가 없으면 avoid는 타고 온 노선 하나이고 Seoul Open Data를 말하지 않는다", () => {
+    const sc = one(hongdaeKspo(), "transfer").signCheck!;
+    expect(sc.follow).toEqual([line("9")]);
+    expect(sc.avoid).toEqual([line("2")]);
+    expect(sc.evidenceEn).toBe("Your route changes to Line 9 at 당산 Dangsan.");
+    expect(sc.evidenceEn).not.toContain("Seoul Open Data");
+  });
+
+  it("다음 board에 trainDestination이 없으면 환승 단계에도 없고 괄호가 없다", () => {
+    const t = withLines([line("2"), line("9")]);
+    t.branch = { ...t.branch, follow: [{ ko: "가", en: "Ga" }, { ko: "나", en: "Na" }] };
+    const step = one(hongdaeKspo({ rideTargets: [null, t] }), "transfer");
+    expect(step.trainDestination).toBeUndefined();
+    expect(step.instructionEn).toContain("toward");
+    expect(step.instructionEn).not.toContain("trains)");
+  });
+
+  it("다음 platform에 toward가 없으면 Then take 문장이 없다", () => {
+    const t = withLines([line("2"), line("9")]);
+    t.platform = { ...t.platform, toward: null };
+    const route = hongdaeKspo({ rideTargets: [null, t] });
+    const step = one(route, "transfer");
+    const nextPlatform = route.steps.slice(step.index + 1).find((s) => s.kind === "platform_direction")!;
+    expect(nextPlatform.toward).toBeUndefined();
+    expect(step.toward).toBeUndefined();
+    expect(step.instructionEn).not.toContain("Then take");
+  });
+
+  it("광화문→KSPO: 공연장 데이터 출구 3·4면 exit 판정 대상은 두 출구", () => {
+    const venue: Venue = { ...KSPO, access: [{ ...KSPO.access[0], exitNo: "3·4" }] };
+    const step = one(gwanghwamun({ venue }), "exit");
+    const sc = step.signCheck!;
+    expect(sc.stepId).toBe(step.id);
+    expect(sc.kind).toBe("exit");
+    expect(sc.line?.id).toBe("5");
+    expect(sc.atStation.ko).toBe("올림픽공원");
+    expect(sc.follow).toEqual([
+      { ko: "3번 출구", en: "Exit 3" },
+      { ko: "4번 출구", en: "Exit 4" },
+    ]);
+    expect(sc.avoid).toEqual([]);
+    expect(sc.evidenceEn).toContain("venue data");
+    expect(sc.evidenceEn).toContain("Exit 3·4");
+    expect(step.avoid).toEqual([]);
+  });
+
+  it("공연장 데이터에 역이 없고 카카오 도보 안내문의 출구를 쓰면 follow 하나, 근거는 Kakao", () => {
+    const noAccess: Venue = { ...KSPO, access: [] };
+    const sc = one(gwanghwamun({ venue: noAccess, arrivalWalk: walk("arrival.gwanghwamun-kspo") }), "exit").signCheck!;
+    expect(sc.follow).toEqual([{ ko: "4번 출구", en: "Exit 4" }]);
+    expect(sc.evidenceEn).toContain("Kakao");
+    expect(sc.evidenceEn).toContain("Exit 4");
+  });
+
+  it("출구 번호를 모르는 exit에는 signCheck가 없다", () => {
+    const noAccess: Venue = { ...KSPO, access: [] };
+    expect(one(gwanghwamun({ venue: noAccess, arrivalWalk: null }), "exit").signCheck).toBeUndefined();
+    const busAfter = buildRoute({
+      origin: GWANGHWAMUN,
+      venue: KSPO,
+      transit: parseTransitRoutes(fixture("transit.gwanghwamun-kspo"))![1],
+      originWalk: null,
+      arrivalWalk: null,
+      now: NOW,
+      providerName: "kakao",
+    });
+    expect(one(busAfter, "exit").signCheck).toBeUndefined();
+  });
+
+  it("signCheck는 platform_direction, board, transfer, 번호 있는 exit, fare_gate, bus_stop에만 붙고 stepId가 단계 id와 같다", () => {
+    const allowed = new Set(["platform_direction", "board", "transfer", "exit", "fare_gate", "bus_stop"]);
+    const routes = [
+      hongdaeKspo(),
+      gwanghwamun(),
+      ...parseTransitRoutes(fixture("transit.gwanghwamun-kspo"))!.map((t) =>
+        buildRoute({ origin: GWANGHWAMUN, venue: KSPO, transit: t, originWalk: null, arrivalWalk: null, now: NOW, providerName: "kakao" }),
+      ),
+    ];
+    for (const route of routes) {
+      for (const s of route.steps) {
+        if (!s.signCheck) continue;
+        expect(allowed.has(s.kind)).toBe(true);
+        expect(s.signCheck.stepId).toBe(s.id);
+        if (s.kind === "exit") expect(s.exitNo).toBeDefined();
+      }
+      expect(route.steps.some((s) => (s.kind === "bus_board" || s.kind === "bus_ride") && s.signCheck)).toBe(false);
+    }
+  });
+});
+
+describe("buildRoute: 노선 표지와 버스 정류장 표지 판정 대상", () => {
+  const line = (n: string) => ({ ko: `${n}호선`, en: `Line ${n}` });
+  const routes = parseTransitRoutes(fixture("transit.gwanghwamun-kspo"))!;
+  const build = (transit: ParsedTransitRoute, overrides: Partial<Parameters<typeof buildRoute>[0]> = {}) =>
+    buildRoute({
+      origin: GWANGHWAMUN,
+      venue: KSPO,
+      transit,
+      originWalk: null,
+      arrivalWalk: null,
+      now: NOW,
+      providerName: "kakao",
+      ...overrides,
+    });
+  const withLines = (lines: { ko: string; en: string }[]): RideTargets => {
+    const base: DirectionTargets = {
+      line: null,
+      follow: [{ ko: "마천", en: "Macheon" }],
+      avoid: [{ ko: "방화", en: "Banghwa" }],
+      toward: { ko: "종로3가", en: "Jongno 3-ga" },
+      evidenceEn: "Seoul Open Data timetable: test",
+      dataGaps: [],
+    };
+    return { branch: base, platform: base, source: "timetable", linesAtBoarding: lines };
+  };
+
+  it("광화문→KSPO: fare_gate는 line 판정, follow 5호선, rideTargets가 없으면 avoid 없음", () => {
+    const step = one(gwanghwamun(), "fare_gate");
+    const sc = step.signCheck!;
+    expect(sc.stepId).toBe(step.id);
+    expect(sc.kind).toBe("line");
+    expect(sc.line?.id).toBe("5");
+    expect(sc.atStation.ko).toBe("광화문");
+    expect(sc.follow).toEqual([line("5")]);
+    expect(sc.avoid).toEqual([]);
+    expect(sc.evidenceEn).toBe("Your route boards Line 5 at 광화문 Gwanghwamun.");
+    expect(step.avoid).toEqual([]);
+  });
+
+  it("linesAtBoarding이 5·3·1호선이면 avoid는 3호선, 1호선이고 근거에 Seoul Open Data", () => {
+    const sc = one(gwanghwamun({ rideTargets: [withLines([line("5"), line("3"), line("1")])] }), "fare_gate").signCheck!;
+    expect(sc.follow).toEqual([line("5")]);
+    expect(sc.avoid).toEqual([line("3"), line("1")]);
+    expect(sc.evidenceEn).toContain("Seoul Open Data");
+    expect(sc.evidenceEn).toBe(
+      "Your route boards Line 5 at 광화문 Gwanghwamun. Seoul Open Data lists 5호선 Line 5, 3호선 Line 3, 1호선 Line 1 at this station.",
+    );
+  });
+
+  it("환승 경로의 fare_gate는 한 번이라 line 판정도 한 번이다", () => {
+    const route = buildRoute({
+      origin: HONGDAE,
+      venue: KSPO,
+      transit: transit("hongdae-kspo"),
+      originWalk: null,
+      arrivalWalk: null,
+      now: NOW,
+      providerName: "kakao",
+    });
+    expect(route.steps.filter((s) => s.signCheck?.kind === "line")).toHaveLength(1);
+    expect(one(route, "fare_gate").signCheck?.line?.id).toBe("2");
+  });
+
+  it("버스 다음에 지하철을 다시 타면 두 번째 fare_gate에도 붙는다", () => {
+    const [ride5, link, bus] = routes[1].segments;
+    const route = build({
+      mode: "bus_and_subway",
+      totalSec: 3600,
+      transfers: 2,
+      segments: [ride5, link, bus, link, routes[0].segments[0]],
+    });
+    const gates = ofKind(route, "fare_gate");
+    expect(gates).toHaveLength(2);
+    for (const g of gates) {
+      expect(g.signCheck?.kind).toBe("line");
+      expect(g.signCheck?.stepId).toBe(g.id);
+    }
+  });
+
+  it("bus_stop: bus_stop 판정, line 키 없음, follow는 다음 bus_board의 버스 이름 순서, avoid 없음", () => {
+    for (const transit of routes.filter((t) => t.segments.some((s) => s.kind === "bus"))) {
+      const route = build(transit);
+      for (const stopStep of ofKind(route, "bus_stop")) {
+        const board = route.steps.slice(stopStep.index + 1).find((s) => s.kind === "bus_board")!;
+        const sc = stopStep.signCheck!;
+        expect(sc.stepId).toBe(stopStep.id);
+        expect(sc.kind).toBe("bus_stop");
+        expect("line" in sc).toBe(false);
+        expect(sc.atStation).toEqual(stopStep.station);
+        expect(sc.follow.map((f) => f.ko)).toEqual(board.buses!.map((b) => b.name));
+        expect(sc.follow.map((f) => f.en)).toEqual(board.buses!.map((b) => b.name));
+        expect(sc.avoid).toEqual([]);
+        expect(stopStep.avoid).toEqual([]);
+      }
+    }
+  });
+
+  it("bus_stop 근거 문장은 버스 번호와 타는 정류장을 말한다", () => {
+    const bus = routes[14].segments.find((s): s is ParsedBus => s.kind === "bus")!;
+    const sc = one(build(routes[14]), "bus_stop").signCheck!;
+    const names = bus.buses.map((b) => b.name);
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+    expect(sc.evidenceEn).toBe(`Kakao directions board bus ${list} at ${bus.stops[0]}.`);
+  });
+
+  it("bus_board, bus_ride, station_entrance에는 signCheck가 없고 모든 signCheck의 stepId가 단계 id와 같다", () => {
+    for (const transit of routes) {
+      const route = build(transit);
+      for (const s of route.steps) {
+        if (s.kind === "bus_board" || s.kind === "bus_ride" || s.kind === "station_entrance") {
+          expect(s.signCheck).toBeUndefined();
+        }
+        if (s.signCheck) expect(s.signCheck.stepId).toBe(s.id);
+      }
+    }
   });
 });

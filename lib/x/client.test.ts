@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createXClient, XApiError } from "./client";
+import { createXClient, XApiError, fetchTweetImage } from "./client";
 
 type Call = { url: string; init: RequestInit };
 
@@ -126,5 +126,56 @@ describe("createXClient", () => {
     const { fetch } = fakeFetch();
     const err = await createXClient({ consumerKey: "", consumerSecret: "", fetch }).searchUsers("a").catch((e) => e);
     expect(err.code).toBe("UPSTREAM_ERROR");
+  });
+
+  it("타임라인은 사진 주소를 함께 받아 글에 붙인다", async () => {
+    const { fetch, calls } = fakeFetch(
+      token(),
+      json(200, {
+        data: [
+          { id: "5", text: "MD", author_id: "9", attachments: { media_keys: ["3_1", "7_2"] } },
+          { id: "6", text: "hi", author_id: "9" },
+        ],
+        includes: {
+          media: [
+            { media_key: "3_1", type: "photo", url: "https://pbs.twimg.com/media/A.jpg" },
+            { media_key: "7_2", type: "video" },
+          ],
+        },
+      }),
+    );
+    const tweets = await createXClient({ ...opts, fetch }).userTweets("9");
+    expect(calls[1].url).toContain("expansions=attachments.media_keys");
+    expect(calls[1].url).toContain("media.fields=url%2Ctype");
+    expect(tweets[0].image_urls).toEqual(["https://pbs.twimg.com/media/A.jpg"]);
+    expect(tweets[1].image_urls).toBeUndefined();
+  });
+});
+
+describe("fetchTweetImage", () => {
+  const png = () => new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/png" } });
+
+  it("X 사진 주소만 받아 base64로 돌려준다", async () => {
+    const fetch = vi.fn(async () => png()) as unknown as typeof globalThis.fetch;
+    const img = await fetchTweetImage("https://pbs.twimg.com/media/A.jpg", fetch);
+    expect(img).toEqual({ base64: "AQID", mediaType: "image/png" });
+  });
+
+  it("다른 주소는 부르지 않는다", async () => {
+    const fetch = vi.fn() as unknown as typeof globalThis.fetch;
+    expect(await fetchTweetImage("https://evil.example/a.jpg", fetch)).toBeNull();
+    expect(await fetchTweetImage("http://pbs.twimg.com/media/A.jpg", fetch)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("실패, 이미지가 아닌 응답, 너무 큰 사진은 null", async () => {
+    const fail = vi.fn(async () => new Response("", { status: 404 })) as unknown as typeof globalThis.fetch;
+    expect(await fetchTweetImage("https://pbs.twimg.com/media/A.jpg", fail)).toBeNull();
+    const html = vi.fn(async () => new Response("<html>", { headers: { "content-type": "text/html" } })) as unknown as typeof globalThis.fetch;
+    expect(await fetchTweetImage("https://pbs.twimg.com/media/A.jpg", html)).toBeNull();
+    const big = vi.fn(async () => new Response(new Uint8Array(5 * 1024 * 1024 + 1), { headers: { "content-type": "image/jpeg" } })) as unknown as typeof globalThis.fetch;
+    expect(await fetchTweetImage("https://pbs.twimg.com/media/A.jpg", big)).toBeNull();
+    const thrown = vi.fn(async () => { throw new Error("net"); }) as unknown as typeof globalThis.fetch;
+    expect(await fetchTweetImage("https://pbs.twimg.com/media/A.jpg", thrown)).toBeNull();
   });
 });

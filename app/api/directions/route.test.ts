@@ -17,6 +17,8 @@ afterEach(() => {
 it.each([
   ["bus", "route.bus"],
   ["walk", "route.walk"],
+  ["transfer", "route.transfer"],
+  ["criteria", "route.criteria"],
 ])("serves the %s variant mock", async (variant, file) => {
   const expected = JSON.parse(readFileSync(join(process.cwd(), "mocks", `${file}.json`), "utf8"));
   const res = await POST(new Request(`http://localhost/api/directions?mock=${variant}`, { method: "POST" }));
@@ -121,14 +123,15 @@ describe("real directions", () => {
     expect(made.every((c) => c.auth === "KakaoAK test-key")).toBe(true);
   });
 
-  it("returns alternatives in the same response, all from Kakao", async () => {
+  it("labels the route by criteria: Gwanghwamun is the fastest, fewest-transfer and least-walking route at once", async () => {
     vi.stubGlobal("fetch", kakaoFetch());
 
     const route = await (await POST(directionsRequest(validBody()))).json();
     expect(route.summary.mode).toBe("subway");
-    expect(route.alternatives.map((r: { summary: { mode: string } }) => r.summary.mode)).toEqual(["bus_and_subway", "bus"]);
-    for (const r of [route, ...route.alternatives]) expect(r.provider.name).toBe("kakao");
-    for (const alt of route.alternatives) expect(alt).not.toHaveProperty("alternatives");
+    expect(route.criteria).toEqual(["fastest", "fewest_transfers", "least_walking"]);
+    expect(route.id).toMatch(/^route-kspo-dome-r0-/);
+    expect(route.provider.name).toBe("kakao");
+    expect(route).not.toHaveProperty("alternatives");
   });
 
   it("stamps createdAt with the current KST time", async () => {

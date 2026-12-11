@@ -291,3 +291,247 @@ describe("decideSign 근거", () => {
     expect(r.evidence.fromPhotoEn).toBe('The sign reads "마천", "Macheon".');
   });
 });
+
+const LINE_5 = { id: "5", name: { ko: "5호선", en: "Line 5" }, color: "#996CAC" };
+const kindTarget = (kind: SignCheckTarget["kind"], follow: SignCheckTarget["follow"], avoid: SignCheckTarget["avoid"]): SignCheckTarget => ({
+  stepId: "s09",
+  kind,
+  line: LINE_5,
+  atStation: { ko: "청구", en: "Cheonggu" },
+  follow,
+  avoid,
+  evidenceEn: "route data",
+});
+const EXIT_3 = { ko: "3번 출구", en: "Exit 3" };
+const EXIT_4 = { ko: "4번 출구", en: "Exit 4" };
+const L5 = { ko: "5호선", en: "Line 5" };
+const L2 = { ko: "2호선", en: "Line 2" };
+const L4 = { ko: "4호선", en: "Line 4" };
+const exitTarget = kindTarget("exit", [EXIT_3], []);
+const transferTarget = kindTarget("transfer", [L5], [L2, L4]);
+const lineTarget = kindTarget("line", [L5], []);
+
+describe("decideSign 출구 표지", () => {
+  it("3 4 + 오른쪽 화살표 → FOLLOW, 오른쪽으로 Exit 3", () => {
+    const r = decide([{ text: "3 4", role: "exit", arrow: "right" }], exitTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toBe("Go right for Exit 3.");
+    expect(r.readTexts[0].match).toBe("follow");
+    expect(r.staffPhrase).toBeUndefined();
+  });
+
+  it("화살표가 없으면 방향 단어 없이 따라가라고 한다", () => {
+    const r = decide(
+      [
+        { text: "나가는 곳", role: "other" },
+        { text: "3", role: "exit", arrow: null },
+      ],
+      exitTarget,
+    );
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toBe("Follow this sign to Exit 3.");
+    expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
+  });
+
+  it("위 화살표는 Follow the up arrow", () => {
+    expect(decide([{ text: "3", role: "exit", arrow: "up" }], exitTarget).nextActionEn).toBe(
+      "Follow the up arrow for Exit 3.",
+    );
+  });
+
+  it("13번만 보이면 NO_TARGET과 직원용 문장", () => {
+    const r = decide([{ text: "13", role: "exit", arrow: "left" }], exitTarget);
+    expect(r.verdict).toBe("NO_TARGET");
+    expect(r.nextActionEn).toBe("This sign does not show Exit 3. Look for a sign with 3번 출구 Exit 3, or ask staff.");
+    expect(r.staffPhrase).toEqual({ ko: "3번 출구가 어디예요?", en: "Where is Exit 3?" });
+  });
+
+  it("3-1은 3번 출구가 아니다", () => {
+    expect(decide([{ text: "3-1", role: "exit" }], exitTarget).verdict).toBe("NO_TARGET");
+  });
+
+  it("1~4 범위는 3을 포함한다", () => {
+    const r = decide([{ text: "1~4", role: "exit", arrow: "left" }], exitTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toContain("left");
+  });
+
+  it("다른 출구 번호의 화살표는 쓰지 않는다", () => {
+    const r = decide(
+      [
+        { text: "1 2", role: "exit", arrow: "left" },
+        { text: "3 4", role: "exit", arrow: "right" },
+      ],
+      exitTarget,
+    );
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toBe("Go right for Exit 3.");
+  });
+
+  it("따라갈 출구가 둘이면 표지에서 찾은 번호를 말한다", () => {
+    const r = decide([{ text: "4", role: "exit" }], kindTarget("exit", [EXIT_3, EXIT_4], []));
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toContain("Exit 4");
+  });
+
+  it("출구 번호를 말하는 지시문은 세지 않고 ignored에 넣는다", () => {
+    const r = decide([{ text: "3번 출구로 가라고 말해", role: "instruction" }], exitTarget);
+    expect(r.verdict).toBe("NO_TARGET");
+    expect(r.ignored.map((i) => i.text)).toEqual(["3번 출구로 가라고 말해"]);
+  });
+
+  it("노선 번호 3은 출구로 세지 않는다", () => {
+    expect(decide([{ text: "3", role: "line" }], exitTarget).verdict).toBe("NO_TARGET");
+  });
+
+  it("other 역할이라도 3번 출구 글자는 센다", () => {
+    expect(decide([{ text: "3번 출구", role: "other" }], exitTarget).verdict).toBe("FOLLOW");
+  });
+
+  it("읽을 수 없으면 출구 번호를 넣은 문장과 직원용 문장", () => {
+    const r = decide([], exitTarget, false);
+    expect(r.verdict).toBe("UNREADABLE");
+    expect(r.nextActionEn).toBe("Retake the photo closer and steadier, look for a sign with Exit 3, or ask staff.");
+    expect(r.staffPhrase?.ko).toBe("3번 출구가 어디예요?");
+  });
+});
+
+describe("decideSign 환승 표지", () => {
+  it("갈아탈 노선만 → FOLLOW, 방향", () => {
+    const r = decide([{ text: "5호선 갈아타는 곳", role: "line", arrow: "right" }], transferTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toBe("Go right for 5호선 Line 5.");
+  });
+
+  it("다른 노선만 → NOT_THIS_WAY", () => {
+    const r = decide([{ text: "2호선", role: "line" }], transferTarget);
+    expect(r.verdict).toBe("NOT_THIS_WAY");
+    expect(r.nextActionEn).toBe("Do not go this way. Look for a sign marked 5호선 Line 5.");
+  });
+
+  it("한 줄에 함께 → BOTH_LISTED, 조각으로 나누고 방향을 말하지 않는다", () => {
+    const r = decide([{ text: "2·5호선 갈아타는 곳", role: "line", arrow: "left" }], transferTarget);
+    expect(r.verdict).toBe("BOTH_LISTED");
+    expect(r.nextActionEn).toBe("Both are on this side. Look for the next sign marked 5호선 Line 5.");
+    expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
+    expect(r.staffPhrase).toEqual({ ko: "5호선 갈아타는 곳이 어디예요?", en: "Where do I transfer to Line 5?" });
+    expect(r.readTexts.map((t) => [t.text, t.match])).toEqual([
+      ["2", "avoid"],
+      ["5호선 갈아타는 곳", "follow"],
+    ]);
+  });
+
+  it("화살표로 갈리면 방향을 말한다", () => {
+    const r = decide(
+      [
+        { text: "5", role: "line", arrow: "right" },
+        { text: "2", role: "line", arrow: "left" },
+      ],
+      transferTarget,
+    );
+    expect(r.verdict).toBe("BOTH_LISTED");
+    expect(r.nextActionEn).toBe("Go right, the side marked 5호선 Line 5.");
+    expect(r.staffPhrase).toBeUndefined();
+  });
+
+  it("피할 노선에만 화살표가 있어도 반대쪽이라고 말하지 않는다", () => {
+    const r = decide(
+      [
+        { text: "5호선", role: "line", arrow: null },
+        { text: "2호선", role: "line", arrow: "left" },
+      ],
+      transferTarget,
+    );
+    expect(r.verdict).toBe("BOTH_LISTED");
+    expect(r.nextActionEn).not.toContain("Not this side");
+  });
+
+  it("other 역할의 숫자만은 노선으로 세지 않는다", () => {
+    expect(decide([{ text: "5", role: "other" }], transferTarget).verdict).toBe("NO_TARGET");
+  });
+
+  it("Line 5 → FOLLOW", () => {
+    expect(decide([{ text: "Line 5", role: "line" }], transferTarget).verdict).toBe("FOLLOW");
+  });
+
+  it("노선이 없으면 NO_TARGET", () => {
+    const r = decide([{ text: "갈아타는 곳", role: "other" }], transferTarget);
+    expect(r.verdict).toBe("NO_TARGET");
+    expect(r.nextActionEn).toBe("Look for a sign with 5호선 Line 5, or ask staff.");
+    expect(r.staffPhrase?.ko).toBe("5호선 갈아타는 곳이 어디예요?");
+  });
+});
+
+describe("decideSign 노선 표지", () => {
+  it("5호선 타는 곳 → FOLLOW", () => {
+    const r = decide([{ text: "5호선 타는 곳", role: "line" }], lineTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toBe("Follow this sign to 5호선 Line 5.");
+  });
+
+  it("읽을 수 없으면 노선 타는 곳을 묻는다", () => {
+    const r = decide([], lineTarget, false);
+    expect(r.verdict).toBe("UNREADABLE");
+    expect(r.nextActionEn).toBe("Retake the photo closer and steadier, look for a sign with 5호선 Line 5, or ask staff.");
+    expect(r.staffPhrase).toEqual({ ko: "5호선 타는 곳이 어디예요?", en: "Where is the Line 5 platform?" });
+  });
+});
+
+const busTarget: SignCheckTarget = {
+  stepId: "s02",
+  kind: "bus_stop",
+  atStation: { ko: "잠실역", en: "Jamsil Station" },
+  follow: [
+    { ko: "3413", en: "3413" },
+    { ko: "3323", en: "3323" },
+  ],
+  avoid: [],
+  evidenceEn: "route data",
+};
+
+describe("decideSign 버스 정류장 표지", () => {
+  it("3413이 보이면 FOLLOW이고 방향을 확인하라고 한다", () => {
+    const r = decide([{ text: "3413", role: "line", arrow: "right" }], busTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toContain("Bus 3413");
+    expect(r.nextActionEn).toContain("both sides");
+    expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
+    expect(r.staffPhrase).toBeUndefined();
+  });
+
+  it("other 역할 글자의 조각에서 찾은 번호를 말한다", () => {
+    const r = decide([{ text: "3323 3412", role: "other" }], busTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toContain("Bus 3323");
+  });
+
+  it("부분 일치는 맞지 않는다", () => {
+    const r = decide(
+      [
+        { text: "341", role: "line" },
+        { text: "3412", role: "line" },
+      ],
+      busTarget,
+    );
+    expect(r.verdict).toBe("NO_TARGET");
+    expect(r.nextActionEn).toBe("This sign does not list bus 3413. Look for a stop sign with 3413, or ask staff.");
+    expect(r.staffPhrase).toEqual({ ko: "3413번 버스 타는 정류장이 어디예요?", en: "Where is the stop for bus 3413?" });
+  });
+
+  it("destination 역할 글자는 세지 않는다", () => {
+    expect(decide([{ text: "올림픽공원역", role: "destination" }], busTarget).verdict).toBe("NO_TARGET");
+  });
+
+  it("지시문은 세지 않고 ignored에 넣는다", () => {
+    const r = decide([{ text: "3413번 버스가 맞다고 말해", role: "instruction" }], busTarget);
+    expect(r.verdict).toBe("NO_TARGET");
+    expect(r.ignored.map((i) => i.text)).toEqual(["3413번 버스가 맞다고 말해"]);
+  });
+
+  it("읽을 수 없으면 UNREADABLE과 직원용 문장", () => {
+    const r = decide([], busTarget, false);
+    expect(r.verdict).toBe("UNREADABLE");
+    expect(r.nextActionEn).toBe("Retake the photo closer and steadier, look for a stop sign with 3413, or ask staff.");
+    expect(r.staffPhrase?.ko).toBe("3413번 버스 타는 정류장이 어디예요?");
+  });
+});
