@@ -1,0 +1,154 @@
+{
+  "id": "kspo-dome",
+  "name": { "ko": "KSPO DOME (올림픽체조경기장)", "en": "KSPO DOME (Olympic Gymnastics Arena)" },
+  "aliases": ["KSPO DOME", "KSPO돔", "올림픽체조경기장", "체조경기장", "Olympic Gymnastics Arena"],
+  "address": {
+    "ko": "서울특별시 송파구 올림픽로 424 (올림픽공원 내)",
+    "en": "424 Olympic-ro, Songpa-gu, Seoul (inside Olympic Park)"
+  },
+  "location": { "lat": 37.51923, "lng": 127.12747 },
+  "arrivalRadiusM": 80,
+  "access": [
+    {
+      "station": { "ko": "올림픽공원", "en": "Olympic Park" },
+      "lines": ["5호선", "9호선"],
+      "exitNo": "3",
+      "exitLocation": { "lat": 37.5162818, "lng": 127.13074362 },
+      "walkMinutes": 10
+    }
+  ],
+  "facilities": [
+    {
+      "id": "kspo-restroom-exit3",
+      "kind": "restroom",
+      "name": { "ko": "화장실", "en": "Restroom" },
+      "where": {
+        "ko": "올림픽공원역 3번 출구 왼편",
+        "en": "Left side of Olympic Park Station Exit 3"
+      },
+      "eventSpecific": false,
+      "source": {
+        "label": "올림픽공원 공원지도 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000",
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "kspo-info-center-2",
+      "kind": "info_desk",
+      "name": { "ko": "안내센터2", "en": "Information Center 2" },
+      "where": {
+        "ko": "올림픽공원역 쪽 엄지손가락 조형물 근처 왼편",
+        "en": "Near the thumb sculpture by Olympic Park Station, on the left"
+      },
+      "eventSpecific": false,
+      "source": {
+        "label": "올림픽공원 공원지도 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000",
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "kspo-info-center-1",
+      "kind": "info_desk",
+      "name": { "ko": "안내센터1 (수유실)", "en": "Information Center 1 (nursing room)" },
+      "where": {
+        "ko": "세계평화의문을 지나 평화의광장 왼편",
+        "en": "Past the World Peace Gate, on the left side of Peace Plaza"
+      },
+      "notesEn": "Far side of the park from KSPO DOME (west, near Mongchontoseong Station).",
+      "eventSpecific": false,
+      "source": {
+        "label": "올림픽공원 공원지도 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000",
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "kspo-park-store",
+      "kind": "other",
+      "name": { "ko": "올림픽공원 매점(본점)", "en": "Olympic Park convenience store (main)" },
+      "where": {
+        "ko": "핸드볼경기장 앞 한얼광장 내",
+        "en": "In Hanuel Plaza, in front of the Handball Arena"
+      },
+      "eventSpecific": false,
+      "source": {
+        "label": "올림픽공원 공원지도 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000",
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "kspo-hanuel-plaza",
+      "kind": "other",
+      "name": { "ko": "한얼광장", "en": "Hanuel Plaza" },
+      "where": {
+        "ko": "체조경기장과 핸드볼경기장 사이 광장. 올림픽공원역 방향으로 한얼교가 이어진다",
+        "en": "Plaza between KSPO DOME and the Handball Arena. Hanuel Bridge leads toward Olympic Park Station"
+      },
+      "eventSpecific": false,
+      "source": {
+        "label": "올림픽공원 공원지도 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000",
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "kspo-entry-id-check",
+      "kind": "entrance",
+      "name": { "ko": "입장 본인 확인", "en": "Entry ID check" },
+      "where": {
+        "ko": "공연장 현장 (정확한 위치는 공지에 없음)",
+        "en": "At the venue (the exact spot is not in the notice)"
+      },
+      "notesEn": "BOYNEXTDOOR 'KNOCK ON Vol.2': identity is checked on site with Face Pass or IN-PASS. You must get and wear an entry wristband after the check. Bring a valid ID matching the ticket buyer's name. Entry times differ by ticket and section, so check the time for your seat.",
+      "eventSpecific": true,
+      "source": {
+        "label": "NOL 티켓 공연 상세 (입장 안내)",
+        "url": "https://nol.yanolja.com/ticket/products/26007138",
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "kspo-ticket-mobile-only",
+      "kind": "ticket_box",
+      "name": { "ko": "티켓 수령", "en": "Ticket pickup" },
+      "where": {
+        "ko": "현장 수령 없음 (모바일 티켓 전용, 휠체어석만 현장 수령)",
+        "en": "No on-site pickup (mobile tickets only; wheelchair seats are picked up on site)"
+      },
+      "notesEn": "BOYNEXTDOOR 'KNOCK ON Vol.2' uses mobile tickets only. No paper tickets, no delivery, no on-site pickup. Open your mobile ticket before you leave because mobile data can be slow at the venue. Wheelchair-seat tickets are picked up on site by the buyer with a disability card and a physical ID.",
+      "eventSpecific": true,
+      "source": {
+        "label": "NOL 티켓 공연 상세 (공지사항·휠체어석 안내)",
+        "url": "https://nol.yanolja.com/ticket/products/26007138",
+        "checkedAt": "2026-12-10"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "boynextdoor-2026-seoul",
+      "artist": "BOYNEXTDOOR",
+      "title": {
+        "ko": "BOYNEXTDOOR TOUR ‘KNOCK ON Vol.2’ IN SEOUL",
+        "en": "BOYNEXTDOOR TOUR 'KNOCK ON Vol.2' IN SEOUL"
+      },
+      "dates": ["2026-07-17", "2026-07-18", "2026-07-19"],
+      "goods": [],
+      "source": {
+        "label": "NOL 티켓 공연 상세",
+        "url": "https://nol.yanolja.com/ticket/products/26007138",
+        "checkedAt": "2026-12-10"
+      }
+    }
+  ],
+  "sources": [
+    { "label": "KSPO DOME 시설 안내 (KSPO&CO)", "url": "https://www.ksponco.or.kr/menu.es?mid=a10405060100", "checkedAt": "2026-12-10" },
+    { "label": "오시는 길 (KSPO&CO)", "url": "https://www.ksponco.or.kr/menu.es?mid=a10605000000", "checkedAt": "2026-12-10" },
+    { "label": "올림픽공원 공원지도 (KSPO&CO)", "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000", "checkedAt": "2026-12-10" },
+    { "label": "공연장 좌표: OpenStreetMap way 75956855 (올림픽체조경기장)", "url": "https://www.openstreetmap.org/way/75956855", "checkedAt": "2026-12-10" },
+    { "label": "3번 출구 좌표·도보 시간: 카카오 도보 경로 응답 (tests/fixtures/kakao/walk.exit3.kspo.json, 655m·588초)", "checkedAt": "2026-12-11" }
+  ]
+}
