@@ -1,7 +1,7 @@
 import { callClaudeJson, type CallClaudeJsonArgs } from "@/lib/llm/claude";
 import type { NoticePage } from "@/lib/notice/client";
 import { buildRefs } from "@/lib/qa/refs";
-import { checkCitations, type DraftCitation } from "@/lib/qa/verifyCitations";
+import { checkCitations, ITEM_SEPARATOR, type DraftCitation } from "@/lib/qa/verifyCitations";
 import type { ArrivalGuide, FanProfile, GuideFollowUp, GuideStep, KoText, OfficialNotice, Venue, XPost } from "@/types/contracts";
 import { GUIDE_SCHEMA, GUIDE_SYSTEM } from "./prompt";
 
@@ -39,7 +39,7 @@ export async function buildGuide({ venue, profile, officialPosts = [], officialN
 
   const page = notice === "unavailable" ? undefined : notice;
   const refs = buildRefs(venue, officialPosts.slice(0, MAX_POSTS), page, officialNotices.slice(0, MAX_NOTICES), noticeBodies);
-  const items = [...refs.values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
+  const items = [...refs.values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(ITEM_SEPARATOR) }));
   const fan = { seat: profile.seat, goodsPreordered: profile.goodsPreordered, wantsGoods: profile.wantsGoods ?? null };
 
   const draft = await call<GuideDraft>({

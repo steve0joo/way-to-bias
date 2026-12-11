@@ -3,7 +3,7 @@ import type { NoticePage } from "@/lib/notice/client";
 import type { OfficialNotice, QaAnswer, Venue, XPost } from "@/types/contracts";
 import { QA_SCHEMA, QA_SYSTEM } from "./prompt";
 import { buildRefs } from "./refs";
-import { verifyCitations, type QaDraft } from "./verifyCitations";
+import { ITEM_SEPARATOR, verifyCitations, type QaDraft } from "./verifyCitations";
 
 type Caller = <T>(args: CallClaudeJsonArgs) => Promise<T>;
 
@@ -22,7 +22,7 @@ export async function answerQuestion(
   const posts = officialPosts.slice(0, MAX_POSTS);
   const page = notice === "unavailable" ? undefined : notice;
   const saved = officialNotices.slice(0, MAX_OFFICIAL_NOTICES);
-  const items = [...buildRefs(venue, posts, page, saved, noticeBodies).values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
+  const items = [...buildRefs(venue, posts, page, saved, noticeBodies).values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(ITEM_SEPARATOR) }));
 
   const draft = await call<QaDraft>({
     system: QA_SYSTEM,

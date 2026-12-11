@@ -125,3 +125,17 @@ describe("verifyCitations with official notices", () => {
     expect(missing.grounded).toBe(false);
   });
 });
+
+describe("verifyCitations with the joined item text", () => {
+  it("accepts a quote copied across the parts the model saw joined with ' / '", () => {
+    const quote = "화장실 / Restroom / 올림픽공원역 3번 출구 왼편";
+    const r = verifyCitations(draft({ citations: [{ kind: "venue", refId: "kspo-restroom-exit3", quote }] }), venue, posts);
+    expect(r.grounded).toBe(true);
+    expect(r.citations[0].quote).toBe(quote);
+  });
+
+  it("still rejects text that is in no part and not in the joined text", () => {
+    const r = verifyCitations(draft({ citations: [{ kind: "venue", refId: "kspo-restroom-exit3", quote: "Restroom / 2층" }] }), venue, posts);
+    expect(r.grounded).toBe(false);
+  });
+});
