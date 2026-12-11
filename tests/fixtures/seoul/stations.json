@@ -1,6 +1,6 @@
 {
   "SearchSTNBySubwayLineInfo": {
-    "list_total_count": 12,
+    "list_total_count": 21,
     "RESULT": {
       "CODE": "INFO-000",
       "MESSAGE": "정상 처리되었습니다"
@@ -88,6 +88,69 @@
         "STATION_NM": "구일",
         "STATION_NM_ENG": "Guil",
         "LINE_NUM": "01호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-538",
+        "STATION_NM": "청구",
+        "STATION_NM_ENG": "Cheonggu",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-6-635",
+        "STATION_NM": "청구",
+        "STATION_NM_ENG": "Cheonggu",
+        "LINE_NUM": "06호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-1-133",
+        "STATION_NM": "서울역",
+        "STATION_NM_ENG": "Seoul Station",
+        "LINE_NUM": "01호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-4-426",
+        "STATION_NM": "서울역",
+        "STATION_NM_ENG": "Seoul Station",
+        "LINE_NUM": "04호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-K-312",
+        "STATION_NM": "서울역",
+        "STATION_NM_ENG": "Seoul Station",
+        "LINE_NUM": "경의선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-A-401",
+        "STATION_NM": "서울역",
+        "STATION_NM_ENG": "Seoul Station",
+        "LINE_NUM": "공항철도",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-2-205",
+        "STATION_NM": "동대문역사문화공원",
+        "STATION_NM_ENG": "Dongdaemun History & Culture Park",
+        "LINE_NUM": "02호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-4-422",
+        "STATION_NM": "동대문역사문화공원",
+        "STATION_NM_ENG": "Dongdaemun History & Culture Park",
+        "LINE_NUM": "04호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-536",
+        "STATION_NM": "동대문역사문화공원",
+        "STATION_NM_ENG": "Dongdaemun History & Culture Park",
+        "LINE_NUM": "05호선",
         "FR_CODE": ""
       }
     ]

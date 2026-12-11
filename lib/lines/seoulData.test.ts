@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeName } from "@/lib/sign/normalize";
-import { findStationCd, parseStationList, parseTimetable, stationEnMap, weekTagFor } from "./seoulData";
+import { findStationCd, linesAtStation, parseStationList, parseTimetable, stationEnMap, weekTagFor } from "./seoulData";
 
 function fixture(name: string): unknown {
   return JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/seoul", `${name}.json`), "utf8"));
@@ -161,6 +161,42 @@ describe("findStationCd", () => {
   it("없는 노선이나 역은 null이다", () => {
     expect(findStationCd(stations, "신분당선", "강남")).toBeNull();
     expect(findStationCd(stations, "5호선", "구일")).toBeNull();
+  });
+});
+
+describe("linesAtStation", () => {
+  const stations = parseStationList(fixture("stations"))!;
+
+  it("역에 서는 노선을 역 정보 순서대로 1~9호선은 노선 데이터 이름으로 준다", () => {
+    expect(linesAtStation(stations, "청구")).toEqual([
+      { ko: "5호선", en: "Line 5" },
+      { ko: "6호선", en: "Line 6" },
+    ]);
+  });
+
+  it("1~9호선 밖의 노선은 열린데이터 이름을 한국어·영어 자리에 그대로 쓴다", () => {
+    expect(linesAtStation(stations, "서울역")).toEqual([
+      { ko: "1호선", en: "Line 1" },
+      { ko: "4호선", en: "Line 4" },
+      { ko: "경의선", en: "경의선" },
+      { ko: "공항철도", en: "공항철도" },
+    ]);
+  });
+
+  it("역 이름은 정규화해서 비교한다", () => {
+    expect(linesAtStation(stations, "동대문역사문화공원(DDP)").map((t) => t.ko)).toEqual(["2호선", "4호선", "5호선"]);
+  });
+
+  it("없는 역은 빈 목록이다", () => {
+    expect(linesAtStation(stations, "어딘가")).toEqual([]);
+  });
+
+  it("같은 노선 행이 둘이어도 한 번만 넣는다", () => {
+    const rows = [
+      { cd: "T-5-1", name: "청구", nameEn: "Cheonggu", lineNum: "05호선" },
+      { cd: "T-5-2", name: "청구", nameEn: "Cheonggu", lineNum: "05호선" },
+    ];
+    expect(linesAtStation(rows, "청구")).toEqual([{ ko: "5호선", en: "Line 5" }]);
   });
 });
 

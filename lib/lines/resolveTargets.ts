@@ -5,6 +5,7 @@ import type { InoutTag, WeekTag } from "./client";
 import { branchTargets, lineRef, platformTargets, stationText, type DirectionTargets } from "./direction";
 import {
   findStationCd,
+  linesAtStation,
   parseStationList,
   parseTimetable,
   stationEnMap,
@@ -26,6 +27,7 @@ export type RideTargets = {
   branch: DirectionTargets;
   platform: DirectionTargets;
   source: "timetable" | "line-data";
+  linesAtBoarding?: KoText[];
 };
 
 type TimetableDeps = {
@@ -125,8 +127,7 @@ function timetableResolver(deps: SeoulDeps | null): TargetResolver {
       return rows;
     });
 
-  async function fromTimetable(ride: RideQuery, nowIso: string): Promise<RideTargets | null> {
-    const stations = await loadStations();
+  async function fromTimetable(ride: RideQuery, nowIso: string, stations: Stations): Promise<RideTargets | null> {
     const boardCd = findStationCd(stations.rows, ride.lineName, ride.from);
     const alightCd = findStationCd(stations.rows, ride.lineName, ride.to);
     if (boardCd === null || alightCd === null) return null;
@@ -161,11 +162,23 @@ function timetableResolver(deps: SeoulDeps | null): TargetResolver {
     return { branch, platform: withAvoid(platform, lineDataAvoid), source: "timetable" };
   }
 
-  return async (ride, nowIso) => {
+  async function targetsWith(ride: RideQuery, nowIso: string, stations: Stations): Promise<RideTargets> {
     try {
-      return (await fromTimetable(ride, nowIso)) ?? lineData(ride);
+      return (await fromTimetable(ride, nowIso, stations)) ?? lineData(ride);
     } catch {
       return lineData(ride);
     }
+  }
+
+  return async (ride, nowIso) => {
+    let stations: Stations;
+    try {
+      stations = await loadStations();
+    } catch {
+      return lineData(ride);
+    }
+    const targets = await targetsWith(ride, nowIso, stations);
+    const lines = linesAtStation(stations.rows, ride.from);
+    return lines.length === 0 ? targets : { ...targets, linesAtBoarding: lines };
   };
 }
