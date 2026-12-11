@@ -1,6 +1,6 @@
 # DESIGN.md — 디자인 시스템 사용 규칙
 
-사람과 Claude Code가 같은 기준으로 UI를 만들기 위한 문서다. 결정의 이유는 `docs/ADR.md` ADR-013·014, 범위는 `docs/PRD.md` `디자인`에 있다. 이 문서와 코드가 다르면 **코드(`app/globals.css`)가 이긴다**.
+사람과 Claude Code가 같은 기준으로 UI를 만들기 위한 문서다. 결정의 이유는 `docs/ADR.md` ADR-013·014·029, 범위는 `docs/PRD.md` `디자인`에 있다. 이 문서와 코드가 다르면 **코드(`app/globals.css`)가 이긴다**.
 
 | 보는 곳 | 내용 |
 |---|---|
@@ -8,14 +8,15 @@
 | `components/ui/*.tsx` | 부품. 용도는 아래 `부품: 언제 무엇을 쓰나`가 정본이다 |
 | `npm run storybook` (포트 6006) | 부품별 용도·props·예시. 용도 설명은 각 `*.stories.tsx`의 `parameters.docs.description.component`에 둔다. 아직 파일 맨 위 `/** 용도: ... */` 주석으로 남은 부품은 그 파일을 고칠 때 스토리로 옮기고 주석을 지운다 (CLAUDE.md `코드에 주석을 쓰지 않는다`) |
 | `/dev/ui` (개발 서버) | PRD 필수 부품을 한 화면에 모아 본 것 |
-| `docs/design/` | Stitch 산출물. 참고 자료일 뿐 기준이 아니다 |
+| `docs/plans/2026-12-12-b-presentation-screens.html` | 화면 시안. 화면 구성과 토큰 값의 출처다 (ADR-029). 값 목록은 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`의 `시안의 색과 글꼴` |
+| `docs/design/` | Iris·Stitch 산출물. 더 이상 출처가 아니다 |
 
 ## 규칙
 
 1. 색·글꼴·간격·모서리·모션은 **토큰 이름으로만** 쓴다. `bg-green-500`, `#hex`, 임의 `px`(`w-[13px]`)를 쓰지 않는다. `--color-*: initial`로 기본 팔레트를 지웠으므로 기본 색 클래스는 동작하지도 않는다.
 2. 예외는 **노선 색**뿐이다. 노선 데이터의 값을 `style={{ backgroundColor }}`로 쓴다.
-3. 어두운 테마 하나만 쓴다. `light-*`를 만들지 않는다.
-4. 판정 색은 4가지로 고정이다: `verdict-follow`(초록), `verdict-not-this-way`(빨강), `verdict-both`(노랑), `verdict-neutral`(회색). 각각 `-bg`와 `-text`가 짝이다.
+3. 밝은 테마 하나만 쓴다 (ADR-029). 어두운 테마와 테마 전환을 두지 않는다. 그라데이션, 그림자, 글로우를 쓰지 않는다. 라임(`primary-container`)은 면에만 쓴다. 흰 바탕과 1.5:1이라 글자, 테두리, 초점 표시에는 `primary`(잉크)를 쓰고, 라임·노랑·분홍 면 위의 글자도 잉크만 쓴다.
+4. 판정 색은 4가지로 고정이다: `verdict-follow`(라임 바탕, 잉크 글자), `verdict-not-this-way`(옅은 바탕, 빨강 글자), `verdict-both`(노랑 바탕, 잉크 글자), `verdict-neutral`(옅은 바탕, 회색 글자). 각각 `-bg`와 `-text`가 짝이다. `-text`는 흰 바탕 위에 혼자 쓰여도 읽히는 값이다(`SignComparisonCard`). ✓·✕ 표시는 `mark-positive`·`mark-negative`다.
 5. 한국어 표지 글자는 `text-sign`, 직원용 문장은 `text-staff`(32px 이상)다. 영어는 작게 붙인다.
    - 글자 크기는 폰에서 걸으며 읽는다는 전제로 정했다. 본문, 버튼, 입력칸은 `text-body-md`(16px)다. iOS Safari는 입력칸 글자가 16px보다 작으면 초점이 갈 때 화면을 확대하므로, 입력칸에는 이보다 작은 크기를 쓰지 않는다. 보조 문장은 `text-body-sm`(14px), 라벨은 `text-label-md`(13px)이고, 가장 작은 글자는 `text-label-eyebrow`(12px)다. 크기 토큰은 `rem`이라 사용자가 브라우저 글자 크기를 키우면 함께 커진다.
 6. 터치할 수 있는 요소는 `min-h-touch`(44px) 이상이다.
@@ -27,15 +28,36 @@
 
 | 묶음 | 이름 | 값·용도 |
 |---|---|---|
-| 바탕 | `background` `surface` `surface-lowest/low/container/high/highest/bright` | 어두운 보라 계열 (`#14121b`~`#3a3842`). 카드는 `surface-low`, 시트는 `surface-container` |
-| 글자 | `on-surface` `on-surface-variant` `outline` `outline-variant` | 본문 / 보조 글자 / 경계 |
-| 브랜드 | `primary` `on-primary` `primary-container` `on-primary-container` `secondary-container` | 주 버튼은 `primary-container`, 선택 상태는 `primary` |
-| 오류 | `error` `error-container` `on-error-container` | `ErrorState` 전용 |
+| 바탕 | `background` `surface` `surface-lowest/low/container/high/highest/bright` | 흰색과 시안의 옅은 면 `#edf2ea`(`surface-low`). `container`·`high`·`highest`는 같은 색조로 한 단계씩 짙게 정한 값이다(`#e4ebe0`·`#d9e2d3`·`#c9d3c4`). 카드는 `surface-low`, 시트는 `surface-container` |
+| 글자 | `on-surface` `on-surface-variant` `outline` `outline-variant` | 본문 잉크 `#083400` / 보조 글자 `#58717a` / 경계 |
+| 브랜드 | `primary` `on-primary` `primary-container` `on-primary-container` `secondary-container` | `primary`는 잉크, `primary-container`는 라임 `#87ea5c`. 주 버튼은 `primary-container`, 선택 상태·링크·초점은 `primary`. `secondary-container`(`#dbe6d4`)는 시안에 없어 옅은 면보다 한 단계 짙게 정했다 |
+| 강조 면 | `accent-yellow` `accent-papaya` `accent-candy` `band-aubergine` `band-crimson` | 시안의 강조 면 3색과 짙은 띠 2색. 짙은 띠 위 글자는 흰색이나 `accent-yellow` |
+| 표시 | `mark-positive` `mark-negative` | ✓ 초록 `#008026`, ✕ 빨강 `#cf2929` |
+| 오류 | `error` `error-container` `on-error-container` | `ErrorState` 전용. 시안에 오류 상태가 없어 알림 띠와 같은 진홍 바탕에 흰 글자로 정했다 |
 | 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` | 표지판 판정, ✓/✕ 칩, 배지 |
-| 글꼴 | `font-display` `font-sans` `font-ko` | Red Hat Display / Instrument Sans / Noto Sans KR |
+| 글꼴 | `font-display` `font-sans` `font-ko` `font-billboard` | Red Hat Display / Inter / Noto Sans KR / Anton. 화면 제목은 `font-billboard text-billboard uppercase`(44px, 줄 높이 0.95)다. Anton은 SIL Open Font License 1.1이고 라틴 글자만 있어 한국어는 Noto Sans KR로 보인다 |
 | 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-sign`(24px), `text-staff`(32px) | 한국어 표지 글자를 가장 크게 |
-| 모서리 | `rounded-sm/md/lg/xl` | 6 / 12 / 16 / 24px. 카드 `lg`, 버튼 `md`, 시트 위쪽 `xl` |
+| 모서리 | `rounded-sm/md/lg/xl` `rounded-control` | 6 / 12 / 24 / 36px. 카드·칩 `lg`, 그림 영역과 시트 위쪽 `xl`. 버튼·입력칸은 `control`(28px, 한 줄이면 알약 모양) |
 | 간격 | `gutter-xs…xl` `section` `page-margin` `touch` | 4~20px, 24px, 16px, 44px |
+
+### 대비 (선언된 토큰 값으로 계산, 2026-12-12)
+
+| 글자 / 바탕 | 대비 | 쓰는 곳 |
+|---|---|---|
+| `on-surface` / `background` | 13.99:1 | 본문 |
+| `on-surface-variant` / `background` | 5.17:1 | 보조 글자 |
+| `on-surface-variant` / `surface-low` | 4.56:1 | 카드 보조 글자 |
+| `on-primary-container` / `primary-container` | 9.29:1 | 주 버튼, `FOLLOW` |
+| `on-secondary-container` / `secondary-container` | 10.84:1 | 보조 버튼 |
+| `on-error-container` / `error-container` | 17.83:1 | `ErrorState` |
+| `verdict-not-this-way-text` / `-bg` | 4.62:1 (흰 바탕 5.25:1) | `NOT_THIS_WAY` |
+| `verdict-both-text` / `-bg` | 11.40:1 | `BOTH_LISTED` |
+| `verdict-neutral-text` / `-bg` | 4.56:1 | 회색 판정 |
+| 잉크 / `accent-candy` · `accent-papaya` | 10.67:1 이상 | 강조 면 |
+| `primary-container` / `background` | 1.50:1 | 글자·테두리에 쓰지 않는다 |
+| `on-surface-variant` / `accent-candy` | 3.95:1 | 강조 면 위 보조 글자로 쓰지 않는다 |
+
+토큰 값을 바꾸면 이 표를 다시 계산한다.
 
 ## 부품: 언제 무엇을 쓰나
 

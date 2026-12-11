@@ -17,7 +17,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`min-h-touch rounded-md px-gutter-lg text-body-md font-semibold transition-opacity duration-120 ease-out active:opacity-80 disabled:opacity-40 ${variants[variant]} ${className}`}
+      className={`min-h-touch rounded-control px-gutter-lg text-body-md font-semibold transition-opacity duration-120 ease-out active:opacity-80 disabled:opacity-40 ${variants[variant]} ${className}`}
       {...props}
     />
   );
