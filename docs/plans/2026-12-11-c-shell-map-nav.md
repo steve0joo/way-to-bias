@@ -14,6 +14,7 @@
 
 ## 전역 제약
 
+- 화면 문구, 함수·변수·테스트 이름은 `docs/GLOSSARY.md`의 용어를 따른다(단계, 지점, 구간, 지하 단계, 갈림길, 데이터 공백, 직원용 문장).
 - 화면 언어는 영어다. 한국어는 표지 글자와 직원용 문장에만 쓰고 옆에 영어 뜻을 붙인다. 기준 화면은 세로 390×844다.
 - 색·글꼴·간격·모서리는 `app/globals.css`의 토큰 이름으로만 쓴다. `#hex`, `bg-green-500`, 임의 `px`는 쓰지 않는다. 예외는 노선 색(`LineRef.color`)을 인라인 스타일로 쓰는 경우뿐이다. SDK 옵션처럼 색 문자열이 꼭 필요하면 `getComputedStyle(document.documentElement).getPropertyValue("--color-primary")`로 토큰 값을 읽는다.
 - 공용 부품은 `components/ui`에 있는 것을 쓴다(`Button`, `Card`, `KoSignChip`, `StaffPhraseCard`, `ErrorState`, `VerdictBanner`, `StepBanner`, `Toggle`, `BottomSheet`, `UploadDropzone`, `Badge`, `Alert`, `Input`, `AppHeader`). props를 바꾸면 `/dev/ui`와 `*.stories.tsx`도 함께 고친다.
