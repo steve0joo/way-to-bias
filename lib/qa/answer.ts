@@ -12,16 +12,17 @@ export const MAX_OFFICIAL_NOTICES = 10;
 
 export type AnswerInput = { venue: Venue; question: string; officialPosts?: XPost[]; notice?: NoticePage | "unavailable";
   officialNotices?: OfficialNotice[];
+  noticeBodies?: Record<string, string>;
 };
 
 export async function answerQuestion(
-  { venue, question, officialPosts = [], notice, officialNotices = [] }: AnswerInput,
+  { venue, question, officialPosts = [], notice, officialNotices = [], noticeBodies = {} }: AnswerInput,
   call: Caller = callClaudeJson,
 ): Promise<QaAnswer> {
   const posts = officialPosts.slice(0, MAX_POSTS);
   const page = notice === "unavailable" ? undefined : notice;
   const saved = officialNotices.slice(0, MAX_OFFICIAL_NOTICES);
-  const items = [...buildRefs(venue, posts, page, saved).values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
+  const items = [...buildRefs(venue, posts, page, saved, noticeBodies).values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
 
   const draft = await call<QaDraft>({
     system: QA_SYSTEM,
@@ -35,7 +36,7 @@ export async function answerQuestion(
     effort: "medium",
   });
 
-  const answer = verifyCitations(draft, venue, posts, page, saved);
+  const answer = verifyCitations(draft, venue, posts, page, saved, noticeBodies);
   if (notice === undefined) return answer;
   return { ...answer, noticeStatus: page ? "read" : "unavailable" };
 }

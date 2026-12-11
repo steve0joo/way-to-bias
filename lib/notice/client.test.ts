@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchNotice, isAllowedNoticeUrl, NoticeError } from "./client";
+import { BOT_USER_AGENT, fetchNotice, fetchOfficialNotice, isAllowedNoticeUrl, NoticeError } from "./client";
 
 const page = (body: string, init: ResponseInit = {}) => new Response(body, { status: 200, headers: { "content-type": "text/html" }, ...init });
 const URL_OK = "https://nol.yanolja.com/ticket/products/26007138";
@@ -66,5 +66,24 @@ describe("fetchNotice section", () => {
   it("returns the whole page when asked, so the venue line at the top is kept", async () => {
     const f = vi.fn().mockResolvedValue(page("<h1>BOYNEXTDOOR</h1><p>장소 KSPO DOME</p><h3>필수 확인 사항</h3><p>입장 팔찌</p>"));
     expect((await fetchNotice(URL_OK, { fetch: f, wholePage: true })).text).toBe("BOYNEXTDOOR 장소 KSPO DOME 필수 확인 사항 입장 팔찌");
+  });
+});
+
+describe("fetchOfficialNotice", () => {
+  const WEVERSE = "https://weverse.io/boynextdoor/notice/37500";
+
+  it("reads an official notice page with an honest bot user agent", async () => {
+    const f = vi.fn().mockResolvedValue(page("<h1>공식 상품 현장 판매</h1><p>KSPO DOME 만남의 광장</p>"));
+    expect(await fetchOfficialNotice(WEVERSE, { fetch: f })).toEqual({ url: WEVERSE, text: "공식 상품 현장 판매 KSPO DOME 만남의 광장" });
+    expect(f.mock.calls[0][1].headers["user-agent"]).toBe(BOT_USER_AGENT);
+    expect(f.mock.calls[0][1].redirect).toBe("manual");
+  });
+
+  it("refuses pages that are not official notices, before and after a redirect", async () => {
+    const f = vi.fn();
+    await expect(fetchOfficialNotice("https://weverse.io/boynextdoor/fanpost/1", { fetch: f })).rejects.toMatchObject({ code: "BAD_INPUT" });
+    expect(f).not.toHaveBeenCalled();
+    const moved = vi.fn().mockResolvedValue(new Response("", { status: 302, headers: { location: "https://evil.example/" } }));
+    await expect(fetchOfficialNotice(WEVERSE, { fetch: moved })).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
   });
 });

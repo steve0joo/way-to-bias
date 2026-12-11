@@ -23,6 +23,7 @@ export type GuideInput = {
   profile: FanProfile;
   officialPosts?: XPost[];
   officialNotices?: OfficialNotice[];
+  noticeBodies?: Record<string, string>;
   notice?: NoticePage | "unavailable";
 };
 
@@ -32,12 +33,12 @@ export function followUpFor(p: FanProfile): GuideFollowUp | null {
   return null;
 }
 
-export async function buildGuide({ venue, profile, officialPosts = [], officialNotices = [], notice }: GuideInput, call: Caller = callClaudeJson): Promise<ArrivalGuide> {
+export async function buildGuide({ venue, profile, officialPosts = [], officialNotices = [], noticeBodies = {}, notice }: GuideInput, call: Caller = callClaudeJson): Promise<ArrivalGuide> {
   const followUp = followUpFor(profile);
   if (followUp) return { followUp, steps: [], lineFound: true };
 
   const page = notice === "unavailable" ? undefined : notice;
-  const refs = buildRefs(venue, officialPosts.slice(0, MAX_POSTS), page, officialNotices.slice(0, MAX_NOTICES));
+  const refs = buildRefs(venue, officialPosts.slice(0, MAX_POSTS), page, officialNotices.slice(0, MAX_NOTICES), noticeBodies);
   const items = [...refs.values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
   const fan = { seat: profile.seat, goodsPreordered: profile.goodsPreordered, wantsGoods: profile.wantsGoods ?? null };
 

@@ -3,6 +3,8 @@ import { LlmError } from "@/lib/llm/claude";
 
 const { buildGuide, fetchNotice } = vi.hoisted(() => ({ buildGuide: vi.fn(), fetchNotice: vi.fn() }));
 vi.mock("@/lib/guide/buildGuide", async (orig) => ({ ...(await orig<object>()), buildGuide }));
+const { readNoticeBodies } = vi.hoisted(() => ({ readNoticeBodies: vi.fn(async () => ({})) }));
+vi.mock("@/lib/notices/readBodies", () => ({ readNoticeBodies }));
 vi.mock("@/lib/notice/client", async (orig) => ({ ...(await orig<object>()), fetchNotice }));
 
 import { POST } from "./route";
@@ -39,6 +41,7 @@ describe("POST /api/arrival-guide", () => {
     expect(input.profile).toEqual(profile);
     expect(input.officialNotices).toEqual([]);
     expect(input.officialPosts).toEqual([]);
+    expect(input.noticeBodies).toEqual({});
     expect(input.notice).toEqual({ url: NOL, text: "t" });
   });
 

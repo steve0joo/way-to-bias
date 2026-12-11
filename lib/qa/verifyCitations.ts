@@ -18,8 +18,9 @@ export function verifyCitations(
   posts: XPost[],
   notice?: NoticePage,
   officialNotices: OfficialNotice[] = [],
+  noticeBodies: Record<string, string> = {},
 ): QaAnswer {
-  const refs = buildRefs(venue, posts, notice, officialNotices);
+  const refs = buildRefs(venue, posts, notice, officialNotices, noticeBodies);
   const citations = checkCitations(draft.grounded ? draft.citations ?? [] : [], refs);
 
   const answerEn = draft.answerEn?.trim() ?? "";

@@ -3,6 +3,7 @@ import { apiErrorResponse } from "@/lib/http/apiError";
 import { LlmError } from "@/lib/llm/claude";
 import { serveMock } from "@/lib/mock/serveMock";
 import { fetchNotice, isAllowedNoticeUrl, type NoticePage } from "@/lib/notice/client";
+import { readNoticeBodies } from "@/lib/notices/readBodies";
 import { validNotices } from "@/lib/notices/verify";
 import { getVenue } from "@/lib/venues";
 import guide from "@/mocks/guide.json";
@@ -27,8 +28,16 @@ async function plan(req: Request): Promise<Response> {
   if (noticeUrl && !isAllowedNoticeUrl(noticeUrl)) return apiErrorResponse("BAD_INPUT", "This ticket site isn't supported yet.");
 
   try {
-    const notice = noticeUrl ? await readNotice(noticeUrl) : undefined;
-    const result = await buildGuide({ venue, profile: cleanProfile(body.profile), officialPosts: validPosts(body.officialPosts), officialNotices: validNotices(body.officialNotices), notice });
+    const officialNotices = validNotices(body.officialNotices);
+    const [notice, noticeBodies] = await Promise.all([noticeUrl ? readNotice(noticeUrl) : undefined, readNoticeBodies(officialNotices)]);
+    const result = await buildGuide({
+      venue,
+      profile: cleanProfile(body.profile),
+      officialPosts: validPosts(body.officialPosts),
+      officialNotices,
+      noticeBodies,
+      notice,
+    });
     return Response.json(result);
   } catch (e) {
     if (e instanceof LlmError) {
