@@ -1,68 +1,96 @@
-import Image from "next/image";
+"use client";
+
+import { AlertBanner } from "@/components/alerts/AlertBanner";
+import { ArrivalScreen } from "@/components/arrival/ArrivalScreen";
+import { NavigateScreen } from "@/components/nav/NavigateScreen";
+import { OriginScreen } from "@/components/nav/OriginScreen";
+import { AccountScreen } from "@/components/prep/AccountScreen";
+import { PosterScreen } from "@/components/prep/PosterScreen";
+import { AppHeader } from "@/components/ui/AppHeader";
+import type { AppAction } from "@/lib/state/reducer";
+import type { DemoSettings } from "@/lib/state/storage";
+import { useAppState } from "@/lib/state/useAppState";
+import type { AppState, Route, VenueId } from "@/types/contracts";
+
+type NavigateState = AppState & { venueId: VenueId; route: Route };
+
+function showsNavigate(state: AppState): state is NavigateState {
+  return state.phase === "navigate" && Boolean(state.venueId) && state.route !== undefined;
+}
+
+function PhaseScreen({
+  state,
+  demo,
+  dispatch,
+}: {
+  state: AppState;
+  demo: DemoSettings;
+  dispatch(a: AppAction): void;
+}) {
+  const { phase, venueId } = state;
+
+  if (phase === "poster" || !venueId) {
+    return (
+      <PosterScreen
+        onConfirmed={(id, poster, noticeUrl) => dispatch({ type: "posterConfirmed", venueId: id, poster, noticeUrl })}
+      />
+    );
+  }
+  if (phase === "account") {
+    return (
+      <AccountScreen
+        venueId={venueId}
+        query={state.poster?.suggestedAccountQuery ?? null}
+        onSubscribed={(subscription) => dispatch({ type: "subscribed", subscription })}
+        onSkip={() => dispatch({ type: "accountSkipped" })}
+      />
+    );
+  }
+  if (phase === "arrived") {
+    return (
+      <ArrivalScreen
+        venueId={venueId}
+        subscription={state.subscription}
+        noticeUrl={state.noticeUrl}
+        onSubscribed={(subscription) => dispatch({ type: "subscribed", subscription })}
+      />
+    );
+  }
+  if (showsNavigate(state)) {
+    return (
+      <NavigateScreen
+        route={state.route}
+        stepIndex={state.stepIndex}
+        mode={state.mode}
+        simSegmentSec={demo.simSegmentSec}
+        onStep={(index) => dispatch({ type: "stepChanged", index })}
+        onMode={(mode) => dispatch({ type: "modeChanged", mode })}
+        onArrived={() => dispatch({ type: "arrived" })}
+        onChangeOrigin={() => dispatch({ type: "originChangeRequested" })}
+      />
+    );
+  }
+  return (
+    <OriginScreen
+      venueId={venueId}
+      onRoute={(origin, nextRoute) => dispatch({ type: "routeReady", origin, route: nextRoute })}
+    />
+  );
+}
 
 export default function Home() {
+  const { state, dispatch, demo } = useAppState();
+
+  if (state === null) return null;
+
+  const fillsViewport = showsNavigate(state);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className={fillsViewport ? "flex h-dvh flex-col" : "flex flex-col gap-gutter-md"}>
+      <AppHeader title="Road to Bias" />
+      {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
+      <main className={fillsViewport ? "min-h-0 flex-1" : "px-page-margin"}>
+        <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>
     </div>
   );
