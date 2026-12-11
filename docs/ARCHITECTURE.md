@@ -120,7 +120,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 |---|---|---|---|---|
 | A | `lib/llm/claude.ts` + 테스트 (PR #2) | | `npx eslint .`가 `lib/llm/claude.ts`와 그 테스트의 `any` 9곳에서 실패한다. `lib/llm/claude.test.ts` 49행은 strict 타입 오류(`err`가 `unknown`)다. B는 A의 파일을 고치지 않았다 | 2026-12-11 21:25 (B가 main을 보고 적음) |
 | B | 스캐폴드 1~2번. 카카오 응답 픽스처 9개(`tests/fixtures/kakao/`). 순수 로직 전부(테스트 124건): `lib/sign/normalize`·`decide`·`prompt`·`readSign`, `data/lines/seoul.json` + `lib/lines/direction`, `lib/directions/exitFromGuidance`·`parseKakao`·`buildSteps`. 카카오 클라이언트 `lib/directions/client`(테스트 10건, 실제 호출 1회 확인). 출발지 검색 `lib/places/client`·`parsePlaces`(테스트 7건, 실제 검색어 9개 확인) | 다음은 API: `/api/directions` → `/api/sign-check` → `/api/places`. C의 `lib/mock/serveMock`·API 스텁과 A의 `data/venues`가 main에 올라오면 시작한다 | ① 실제 `Route`는 `mocks/route.gwanghwamun-kspo.json`과 모양은 같고 내용이 조금 다르다. 승강장 단계의 `lookFor`/`avoid` 칩이 더 많다(같은 방향 행선지 전부와 다음 역: 마천·하남검단산·종로3가 / 방화·서대문). 마지막 도보의 `lookFor`는 공연장 이름 칩 하나다. ② 행선지를 모르는 노선(2·3·4·6·7·8호선)의 탑승 단계는 `trainDestination`이 없고 `lookFor`가 "○○ 방면"(다음 역)이며 `dataGaps`에 `trainDestination`이 있다. ③ 영문 역명은 156역에 있다: 5·9호선과 1호선 일부(138역), 그리고 프리셋 5곳에서 두 공연장까지 가는 경로 10개에 나오는 2·4호선 역 18개. 그 밖의 역은 영문 자리에 한국어가 나온다. 신분당선은 노선 데이터에 없어 노선 이름이 한국어로, 색이 회색으로 나온다(Gangnam → KSPO DOME 경로). ④ 표지판 판독 스키마(`lib/sign/prompt`)에 `additionalProperties: false`가 없다. Anthropic 구조화 출력이 이를 요구하는지 실제 호출로 확인하지 못했다. 통합 때 확인한다. ⑤ A의 공연장 JSON에 `access[].exitLocation`이 꼭 있어야 한다(`/api/directions`가 도착 도보를 거기서부터 부른다). ⑥ 노선 데이터의 역 목록과 영문 표기는 사람이 대조하지 않았다. 카카오 응답과 대조한 구간은 5호선 광화문~올림픽공원, 9호선 당산~올림픽공원, 1호선 신도림~구일이다. ⑦ 출발지 검색 결과의 `label`은 영문이 아니라 한국어 이름이다(`labelKo`와 같다). 화면은 두 값이 같으면 한 번만 보이면 된다. ⑧ `npx eslint .`는 A 파일 때문에 실패하므로 B는 자기 폴더만 린트한다 | 2026-12-11 22:10 |
-| C | 디자인 토큰(`app/globals.css`), 공용 부품 `components/ui`(테스트 포함), `/dev/ui`, Storybook, `DESIGN.md` (ADR-013·014) | 작업 계획 `docs/plans/2026-12-11-c-shell-map-nav.md`(Task 0~16, 웨이브 W0~W4). 다음에 올릴 것: PR ② `serveMock`·`apiErrorResponse`·API 스텁 7개·`.env.example`·화면 스텁 6개·`resizeImage` → PR ③ 앱 셸 → 배포 URL → PR ④ GPS 모드 이동 화면 → PR ⑤ 시뮬레이션·출발지·판정 시트·숨은 메뉴 | ① A 화면 props를 더했다: `ArrivalScreen`에 `onSubscribed`(A1에서 구독하면 셸 상태를 바꾼다), `AlertBanner`에 `pollSeconds?`(기본 60). A 확인 필요. ② 앱의 `localStorage` 키는 모두 `choiae.`로 시작한다. Reset이 `choiae.demo.v1`을 뺀 나머지를 지운다(`상태 관리`). ③ `serveMock`은 route가 목업 JSON을 정적 import로 넘기는 모양이다(`목업`). ④ Route Handler 오류는 `lib/http/apiError`의 `apiErrorResponse`, 클라이언트 호출은 `fetchApi`를 쓴다(`패턴`). ⑤ 출발지 프리셋 좌표 5곳을 `화면 컴포넌트` 아래 표에 고정했다. 명동·강남·서울역 좌표는 B가 실제 경로로 확인해 준다. ⑥ PRD 일정표의 C 시각(09:50 스캐폴드, 15:00 GPS 배포)은 지났다. 계획은 시각 대신 의존 순서를 따른다 | 2026-12-11 22:10 |
+| C | 디자인 토큰(`app/globals.css`), 공용 부품 `components/ui`(테스트 포함), `/dev/ui`, Storybook, `DESIGN.md` (ADR-013·014) | 작업 계획 `docs/plans/2026-12-11-c-shell-map-nav.md`(Task 0~16, 웨이브 W0~W4). 다음에 올릴 것: PR ② `serveMock`·`apiErrorResponse`·API 스텁 7개·`.env.example`·화면 스텁 6개·`resizeImage` → PR ③ 앱 셸 → 배포 URL → PR ④ GPS 모드 이동 화면 → PR ⑤ 시뮬레이션·출발지·판정 시트·숨은 메뉴 | ① A 화면 props를 더했다: `ArrivalScreen`에 `onSubscribed`(A1에서 구독하면 셸 상태를 바꾼다), `AlertBanner`에 `pollSeconds?`(기본 60). A 확인 필요. ② Reset은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운다. A는 키 이름에 지킬 규칙이 없다(`상태 관리`). ③ `serveMock`은 route가 목업 JSON을 정적 import로 넘기는 모양이다(`목업`). ④ `apiErrorResponse`(서버)와 `fetchApi`(클라이언트)를 `lib/http`에 둔다. A·B가 쓰는 것은 선택이다. 계약은 그대로 "본문은 `ApiError`, 상태는 4xx/5xx"다(`패턴`). ⑤ 출발지 프리셋 좌표 5곳을 `화면 컴포넌트` 아래 표에 고정했다. 명동·강남·서울역 좌표는 B가 실제 경로로 확인해 준다. ⑥ PRD 일정표의 C 시각(09:50 스캐폴드, 15:00 GPS 배포)은 지났다. 계획은 시각 대신 의존 순서를 따른다 | 2026-12-11 22:10 |
 
 ## 패턴 (required)
 
@@ -132,9 +132,9 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 모델 호출 (`lib/llm/claude.ts` + 각 영역의 `prompt.ts`) | 이미지·글을 읽어 스키마에 맞는 JSON을 낸다 | 최종 판정. 모델 출력은 코드가 검증한 뒤에만 쓴다 |
 | 화면 컴포넌트 | 계약의 props만 받고 자기 API만 부른다 | 다른 사람 API 호출, 전역 상태 직접 수정(콜백으로만) |
 
-**공용 HTTP 도우미 (C, `lib/http`)** — A·B가 가져다 쓴다.
-- 서버 `apiErrorResponse(code, messageEn, opts?: { staffPhrase?: KoText; retryable?: boolean }): Response`. 본문은 `ApiError`다. Route Handler가 `ApiError`로 바꿀 때 이 함수를 쓴다.
-  - HTTP 상태: `BAD_INPUT` 400, `NOT_FOUND` 404, `RATE_LIMITED` 429, `INTERNAL` 500, `UPSTREAM_ERROR` 502, `UPSTREAM_TIMEOUT` 504.
+**공용 HTTP 도우미 (C, `lib/http`)** — A·B는 필요하면 가져다 쓴다. 쓰지 않아도 된다.
+- 서버 `apiErrorResponse(code, messageEn, opts?: { staffPhrase?: KoText; retryable?: boolean }): Response`. 본문은 `ApiError`다. Route Handler가 `ApiError`로 바꿀 때 써도 된다. 쓰지 않아도 본문이 `ApiError`이고 HTTP 상태가 4xx/5xx이면 계약을 지킨 것이다. C의 `fetchApi`는 상태 코드가 아니라 본문을 읽는다.
+  - 이 함수가 쓰는 HTTP 상태(권장): `BAD_INPUT` 400, `NOT_FOUND` 404, `RATE_LIMITED` 429, `INTERNAL` 500, `UPSTREAM_ERROR` 502, `UPSTREAM_TIMEOUT` 504.
   - `retryable` 기본값: `UPSTREAM_ERROR`·`UPSTREAM_TIMEOUT`·`RATE_LIMITED`는 true, 나머지는 false. `opts.retryable`이 있으면 그 값을 쓴다 (예: 카카오 4xx의 `UPSTREAM_ERROR`는 false).
 - 클라이언트 `fetchApi<T>(path, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T>`. 실패하면 `ApiRequestError`(`.error: ApiError["error"]`, `.status`)를 던진다. 네트워크 오류나 본문이 `ApiError`가 아닌 4xx/5xx도 `ApiRequestError`(`INTERNAL`, retryable true)로 바꾼다. 화면은 `.error.messageEn`과 `.error.staffPhrase`를 `ErrorState`에 그대로 넘긴다.
 
@@ -669,8 +669,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 ## 상태 관리
 
 - `AppState`는 C의 `lib/state`가 reducer로 관리하고, 바뀔 때마다 `localStorage`의 `choiae.state.v1`에 쓴다. 새로고침하면 그대로 이어 간다. 숨은 메뉴의 Reset이 지운다.
-- 앱이 쓰는 `localStorage` 키는 모두 `choiae.`로 시작한다. A의 알림 목록과 이미 띄운 알림 id도 그렇다 (예: `choiae.alerts.seen`).
-- Reset은 `choiae.demo.v1`을 뺀 `choiae.*` 키를 모두 지우고 P1로 돌아간다. 발표자 설정은 Reset 뒤에도 남는다.
+- Reset은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운 뒤 P1로 돌아간다. A의 알림 목록처럼 다른 화면이 쓰는 값도 함께 지워지므로, 키 이름에는 규칙을 두지 않는다. 배포 주소는 이 앱만 쓰므로 다 지워도 된다. 발표자 설정은 Reset 뒤에도 남는다.
 - `choiae.demo.v1`에는 숨은 메뉴의 설정 `DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 }`을 둔다. 기본값은 6, 60이다. 타입은 `lib/state/storage.ts`에 있다 (화면과 API 사이 계약이 아니므로 `types/contracts.ts`에 넣지 않는다).
 - 저장된 값이 깨졌거나 모르는 `phase`이면 P1부터 시작한다. `phase`가 `navigate`인데 `route`가 없으면 `venueId`가 있을 때 N1로, 없을 때 P1로 간다.
 - 화면 컴포넌트는 상태를 직접 바꾸지 않고 콜백(`onConfirmed`, `onSubscribed` 등)을 부른다.
@@ -705,7 +704,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | B | `lib/sign/decide.test.ts` | 판정 표의 다섯 줄 각각 · `role: instruction`인 글자는 follow 이름을 담고 있어도 세지 않고 `ignored`에 들어감 · BOTH_LISTED + follow `arrow: right`, avoid `arrow: left` → nextAction에 "right" · BOTH_LISTED인데 화살표가 없거나 같으면 nextAction에 방향 단어가 없고 `staffPhrase`가 있음 · 영어만 읽혀도("Macheon") 매칭 |
 | B | `lib/sign/readSign.test.ts` | 목 모델 응답 → `ReadText[]`, `match`는 모델 값이 아니라 decide가 채움 · 모델이 `legible: false` → UNREADABLE |
 | B | `app/api/directions/route.test.ts` | 목 `fetch`로 카카오 3번 호출 순서 · 카카오 code -10 → `RATE_LIMITED` · 5초 시간 초과 → `UPSTREAM_TIMEOUT` · `MOCK_MODE=1`이면 목업 반환 |
-| C | `lib/state/reducer.test.ts`, `lib/state/storage.test.ts`, `lib/state/useAppState.test.ts` | poster→account · account→origin(구독, 건너뛰기) · arrived에서 구독하면 `phase`는 그대로 · origin→navigate(stepIndex 0) · navigate→origin(경로 지움) · arrive→arrived · Reset · localStorage 직렬화/복원 · 깨진 JSON이나 모르는 `phase`면 P1 · `navigate`인데 `route`가 없으면 N1 · Reset이 `choiae.demo.v1`과 다른 앱 키는 남김 |
+| C | `lib/state/reducer.test.ts`, `lib/state/storage.test.ts`, `lib/state/useAppState.test.ts` | poster→account · account→origin(구독, 건너뛰기) · arrived에서 구독하면 `phase`는 그대로 · origin→navigate(stepIndex 0) · navigate→origin(경로 지움) · arrive→arrived · Reset · localStorage 직렬화/복원 · 깨진 JSON이나 모르는 `phase`면 P1 · `navigate`인데 `route`가 없으면 N1 · Reset은 `choiae.demo.v1`만 남기고 나머지 키를 모두 지움 |
 | C | `lib/geo/geo.test.ts` | 하버사인 거리((37.5710, 126.9768)↔(37.5162, 127.1309) = 14.89km, 오차 1% 이내) · 방위각 · 경로 위 거리 비율로 점 구하기 |
 | C | `lib/geo/advance.test.ts` | 반경 안에 들어온 geofence 단계는 끝난 것으로 보고 그다음 단계로 간다. 현재 단계와 뒤 단계에 똑같이 적용한다 · 정확도 > 100m면 넘기지 않음 · manual 단계는 위치로 넘기지 않음 · 앞 단계로 되돌아가지 않음 · 마지막 단계를 넘지 않음 |
 | C | `lib/geo/position.test.ts` | `navigator.geolocation`이 없으면 "unavailable" · 권한 거부면 "denied" · 꺼져 있으면 `watchPosition`을 부르지 않음 · 언마운트하면 `clearWatch` |

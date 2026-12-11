@@ -31,7 +31,7 @@
 
 | 순위 | 받는 사람 | 넘길 것 | 기다리는 이유 | Task | 전달 |
 |---|---|---|---|---|---|
-| P0-1 | A, B | 인터페이스 결정(T0 목록): A 화면 props 추가, 저장 키 규칙, `serveMock`·`apiErrorResponse` 시그니처, 출발지 프리셋 좌표 | A는 AlertBanner·ArrivalScreen을 만들 때 쓰고, B는 프리셋 5곳 경로를 확인할 때 쓴다 | T0 | PR ① (docs) |
+| P0-1 | A, B | 인터페이스 결정(T0 목록): A 화면 props 추가, Reset 범위, `serveMock` 시그니처, `apiErrorResponse`(선택), 출발지 프리셋 좌표 | A는 AlertBanner·ArrivalScreen을 만들 때 쓰고, B는 프리셋 5곳 경로를 확인할 때 쓴다 | T0 | PR ① (docs) |
 | P0-2 | B | `serveMock` + API 스텁 7개 + `apiErrorResponse` + `.env.example` | B의 `b-api`는 이것이 main에 있어야 시작한다(진행 상황 B 행 ①). A의 API 4개도 같은 스텁에서 시작한다 | T1 | PR ② |
 | P0-3 | A | 화면 스텁 4개(확정 props), `resizeImage` | A는 스텁을 실제 화면으로 바꿔 끼운다. 포스터 업로드가 `resizeImage`를 쓴다 | T2, T3 | PR ② |
 | P1-1 | A, B | 앱 셸(`app/page.tsx`) | 통합 1은 P1→A1이 한 화면에서 이어져야 할 수 있다 | T4, T10 | PR ③ |
@@ -124,14 +124,13 @@ W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
   - `MOCK_MODE !== "1"`이면 `null`을 돌려준다. `?mock=error`이면 502 `UPSTREAM_ERROR`(retryable: true)다. 없는 variant는 기본 목업을 준다. 그래서 페이지 주소에 `?mock=not_this_way`를 붙여도 다른 API는 기본 목업을 돌려준다.
   - `serveMock`은 `req.url`을 가장 먼저 읽는다. 그래야 GET 핸들러가 빌드 때 정적으로 굳지 않는다(`cacheComponents`).
   - 클라이언트 `fetchApi`는 페이지 주소의 `?mock=` 값을 API 호출에 그대로 붙인다.
-- [x] **4단계: `패턴`** — 아래 함수를 적는다. 소유자는 C이고 A·B가 route에서 가져다 쓴다.
+- [x] **4단계: `패턴`** — 아래 함수를 적는다. 소유자는 C다. A·B는 필요하면 가져다 쓰고, 쓰지 않아도 된다(본문이 `ApiError`이고 상태가 4xx/5xx면 계약을 지킨 것이다).
   - `apiErrorResponse(code, messageEn, opts?: { staffPhrase?: KoText; retryable?: boolean }): Response`
-  - HTTP 상태: `BAD_INPUT` 400, `NOT_FOUND` 404, `RATE_LIMITED` 429, `INTERNAL` 500, `UPSTREAM_ERROR` 502, `UPSTREAM_TIMEOUT` 504.
+  - 이 함수가 쓰는 HTTP 상태(권장): `BAD_INPUT` 400, `NOT_FOUND` 404, `RATE_LIMITED` 429, `INTERNAL` 500, `UPSTREAM_ERROR` 502, `UPSTREAM_TIMEOUT` 504.
   - `retryable` 기본값: `UPSTREAM_*`, `RATE_LIMITED`는 true, 나머지는 false.
   - 클라이언트 쪽은 `fetchApi<T>(path, init?)`다. 실패하면 `ApiRequestError`(`.error: ApiError["error"]`, `.status`)를 던진다.
 - [x] **5단계: `상태 관리`** — 아래 규칙을 더한다.
-  - 앱의 모든 `localStorage` 키는 `choiae.`로 시작한다. A의 알림 목록과 본 알림 id도 그렇다.
-  - 숨은 메뉴의 Reset은 `choiae.demo.v1`을 뺀 `choiae.*` 키를 모두 지운다.
+  - 숨은 메뉴의 Reset은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운다. A의 알림 목록도 함께 지워지므로 A가 지킬 키 이름 규칙은 없다.
   - `choiae.demo.v1`에는 `DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 }`를 둔다. 기본값은 6, 60이다.
 - [x] **6단계: `테스트 배치` C 행** — 아래 내용을 고치거나 더한다.
   - `advance`: 반경 안에 들어온 geofence 단계는 끝난 것으로 보고 그다음 단계로 간다. 이 규칙은 현재 단계와 뒤 단계에 똑같이 적용한다.
@@ -149,7 +148,7 @@ git commit -m "docs: add C work plan and shared interfaces for A and B"
 ```
 
 - [ ] **9단계: PR이 합쳐지면 알린다** (문안)
-  - A에게: "ArrivalScreen props에 `onSubscribed`, AlertBanner에 `pollSeconds?`(기본 60)를 더했습니다. localStorage 키는 `choiae.`로 시작해 주세요(Reset이 지웁니다). 화면 스텁 4개와 `resizeImage`는 PR ②로 곧 올립니다. route 에러는 `lib/http/apiError`의 `apiErrorResponse`를 쓰면 됩니다."
+  - A에게: "ArrivalScreen props에 `onSubscribed`, AlertBanner에 `pollSeconds?`(기본 60)를 더했습니다. Reset은 발표자 설정만 남기고 localStorage를 모두 지웁니다(키 이름 규칙은 없습니다). 화면 스텁 4개와 `resizeImage`는 PR ②로 곧 올립니다. route 에러는 `lib/http/apiError`의 `apiErrorResponse`를 써도 되고, 본문이 `ApiError`이고 상태가 4xx/5xx면 직접 만들어도 됩니다."
   - B에게: "`serveMock`·API 스텁 7개는 PR ②로 곧 올립니다. 시그니처는 ARCHITECTURE `목업`에 있습니다. 출발지 프리셋 좌표 5곳은 `화면 컴포넌트` 아래 표에 있으니 이 좌표로 경로를 확인해 주세요."
 
 ---
@@ -317,7 +316,7 @@ export function useAppState(): { state: AppState | null; dispatch(a: AppAction):
     - `phase: "navigate"`인데 `route`가 없으면 `venueId`가 있을 때 `phase` "origin"(`venueId`·`subscription`은 유지), 없을 때 `initialState`(리뷰 초점 1, PRD N2 실패 규칙)
     - 모르는 `phase`이면 `initialState`
     - `setItem`이 throw해도 `saveState`는 throw하지 않는다
-    - `clearAppStorage`는 `choiae.state.v1`과 `choiae.alerts.seen`을 지우고 `choiae.demo.v1`과 `other.key`는 남긴다
+    - `clearAppStorage`는 `choiae.state.v1`, `choiae.alerts.seen`, `other.key`를 모두 지우고 `choiae.demo.v1`(값 그대로)만 남긴다
     - 데모 설정 기본값은 6/60이고 범위 밖 값은 기본값으로 바꾼다
   - hook(`renderHook`):
     - 처음 렌더의 `state`는 null이고, effect가 돈 뒤 저장된 상태가 된다
