@@ -51,6 +51,7 @@ describe("buildWalkRoute", () => {
     expect(route.summary.transfers).toBe(0);
     expect(route.summary.walkMeters).toBe(walk.distanceM);
     expect(route.summary.totalMinutes).toBeGreaterThanOrEqual(1);
+    expect(route.summary).not.toHaveProperty("fareWon");
   });
 
   it("path는 출발지에서 시작하고 pathIndex는 path 안에서 줄어들지 않는다", () => {
@@ -84,6 +85,13 @@ describe("buildWalkRoute", () => {
     expect(w.radiusM).toBe(venue.arrivalRadiusM);
     expect(w.signCheck).toBeUndefined();
     expect(w.dataGaps).toEqual([]);
+  });
+
+  it("walk 단계에 걷는 거리(m 정수)와 시간(분, 반올림, 최소 1)이 있다", () => {
+    const w = route.steps[0];
+    expect(w.walkMeters).toBe(Math.round(walk.distanceM));
+    expect(w.walkMinutes).toBe(Math.max(1, Math.round(walk.durationSec / 60)));
+    expect(route.steps[1]).not.toHaveProperty("walkMeters");
   });
 
   it("id·createdAt·provider는 buildRoute와 같은 규칙", () => {

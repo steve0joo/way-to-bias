@@ -103,6 +103,8 @@
         "en": "Jamsil"
       },
       "exitNo": "9",
+      "walkMeters": 50,
+      "walkMinutes": 1,
       "anchor": {
         "lat": 37.5134,
         "lng": 127.1003
@@ -441,6 +443,14 @@
         "ko": "석촌",
         "en": "Seokchon"
       },
+      "station": {
+        "ko": "잠실",
+        "en": "Jamsil"
+      },
+      "trainDestination": {
+        "ko": "모란",
+        "en": "Moran"
+      },
       "anchor": {
         "lat": 37.5054,
         "lng": 127.1069
@@ -492,6 +502,14 @@
       },
       "walkMeters": 120,
       "walkMinutes": 3,
+      "fromLine": {
+        "id": "8",
+        "name": {
+          "ko": "8호선",
+          "en": "Line 8"
+        },
+        "color": "#E6186C"
+      },
       "anchor": {
         "lat": 37.5054,
         "lng": 127.1069
@@ -725,6 +743,14 @@
         "ko": "올림픽공원",
         "en": "Olympic Park"
       },
+      "station": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "trainDestination": {
+        "ko": "중앙보훈병원",
+        "en": "VHS Medical Center"
+      },
       "anchor": {
         "lat": 37.5162,
         "lng": 127.1309
@@ -813,6 +839,8 @@
         "ko": "KSPO DOME(체조경기장)이 어디예요?",
         "en": "Where is KSPO DOME (Gymnastics Arena)?"
       },
+      "walkMeters": 390,
+      "walkMinutes": 7,
       "anchor": {
         "lat": 37.5194,
         "lng": 127.1272
@@ -918,6 +946,8 @@
             "ko": "잠실역",
             "en": "Jamsil Station"
           },
+          "walkMeters": 100,
+          "walkMinutes": 2,
           "anchor": {
             "lat": 37.5139,
             "lng": 127.101
@@ -1109,6 +1139,8 @@
             "ko": "KSPO DOME(체조경기장)이 어디예요?",
             "en": "Where is KSPO DOME (Gymnastics Arena)?"
           },
+          "walkMeters": 540,
+          "walkMinutes": 5,
           "anchor": {
             "lat": 37.5194,
             "lng": 127.1272
@@ -1214,6 +1246,8 @@
             "ko": "잠실역.롯데월드",
             "en": "Jamsil Station, Lotte World"
           },
+          "walkMeters": 100,
+          "walkMinutes": 2,
           "anchor": {
             "lat": 37.5131,
             "lng": 127.1004
@@ -1421,6 +1455,8 @@
             "ko": "KSPO DOME(체조경기장)이 어디예요?",
             "en": "Where is KSPO DOME (Gymnastics Arena)?"
           },
+          "walkMeters": 160,
+          "walkMinutes": 5,
           "anchor": {
             "lat": 37.5194,
             "lng": 127.1272

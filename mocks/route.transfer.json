@@ -103,6 +103,8 @@
         "en": "Itaewon"
       },
       "exitNo": "1",
+      "walkMeters": 50,
+      "walkMinutes": 1,
       "anchor": {
         "lat": 37.5346,
         "lng": 126.9944
@@ -440,6 +442,14 @@
         "ko": "청구",
         "en": "Cheonggu"
       },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "trainDestination": {
+        "ko": "신내",
+        "en": "Sinnae"
+      },
       "anchor": {
         "lat": 37.5602,
         "lng": 127.0138
@@ -491,6 +501,14 @@
       },
       "walkMeters": 80,
       "walkMinutes": 2,
+      "fromLine": {
+        "id": "6",
+        "name": {
+          "ko": "6호선",
+          "en": "Line 6"
+        },
+        "color": "#CD7C2F"
+      },
       "anchor": {
         "lat": 37.5602,
         "lng": 127.0138
@@ -732,6 +750,14 @@
         "ko": "올림픽공원",
         "en": "Olympic Park"
       },
+      "station": {
+        "ko": "청구",
+        "en": "Cheonggu"
+      },
+      "trainDestination": {
+        "ko": "마천",
+        "en": "Macheon"
+      },
       "anchor": {
         "lat": 37.5162,
         "lng": 127.1309
@@ -820,6 +846,8 @@
         "ko": "KSPO DOME(체조경기장)이 어디예요?",
         "en": "Where is KSPO DOME (Gymnastics Arena)?"
       },
+      "walkMeters": 570,
+      "walkMinutes": 7,
       "anchor": {
         "lat": 37.5194,
         "lng": 127.1272
@@ -926,6 +954,8 @@
             "ko": "이태원역",
             "en": "Itaewon Station"
           },
+          "walkMeters": 100,
+          "walkMinutes": 2,
           "anchor": {
             "lat": 37.5343,
             "lng": 126.995
@@ -1101,6 +1131,8 @@
             "ko": "KSPO DOME(체조경기장)이 어디예요?",
             "en": "Where is KSPO DOME (Gymnastics Arena)?"
           },
+          "walkMeters": 650,
+          "walkMinutes": 5,
           "anchor": {
             "lat": 37.5194,
             "lng": 127.1272

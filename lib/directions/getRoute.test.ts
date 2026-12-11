@@ -265,6 +265,7 @@ describe("getRoute 경로 기준", () => {
     const route = await getRoute({ origin: FAR, venue, now: NOW }, deps);
     expect(route.id).toBe(`route-kspo-dome-r0-${NOW}`);
     expect(route.summary.mode).toBe("subway");
+    expect(route.summary.fareWon).toEqual({ min: 1750, max: 1750 });
     expect(kinds(route)).toEqual(TEN_KINDS);
   });
 

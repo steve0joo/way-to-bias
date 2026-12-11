@@ -27,7 +27,10 @@ export function saveNotices(key: string, notices: OfficialNotice[]): void {
   localStorage.setItem(noticesKey(key), JSON.stringify(notices));
 }
 
+export const pendingNoticesKey = (key: string) => `choiae.notices.pending.v2:${key}`;
+
 const pending = new Map<string, Promise<OfficialNotice[]>>();
+let requestCount = 0;
 
 export function pendingNotices(key: string) {
   return pending.get(key);
@@ -41,10 +44,15 @@ export function requestNotices(req: NoticesRequest, fetcher: Fetcher = fetchApi)
   const key = concertKey(req);
   const existing = pending.get(key);
   if (existing) return existing;
+  const ticket = `${Date.now()}-${++requestCount}`;
+  localStorage.setItem(pendingNoticesKey(key), ticket);
   const request = fetcher<NoticesResponse>("/api/notices", { method: "POST", body: req })
     .then((res) => {
       const notices = Array.isArray(res?.notices) ? res.notices : [];
-      if (pending.get(key) === request) saveNotices(key, notices);
+      if (localStorage.getItem(pendingNoticesKey(key)) === ticket) {
+        saveNotices(key, notices);
+        localStorage.removeItem(pendingNoticesKey(key));
+      }
       return notices;
     })
     .finally(() => {

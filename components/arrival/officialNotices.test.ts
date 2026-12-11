@@ -41,4 +41,27 @@ describe("requestNotices", () => {
     await expect(requestNotices({ venueId: "kspo-dome" }, fetcher)).rejects.toThrow("down");
     expect(savedNotices(key)).toEqual(notices);
   });
+
+  it("does not save a reply that arrives after the app was reset", async () => {
+    let reply!: (v: unknown) => void;
+    const fetcher = vi.fn(() => new Promise((r) => (reply = r)));
+    const pending = requestNotices({ venueId: "kspo-dome" }, fetcher as never);
+    localStorage.clear();
+    reply({ notices });
+    await expect(pending).resolves.toEqual(notices);
+    expect(localStorage.getItem(noticesKey(concertKey({ venueId: "kspo-dome" })))).toBeNull();
+  });
+
+  it("asks once while the same concert's request is still running and saves its reply", async () => {
+    let reply!: (v: unknown) => void;
+    const fetcher = vi.fn(() => new Promise((r) => (reply = r)));
+    const req = { venueId: "kspo-dome" as const, artist: "NOVA9" };
+    const first = requestNotices(req, fetcher as never);
+    const second = requestNotices(req, fetcher as never);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    reply({ notices });
+    await expect(second).resolves.toEqual(notices);
+    await first;
+    expect(savedNotices(concertKey(req))).toEqual(notices);
+  });
 });
