@@ -14,6 +14,12 @@ describe("parseSignCheckRequest", () => {
     expect(parseSignCheckRequest(validBody())).toEqual(validBody());
   });
 
+  it("rejects a target with nothing to follow", () => {
+    const body = validBody();
+    (body.target as { follow: unknown[] }).follow = [];
+    expect(parseSignCheckRequest(body)).toBeNull();
+  });
+
   it("accepts an image at the length limit", () => {
     const body = { ...validBody(), imageBase64: "a".repeat(MAX_IMAGE_BASE64_LENGTH) };
     expect(parseSignCheckRequest(body)?.imageBase64.length).toBe(MAX_IMAGE_BASE64_LENGTH);

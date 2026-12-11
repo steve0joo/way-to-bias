@@ -603,7 +603,7 @@ export function buildRoute(input: BuildRouteInput): Route {
   const steps: RouteStep[] = drafts.map(({ targets, ...d }, index) => {
     const id = `s${String(index).padStart(2, "0")}`;
     const step: RouteStep = { id, index, ...d };
-    if (targets && (d.kind === "platform_direction" || d.kind === "board")) {
+    if (targets && targets.follow.length > 0 && (d.kind === "platform_direction" || d.kind === "board")) {
       step.signCheck = signCheck(id, d.kind, d.line!, d.station!, targets);
     }
     return step;
