@@ -31,3 +31,4 @@ phases/**/step*-output.json
 # claude, scripts, and other generated files
 .claude/
 scripts/
+storybook-static
