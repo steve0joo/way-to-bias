@@ -12,7 +12,7 @@ const schema = {
 
 const reply = (text: string, stop_reason = "end_turn") => ({ stop_reason, content: [{ type: "text", text }] });
 
-function fakeClient(...responses: any[]) {
+function fakeClient(...responses: unknown[]) {
   const create = vi.fn();
   for (const r of responses) create.mockResolvedValueOnce(r);
   return { client: { beta: { messages: { create } } } as ClaudeClient, create };
