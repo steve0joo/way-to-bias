@@ -10,6 +10,7 @@ import { StepBanner } from "./StepBanner";
 import { BottomSheet } from "./BottomSheet";
 import { SignComparisonCard } from "./SignComparisonCard";
 import { UploadDropzone } from "./UploadDropzone";
+import { PhotoButton } from "./PhotoButton";
 import { AppHeader } from "./AppHeader";
 import { ChatBubble } from "./ChatBubble";
 import { ChatComposer } from "./ChatComposer";
@@ -81,6 +82,35 @@ describe("범위 안 부품", () => {
   it("UploadDropzone lets a phone pick a saved photo, not only open the camera", () => {
     render(<UploadDropzone label="Take or choose a photo" onFile={() => {}} />);
     expect(screen.getByLabelText("Take or choose a photo").hasAttribute("capture")).toBe(false);
+  });
+  it("PhotoButton emits the chosen file", () => {
+    const onFile = vi.fn();
+    render(<PhotoButton source="library" label="Choose a photo" onFile={onFile} />);
+    const file = new File(["x"], "a.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Choose a photo"), { target: { files: [file] } });
+    expect(onFile).toHaveBeenCalledWith(file);
+  });
+  it("PhotoButton with the camera source opens the back camera", () => {
+    render(<PhotoButton source="camera" label="Scan your poster" onFile={() => {}} />);
+    expect(screen.getByLabelText("Scan your poster").getAttribute("capture")).toBe("environment");
+  });
+  it("PhotoButton with the library source lets a phone pick a saved photo", () => {
+    render(<PhotoButton source="library" label="Choose a photo" onFile={() => {}} />);
+    expect(screen.getByLabelText("Choose a photo").hasAttribute("capture")).toBe(false);
+  });
+  it("PhotoButton takes only JPG and PNG", () => {
+    render(<PhotoButton source="camera" label="Scan your poster" onFile={() => {}} />);
+    expect(screen.getByLabelText("Scan your poster").getAttribute("accept")).toBe("image/jpeg,image/png");
+  });
+  it("PhotoButton looks like a primary button for the camera and a secondary one for the library", () => {
+    render(
+      <>
+        <PhotoButton source="camera" label="Scan your poster" onFile={() => {}} />
+        <PhotoButton source="library" label="Choose a photo" onFile={() => {}} />
+      </>,
+    );
+    expect(screen.getByText("Scan your poster").closest("label")?.getAttribute("data-variant")).toBe("primary");
+    expect(screen.getByText("Choose a photo").closest("label")?.getAttribute("data-variant")).toBe("secondary");
   });
   it("AppHeader", () => {
     render(<AppHeader title="Road to Bias" subtitle="Transit Guide" />);

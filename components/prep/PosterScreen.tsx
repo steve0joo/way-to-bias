@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { UploadDropzone } from "@/components/ui/UploadDropzone";
+import { PhotoButton } from "@/components/ui/PhotoButton";
+import { ShieldIcon } from "@/components/ui/icons";
 import { saveProfile } from "@/components/arrival/fanProfile";
 import { requestNotices } from "@/components/arrival/officialNotices";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
@@ -87,7 +88,10 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const upload = (message?: string) => (
     <>
       {message && <p role="status" className="text-body-md text-on-surface">{message}</p>}
-      <UploadDropzone label="Upload a poster photo" onFile={onFile} />
+      <div className="flex flex-col gap-gutter-sm">
+        <PhotoButton source="camera" label="Scan your poster" onFile={onFile} />
+        <PhotoButton source="library" label="Choose a photo" onFile={onFile} />
+      </div>
       <form
         className="flex flex-col gap-gutter-xs"
         onSubmit={(e) => {
@@ -103,17 +107,41 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
           placeholder="https://nol.yanolja.com/ticket/products/…"
         />
         {linkProblem && <p className="text-body-sm text-error">{linkProblem}</p>}
-        <Button type="submit" variant="secondary" disabled={!trimmedLink || Boolean(linkProblem)}>
+        <Button type="submit" variant="ghost" disabled={!trimmedLink || Boolean(linkProblem)}>
           Use this link
         </Button>
       </form>
+      <p className="flex items-center justify-center gap-gutter-xs text-body-sm text-on-surface-variant">
+        <ShieldIcon className="size-4 shrink-0" />
+        No sign-up. Photos are read and not stored.
+      </p>
     </>
   );
+
+  if (view.kind === "idle") {
+    return (
+      <section className="flex flex-col gap-section py-section">
+        <div className="flex flex-col gap-gutter-md">
+          <h1 className="font-display text-display-md-mobile font-bold">Your concert, from poster to gate.</h1>
+          <p className="text-title-md font-normal text-on-surface-variant">
+            Snap your Korean concert poster once. We find your venue and guide you there, step by step.
+          </p>
+          <ul aria-label="Supported venues" className="flex flex-wrap gap-gutter-sm">
+            {VENUES.map((v) => (
+              <li key={v.id} className="rounded-full bg-surface-high px-gutter-md py-gutter-xs text-body-sm text-on-surface">
+                {v.name.en}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {upload(view.message)}
+      </section>
+    );
+  }
 
   return (
     <Card className="flex flex-col gap-gutter-md">
       <h1 className="text-title-lg">Find your venue</h1>
-      {view.kind === "idle" && upload(view.message)}
       {view.kind === "reading" && <Skeleton lines={4} />}
       {view.kind === "error" && (
         <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase} onRetry={() => void send(view.request)} />

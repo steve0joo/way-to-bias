@@ -16,7 +16,7 @@ import { PosterScreen } from "./PosterScreen";
 const image = { imageBase64: "aA==", mediaType: "image/jpeg" };
 
 function upload() {
-  const input = screen.getByLabelText("Upload a poster photo");
+  const input = screen.getByLabelText("Choose a photo");
   fireEvent.change(input, { target: { files: [new File(["x"], "p.jpg", { type: "image/jpeg" })] } });
 }
 
@@ -106,7 +106,7 @@ describe("PosterScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: /KSPO DOME/ }));
     expect(onConfirmed).toHaveBeenCalledWith("kspo-dome", needs as PosterReadResult, undefined);
     fireEvent.click(screen.getByRole("button", { name: "None of these" }));
-    expect(screen.getByLabelText("Upload a poster photo")).toBeTruthy();
+    expect(screen.getByLabelText("Choose a photo")).toBeTruthy();
   });
 
   it("stops at an unsupported venue and lists the supported ones", async () => {
@@ -117,7 +117,7 @@ describe("PosterScreen", () => {
     expect(screen.getByText(/Gocheok Sky Dome/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try another poster" }));
-    expect(screen.getByLabelText("Upload a poster photo")).toBeTruthy();
+    expect(screen.getByLabelText("Choose a photo")).toBeTruthy();
   });
 
   it("asks for a clearer photo when unreadable", async () => {
@@ -125,7 +125,7 @@ describe("PosterScreen", () => {
     render(<PosterScreen onConfirmed={vi.fn()} />);
     upload();
     await screen.findByText("Couldn't read the poster. Try a clearer photo.");
-    expect(screen.getByLabelText("Upload a poster photo")).toBeTruthy();
+    expect(screen.getByLabelText("Choose a photo")).toBeTruthy();
   });
 
   it("shows ignored instructions from the poster", async () => {
@@ -153,6 +153,44 @@ describe("PosterScreen", () => {
     upload();
     await waitFor(() => expect(screen.getByText("Please use a JPG or PNG photo.")).toBeTruthy());
     expect(fetchApi).not.toHaveBeenCalled();
+  });
+});
+
+describe("PosterScreen start", () => {
+  it("opens with a headline and both ways to start", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your concert, from poster to gate.");
+    expect(screen.getByLabelText("Scan your poster").getAttribute("capture")).toBe("environment");
+    expect(screen.getByLabelText("Choose a photo").hasAttribute("capture")).toBe(false);
+    expect(screen.getByLabelText("Or paste a ticket link")).toBeTruthy();
+  });
+
+  it("sends a photo taken with the camera", async () => {
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Scan your poster"), {
+      target: { files: [new File(["x"], "p.jpg", { type: "image/jpeg" })] },
+    });
+    await screen.findByText("Is this your venue?");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
+  });
+
+  it("names the supported venues before the fan starts", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.getByText("KSPO DOME (Olympic Gymnastics Arena)")).toBeTruthy();
+    expect(screen.getByText("Gocheok Sky Dome")).toBeTruthy();
+  });
+
+  it("says photos are read and not stored", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.getByText("No sign-up. Photos are read and not stored.")).toBeTruthy();
+  });
+
+  it("drops the headline once a poster is being read", async () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    await waitFor(() => expect(screen.queryByText("Your concert, from poster to gate.")).toBeNull());
   });
 });
 

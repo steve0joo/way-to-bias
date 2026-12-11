@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
+import { PhotoButton } from "@/components/ui/PhotoButton";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { VerdictBanner } from "@/components/ui/VerdictBanner";
 import type { SignVerdict } from "@/types/contracts";
@@ -18,6 +19,10 @@ export default function DevUiPage() {
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="ghost">Ghost</Button>
+      </Card>
+      <Card className="flex flex-col gap-gutter-sm">
+        <PhotoButton source="camera" label="Scan your poster" onFile={() => {}} />
+        <PhotoButton source="library" label="Choose a photo" onFile={() => {}} />
       </Card>
       <Card className="flex flex-wrap gap-gutter-sm">
         <KoSignChip kind="follow" ko="마천행" en="Macheon" />
