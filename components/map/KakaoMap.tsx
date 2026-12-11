@@ -16,6 +16,7 @@ type LoadedMap = { kakao: KakaoNamespace; map: KakaoMapInstance; dotNode: HTMLDi
 
 const MAP_LEVEL = 4;
 const ACCURACY_CIRCLE_MIN_M = 50;
+const CASING_EXTRA_WEIGHT = 4;
 const SEOUL_CITY_HALL: LatLng = { lat: 37.5665, lng: 126.978 };
 
 function tokenColor(name: string): string {
@@ -96,19 +97,34 @@ export function KakaoMap({
   useEffect(() => {
     if (!loaded) return;
     const { kakao, map } = loaded;
-    const walkColor = tokenColor("--color-outline");
-    const transitColor = tokenColor("--color-primary");
-    const polylines = segments.map(
+    const walkColor = tokenColor("--color-map-walk");
+    const transitColor = tokenColor("--color-map-transit");
+    const casingColor = tokenColor("--color-map-casing");
+    const toPath = (segment: PathSegment) => segment.path.map((point) => new kakao.maps.LatLng(point.lat, point.lng));
+    const weightOf = (segment: PathSegment) => (segment.transit ? 6 : 4);
+    const casings = segments.map(
       (segment) =>
         new kakao.maps.Polyline({
           map,
-          path: segment.path.map((point) => new kakao.maps.LatLng(point.lat, point.lng)),
-          strokeWeight: segment.transit ? 6 : 4,
+          path: toPath(segment),
+          strokeWeight: weightOf(segment) + CASING_EXTRA_WEIGHT,
+          strokeColor: casingColor,
+          strokeOpacity: 1,
+          strokeStyle: "solid",
+        }),
+    );
+    const lines = segments.map(
+      (segment) =>
+        new kakao.maps.Polyline({
+          map,
+          path: toPath(segment),
+          strokeWeight: weightOf(segment),
           strokeColor: segment.transit ? (segment.lineColor ?? transitColor) : walkColor,
           strokeOpacity: 1,
           strokeStyle: segment.transit ? "solid" : "shortdash",
         }),
     );
+    const polylines = [...casings, ...lines];
     return () => polylines.forEach((polyline) => polyline.setMap(null));
   }, [loaded, segments]);
 
@@ -182,7 +198,7 @@ export function KakaoMap({
     if (!loaded || meLat === undefined || meLng === undefined) return;
     if (accuracyM === null || accuracyM <= ACCURACY_CIRCLE_MIN_M) return;
     const { kakao, map } = loaded;
-    const accuracyColor = tokenColor("--color-primary");
+    const accuracyColor = tokenColor("--color-map-transit");
     const circle = new kakao.maps.Circle({
       map,
       center: new kakao.maps.LatLng(meLat, meLng),

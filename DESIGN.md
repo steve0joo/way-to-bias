@@ -27,15 +27,32 @@
 
 | 묶음 | 이름 | 값·용도 |
 |---|---|---|
-| 바탕 | `background` `surface` `surface-lowest/low/container/high/highest/bright` | 어두운 보라 계열 (`#14121b`~`#3a3842`). 카드는 `surface-low`, 시트는 `surface-container` |
+| 바탕 | `background` `surface` `surface-lowest/low/container/high/highest/bright` | 거의 무채색인 어두운 회색 (`#0c0f12`~`#3c3f43`, ADR-028). 카드는 `surface-low`, 시트는 `surface-container` |
 | 글자 | `on-surface` `on-surface-variant` `outline` `outline-variant` | 본문 / 보조 글자 / 경계 |
-| 브랜드 | `primary` `on-primary` `primary-container` `on-primary-container` `secondary-container` | 주 버튼은 `primary-container`, 선택 상태는 `primary` |
-| 오류 | `error` `error-container` `on-error-container` | `ErrorState` 전용 |
+| 브랜드 | `primary` `on-primary` `primary-container` `on-primary-container` `secondary-container` | 파랑 하나다. 주 버튼은 `primary-container`, 선택 상태는 `primary` |
+| 오류 | `error` `error-container` `on-error-container` | `ErrorState` 전용. `NOT_THIS_WAY` 빨강과 헷갈리지 않게 자홍 쪽으로 떨어뜨렸다. 판정 카드처럼 어두운 바탕에 밝은 글자를 쓴다 |
 | 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` | 표지판 판정, ✓/✕ 칩, 배지 |
 | 글꼴 | `font-display` `font-sans` `font-ko` | Red Hat Display / Instrument Sans / Noto Sans KR |
 | 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-sign`(24px), `text-staff`(32px) | 한국어 표지 글자를 가장 크게 |
 | 모서리 | `rounded-sm/md/lg/xl` | 6 / 12 / 16 / 24px. 카드 `lg`, 버튼 `md`, 시트 위쪽 `xl` |
 | 간격 | `gutter-xs…xl` `section` `page-margin` `touch` | 4~20px, 24px, 16px, 44px |
+
+### 대비 (선언된 토큰 값으로 계산, 2026-12-12)
+
+| 글자 / 바탕 | 대비 | 쓰는 곳 |
+|---|---|---|
+| `on-surface` / `background` | 15.28:1 | 본문 |
+| `on-surface-variant` / `surface-low` | 9.35:1 | 카드 보조 글자 |
+| `outline` / `surface-low` | 5.12:1 | 입력 안내 글자 |
+| `primary` / `surface-low` | 9.36:1 | ghost 버튼 글자 |
+| `on-primary` / `primary` | 8.44:1 | Tabs 선택 |
+| `on-primary-container` / `primary-container` | 5.36:1 | 주 버튼 |
+| `on-secondary-container` / `secondary-container` | 7.07:1 | 보조 버튼 |
+| `on-error-container` / `error-container` | 11.34:1 | `ErrorState` |
+| `verdict-*-text` / `verdict-*-bg` | 7.69~9.70:1 | 판정 4가지 |
+| `outline-variant` / `background` | 2.02:1 | 카드·입력칸 경계. 장식 경계는 괜찮지만 입력칸 경계는 3:1에 못 미친다 |
+
+토큰 값을 바꾸면 이 표를 다시 계산한다.
 
 ## 부품: 언제 무엇을 쓰나
 
@@ -57,6 +74,7 @@
 `ChatBubble` · `ChatComposer` · `Carousel` · `RadioCard` · `Select` · `SegmentedProgress` · `MapToggle` · `ShareCard`(네이버 연결 대신 일반 링크).
 
 ## 알려진 한계
+- 카카오 바탕 지도는 밝고 색을 바꿀 수 없다(SDK에 테마 옵션 없음). 지도 위 선은 어두운 테마 토큰 대신 `--color-map-walk`, `--color-map-transit`, `--color-map-casing`을 쓰고, 모든 구간 아래에 `casing` 색의 굵은 선을 한 겹 더 깐다. 실제 카카오 타일 위 대비는 폰에서 눈으로 확인하지 못했다.
 
 - 카탈로그 원본 HTML의 마크업을 끝까지 대조하지는 못했다. 모양은 토큰 기준으로 만들었고 카탈로그와 픽셀 단위로 같지 않을 수 있다.
 - 아이콘 폰트(Material Symbols)는 쓰지 않는다. 아이콘이 필요하면 부품의 `children`으로 넣는다.
