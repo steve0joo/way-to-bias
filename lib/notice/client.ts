@@ -1,7 +1,12 @@
 import { parseNoticeUrl } from "@/lib/notices/verify";
 import { extractText, pickNoticeSection } from "./extract";
 
-export const ALLOWED_NOTICE_HOSTS = ["nol.yanolja.com"];
+export const ALLOWED_NOTICE_HOSTS = [
+  "nol.yanolja.com",
+  "tickets.interpark.com",
+  "ticket.interpark.com",
+  "ticket.melon.com",
+];
 const MAX_REDIRECTS = 3;
 
 export type NoticePage = { url: string; text: string };
