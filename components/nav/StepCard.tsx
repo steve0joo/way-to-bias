@@ -1,0 +1,91 @@
+import type { ReactNode } from "react";
+import type { RouteStep } from "@/types/contracts";
+import { Button } from "@/components/ui/Button";
+import { KoSignChip } from "@/components/ui/KoSignChip";
+import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
+import { StepBanner } from "@/components/ui/StepBanner";
+
+const DATA_GAP_LABELS: Record<string, string> = {
+  exitNo: "Exit number",
+  trainDestination: "Train destination",
+  toward: "Direction",
+  firstStop: "Next stop",
+  stopsTotal: "Number of stops",
+  station: "Station",
+};
+
+function dataGapLabels(dataGaps: string[]): string[] {
+  return [...new Set(dataGaps.map((field) => DATA_GAP_LABELS[field] ?? "Some details"))];
+}
+
+function stepFacts(step: RouteStep): { key: string; content: ReactNode }[] {
+  const known = (field: keyof RouteStep) => !step.dataGaps.includes(field);
+  const facts: { key: string; content: ReactNode }[] = [];
+  if (step.exitNo !== undefined && known("exitNo")) {
+    facts.push({ key: "exitNo", content: `Exit ${step.exitNo}` });
+  }
+  if (step.stopsTotal !== undefined && known("stopsTotal")) {
+    facts.push({ key: "stopsTotal", content: `${step.stopsTotal} stops` });
+  }
+  if (step.firstStop !== undefined && known("firstStop")) {
+    facts.push({
+      key: "firstStop",
+      content: (
+        <>
+          Next stop: <span lang="ko" className="font-ko">{step.firstStop.ko}</span> {step.firstStop.en}
+        </>
+      ),
+    });
+  }
+  return facts;
+}
+
+export function StepCard({
+  step,
+  total,
+  onCheckSign,
+}: {
+  step: RouteStep;
+  total: number;
+  onCheckSign(): void;
+}) {
+  const facts = stepFacts(step);
+  const gapLabels = dataGapLabels(step.dataGaps);
+
+  return (
+    <section className="flex flex-col gap-gutter-md">
+      <StepBanner current={step.index + 1} total={total} title={step.titleEn} lineColor={step.line?.color} />
+      <p className="text-body-md text-on-surface">{step.instructionEn}</p>
+      {facts.map((fact) => (
+        <p key={fact.key} className="text-title-md font-bold text-on-surface">
+          {fact.content}
+        </p>
+      ))}
+      {step.lookFor.length > 0 && (
+        <div className="flex flex-wrap gap-gutter-sm">
+          {step.lookFor.map((sign) => (
+            <KoSignChip key={sign.ko} kind="follow" ko={sign.ko} en={sign.en} />
+          ))}
+        </div>
+      )}
+      {step.avoid.length > 0 && (
+        <div className="flex flex-wrap gap-gutter-sm">
+          {step.avoid.map((sign) => (
+            <KoSignChip key={sign.ko} kind="avoid" ko={sign.ko} en={sign.en} />
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-gutter-sm">
+        {gapLabels.length > 0 && (
+          <p className="text-body-sm text-on-surface-variant">
+            {gapLabels.join(", ")} not available. Ask staff:
+          </p>
+        )}
+        <div>
+          <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} />
+        </div>
+      </div>
+      {step.signCheck && <Button onClick={onCheckSign}>Check a sign</Button>}
+    </section>
+  );
+}

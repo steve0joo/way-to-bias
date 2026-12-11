@@ -1,0 +1,49 @@
+{
+  "SearchSTNTimeTableByIDService": {
+    "list_total_count": 2,
+    "RESULT": {
+      "CODE": "INFO-000",
+      "MESSAGE": "정상 처리되었습니다"
+    },
+    "row": [
+      {
+        "LINE_NUM": "05호선",
+        "FR_CODE": "",
+        "STATION_CD": "T-5-548",
+        "STATION_NM": "올림픽공원",
+        "TRAIN_NO": "T-B01",
+        "ARRIVETIME": "05:35:30",
+        "LEFTTIME": "05:36:00",
+        "ORIGINSTATION": "",
+        "DESTSTATION": "",
+        "SUBWAYSNAME": "마천",
+        "SUBWAYENAME": "방화",
+        "WEEK_TAG": "1",
+        "INOUT_TAG": "2",
+        "FL_FLAG": "",
+        "DESTSTATION2": "",
+        "EXPRESS_YN": "G",
+        "BRANCH_LINE": ""
+      },
+      {
+        "LINE_NUM": "05호선",
+        "FR_CODE": "",
+        "STATION_CD": "T-5-548",
+        "STATION_NM": "올림픽공원",
+        "TRAIN_NO": "T-B02",
+        "ARRIVETIME": "05:45:30",
+        "LEFTTIME": "05:46:00",
+        "ORIGINSTATION": "",
+        "DESTSTATION": "",
+        "SUBWAYSNAME": "마천",
+        "SUBWAYENAME": "방화",
+        "WEEK_TAG": "1",
+        "INOUT_TAG": "2",
+        "FL_FLAG": "",
+        "DESTSTATION2": "",
+        "EXPRESS_YN": "G",
+        "BRANCH_LINE": ""
+      }
+    ]
+  }
+}
