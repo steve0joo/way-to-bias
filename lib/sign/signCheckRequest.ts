@@ -64,5 +64,8 @@ export function signCheckStaffPhrase(target: SignCheckTarget): KoText {
       en: `Where is the platform for trains to ${destination.en}?`,
     };
   }
+  if (!target.line) {
+    return { ko: `${target.atStation.ko}에서 타는 곳이 어디예요?`, en: `Where do I board at ${target.atStation.en}?` };
+  }
   return { ko: `${target.line.name.ko} 타는 곳이 어디예요?`, en: `Where is the ${target.line.name.en} platform?` };
 }

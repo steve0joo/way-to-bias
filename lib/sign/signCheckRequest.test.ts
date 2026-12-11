@@ -72,4 +72,11 @@ describe("signCheckStaffPhrase", () => {
       en: "Where is the Line 5 platform?",
     });
   });
+
+  it("falls back to the stop name when the target has no line", () => {
+    expect(signCheckStaffPhrase({ ...boardTarget, line: undefined, follow: [] })).toEqual({
+      ko: "광화문에서 타는 곳이 어디예요?",
+      en: "Where do I board at Gwanghwamun?",
+    });
+  });
 });
