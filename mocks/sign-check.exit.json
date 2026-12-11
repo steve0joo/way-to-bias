@@ -1,0 +1,36 @@
+{
+  "verdict": "FOLLOW",
+  "headlineEn": "Follow this sign",
+  "readTexts": [
+    {
+      "text": "나가는 곳",
+      "role": "other",
+      "arrow": null,
+      "match": "none"
+    },
+    {
+      "text": "Way out",
+      "role": "other",
+      "arrow": null,
+      "match": "none"
+    },
+    {
+      "text": "3 4",
+      "role": "exit",
+      "arrow": "right",
+      "match": "follow"
+    },
+    {
+      "text": "1 2",
+      "role": "exit",
+      "arrow": "left",
+      "match": "none"
+    }
+  ],
+  "evidence": {
+    "fromPhotoEn": "The sign reads \"3 4\" with a right arrow.",
+    "fromRouteDataEn": "KSPO DOME venue data recommends Exit 3 at 올림픽공원 Olympic Park."
+  },
+  "ignored": [],
+  "nextActionEn": "Go right for Exit 3."
+}
