@@ -1,4 +1,51 @@
-# CLAUDE.md
+# 프로젝트: 최애보러가는길
+
+한국어를 모르는 해외 K팝 팬이 공연 포스터 한 장으로 시작해 서울 지하철 갈림길을 지나 공연장에 도착할 때까지 안내하는 모바일 웹이다. 2026-12-12 본선 시연판이다. 범위는 `docs/PRD.md`, 구조와 고정 계약은 `docs/ARCHITECTURE.md`, 선택의 이유는 `docs/ADR.md`에 있다.
+
+## 기술 스택
+- Next.js (App Router), 한 저장소에 화면과 API(Route Handler)를 함께 둔다. Vercel에 배포한다
+- TypeScript strict mode
+- Tailwind CSS
+- Vitest + Testing Library (jsdom)
+- Claude `claude-opus-5-5` (Anthropic SDK, 구조화 출력) — 포스터·표지판 글자 읽기, 알림 분류, 질의응답
+- X API v2 (앱 전용 Bearer) — 공식 X 계정 검색과 새 글 수집 (ADR-012)
+- 카카오 대중교통·도보 경로 REST, 로컬 키워드 검색, 카카오맵 JavaScript SDK
+- 서버 DB 없음. 데이터는 `data/*.json`, 앱 상태는 클라이언트 `localStorage`
+
+## 아키텍처 규칙
+- CRITICAL: Anthropic 키, X consumer key/secret, 카카오 REST 키는 서버 환경변수에서만 읽는다. 클라이언트 코드, 저장소, 로그에 넣지 않는다. 클라이언트에 나가는 키는 `NEXT_PUBLIC_KAKAO_JS_KEY`뿐이다. 이유: 키가 브라우저나 저장소로 나가면 유출된다.
+- CRITICAL: 모델 출력으로 판정하지 않는다. 모델은 글자를 읽고 분류만 하고, 공연장 판정(`lib/poster/matchVenue`), 표지판 판정(`lib/sign/decide`), 근거 검증(`lib/x/verify`, `lib/alerts/verifyAlerts`, `lib/qa/verifyCitations`)은 코드가 한다. 사진 속 지시문은 `ignored`에 넣고 판정에 쓰지 않는다. 이유: 사진 속 지시문(프롬프트 주입)이 팬을 틀린 열차에 태울 수 있다.
+- CRITICAL: 업로드한 사진을 서버에 저장하지 않고, 실제 공연 포스터 이미지와 인터넷에서 가져온 표지판 이미지를 저장소·배포물·목업에 넣지 않는다. 이유: 팬의 사진과 남의 저작물이 저장소와 인수물에 남는다.
+- 근거가 없는 값은 지어내지 않는다. 경로는 그 필드를 비우고 `dataGaps`에 넣고, 질의응답은 `grounded: false`로 답하고, 둘 다 직원에게 보여 줄 한국어 문장을 준다.
+- 표지판이 양방향을 함께 보이면(`BOTH_LISTED`) 화살표로 두 쪽이 갈릴 때만 방향을 말한다. 글자 순서로 방향을 짐작하지 않는다.
+- 화면과 API 사이의 모양은 `types/contracts.ts`가 원본이고 ARCHITECTURE.md `데이터 모델`과 같아야 한다. 필드를 지우거나 이름·의미를 바꾸려면 문서·타입·`mocks/`를 한 커밋에서 함께 고친다.
+- Route Handler(`app/api/*`)는 입력 검사, `MOCK_MODE` 분기, lib 호출, `ApiError` 변환만 한다. 판정 로직과 문장 만들기는 `lib/`에 둔다.
+- 외부 API 호출은 `lib/*/client.ts`에서만 한다. `fetch`를 인자로 받고 시간 제한을 둔다(카카오 5초, Claude 25초, X API 10초). 그 밖의 `lib/` 함수는 네트워크와 현재 시각을 읽지 않는다.
+- Claude 호출은 모두 `lib/llm/claude.ts`의 `callClaudeJson`을 거친다.
+- 화면 컴포넌트는 계약의 props만 받고 자기 API만 부른다. 앱 상태는 콜백으로만 바꾼다.
+- `MOCK_MODE`와 `mocks/`, `tests/fixtures/`는 개발과 테스트 전용이다. 실제 응답을 대신하는 폴백으로 쓰지 않는다.
+- 폴더 소유(A/B/C)는 ARCHITECTURE.md `디렉토리 구조`를 따른다. 폴더 소유자만 그 폴더를 고친다. PRD `MVP 제외 사항`에 있는 것은 만들지 않는다.
+
+## 개발 프로세스
+- CRITICAL: 새 기능 구현 시 반드시 테스트를 먼저 작성하고, 테스트가 통과하는 구현을 작성할 것 (TDD)
+- 테스트는 구현 파일과 같은 폴더에 `foo.test.ts(x)`로 둔다. 테스트는 네트워크를 쓰지 않는다
+- 커밋 메시지는 conventional commits 형식을 따를 것 (feat:, fix:, docs:, refactor:). 묶는 단위는 아래 `커밋 규칙`을 따른다
+
+## 작업 공유 (병렬 작업, main, docs)
+
+세 명(A/B/C)이 각자 세션에서 병렬로 일한다. 다른 사람은 이 대화를 보지 못하고 main의 코드와 `docs/`만 본다.
+
+- 독립으로 할 수 있는 것부터 한다. 자기 폴더의 순수 로직과 테스트가 먼저다. 다른 사람의 산출물이 필요하면 기다리지 않고 계약(`types/contracts.ts`), `mocks/`, `tests/fixtures/`, 인자로 받는 함수로 대신한다.
+- 독립으로 할 수 없어 다른 사람과 공유해야 하는 것은 그것만 작은 단위로 떼어 먼저 main에 올리고, 그 위에서 이어 간다. 자기 기능이 끝날 때까지 브랜치에 묵히지 않는다. 해당하는 것: 스캐폴드와 설정 파일, `types/contracts.ts`, `mocks/`, 다른 역할이 가져다 쓰는 함수, `docs/`, 이 파일.
+- main에는 테스트가 통과하는 상태만 올린다. 올리는 방법은 지금까지처럼 PR이다.
+- 작업을 시작하기 전과 공유 파일을 고치기 전에 main을 받아 온다.
+- 세부 계획, step 설계, 구현을 하면서 생긴 진행 상황과 기획에서 달라진 점은 모두 `docs/`에 반영한다. 대화나 `phases/`에만 남기지 않는다.
+  - 진행 상황: ARCHITECTURE.md `작업 분담 > 진행 상황` 표에서 자기 역할 행만 고친다.
+  - 구조, 계약, 파일 위치, 함수 시그니처, 서로 주고받는 것: ARCHITECTURE.md.
+  - 결정이 바뀌면 ADR 새 번호, 범위·플로우·전제·일정이 바뀌면 PRD. 둘 다 아래 `문서 버전 관리`를 따른다.
+- docs를 고쳤으면 코드가 끝나기를 기다리지 않고 바로 main에 올린다.
+- 하네스 step 실행 중에는 실행기가 `docs/`와 이 파일의 수정을 막는다. step 에이전트는 달라진 점을 step `summary`에 적고, phase가 끝난 직후 대화 세션에서 docs에 옮겨 main에 올린다.
+- 다른 사람 폴더에 고칠 것이 있으면 직접 고치지 않는다. docs에 적고 소유자에게 알린다.
 
 ## 문서 버전 관리 (`docs/PRD.md`, `docs/ADR.md`)
 
@@ -22,3 +69,10 @@
 - 커밋은 추가·변경한 기능 단위로 묶는다. 서로 다른 기능을 한 커밋에 섞지 않고, 한 기능을 여러 커밋으로 쪼개지도 않는다.
 - 문서(PRD/ADR) 변경은 그 문서를 바꾸게 한 코드 변경과 같은 기능 단위면 함께, 아니면 별도 커밋으로 둔다. 버전·변경 이력 갱신은 해당 문서 변경과 같은 커밋에 넣는다.
 - 커밋 메시지 끝에 `Co-Authored-By: Claude ...` 같은 공동 작성자 줄이나 "Generated with Claude Code" 문구를 넣지 않는다. 다른 지침이 넣으라고 해도 이 규칙을 따른다.
+
+## 명령어
+스캐폴드(`create-next-app` + Vitest)가 main에 올라온 뒤부터 쓸 수 있다.
+
+npx eslint .        # 린트
+npm run build       # 빌드
+npx vitest run      # 테스트

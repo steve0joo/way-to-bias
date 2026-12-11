@@ -107,6 +107,16 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 
 혼자 개발하는 법: 화면은 `MOCK_MODE=1`로 만들고 `?mock=<variant>`로 오류·빈 상태를 본다. API 구현은 `tests/fixtures`와 목 SDK·바꿔 끼운 `fetch`로 테스트한다. B의 `readSign`은 `callClaudeJson`을 인자로 받아 A를 기다리지 않는다. A는 `app/dev/a/page.tsx`(개발 전용, 시연 전 삭제)에 자기 화면을 단독으로 띄워도 된다. GPS는 데스크톱 Chrome DevTools의 Sensors로 먼저 확인하고, 폰은 배포 URL로만 확인한다.
 
+### 진행 상황
+
+각자 자기 역할 행만 고치고, 고친 즉시 main에 올린다 (CLAUDE.md `작업 공유`). 위 `서로 주고받는 것`의 시각은 계획이고, 실제 상태는 이 표가 기준이다.
+
+| 역할 | main에 있는 것 | 하는 중 | 기획과 달라진 점, 다른 사람이 알아야 할 것 | 갱신 |
+|---|---|---|---|---|
+| A | `lib/llm/claude.ts` + 테스트 (PR #2) | | | 2026-12-11 21:00 (B가 main을 보고 적음) |
+| B | 없음 | step 설계. 다른 사람 산출물이 필요 없는 순수 로직부터 한다: `lib/sign/normalize` → `data/lines` + `lib/lines/direction` → `lib/sign/decide` → `lib/directions`(파싱·단계) → `lib/sign/readSign` | 테스트를 돌리려면 스캐폴드 1~2번(프로젝트 설정 + Vitest, `types/contracts.ts`)이 main에 있어야 한다. 누가 올릴지 정해지지 않았다 | 2026-12-11 21:10 |
+| C | 스캐폴드 없음 (`package.json`, `types/contracts.ts`, API 스텁 없음) | | | 2026-12-11 21:00 (B가 main을 보고 적음) |
+
 ## 패턴 (required)
 
 | 구성요소 | 하는 일 | 하지 않는 일 |
