@@ -3,16 +3,44 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { RouteStep } from "@/types/contracts";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Badge } from "@/components/ui/Badge";
 import { KoSignChip } from "@/components/ui/KoSignChip";
+import { distanceLabel } from "./distance";
+
+function WalkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-gutter-xl">
+      <circle cx="13" cy="4" r="2" />
+      <path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 3 3M10 8l1 7" />
+    </svg>
+  );
+}
+
+function VehicleBox({ step }: { step: RouteStep }) {
+  const bus = step.buses?.[0];
+  const content = bus ? bus.name : step.line ? step.line.id : <WalkIcon />;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="guide-line-color"
+      className="flex size-touch items-center justify-center rounded-md bg-surface-high text-label-md font-bold tabular-nums text-on-surface"
+      style={!bus && step.line ? { backgroundColor: step.line.color } : undefined}
+    >
+      {content}
+    </span>
+  );
+}
 
 export function GuideBanner({
   steps,
   stepIndex,
+  distanceLeftM,
   onClose,
   onPickStep,
 }: {
   steps: RouteStep[];
   stepIndex: number;
+  distanceLeftM?: number | null;
   onClose(): void;
   onPickStep(index: number): void;
 }) {
@@ -40,25 +68,28 @@ export function GuideBanner({
   return (
     <>
       <div className="flex items-stretch gap-gutter-md rounded-lg bg-surface-container p-gutter-lg">
-        <span
-          aria-hidden="true"
-          data-testid="guide-line-color"
-          className="w-gutter-xs shrink-0 rounded-full bg-outline"
-          style={step.line ? { backgroundColor: step.line.color } : undefined}
-        />
+        <div className="flex shrink-0 flex-col items-center gap-gutter-xs">
+          <VehicleBox step={step} />
+          {typeof distanceLeftM === "number" && (
+            <span className="text-label-md font-bold tabular-nums text-on-surface">{distanceLabel(distanceLeftM)}</span>
+          )}
+        </div>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-gutter-sm">
-          <button
-            ref={triggerRef}
-            type="button"
-            aria-label="All steps"
-            aria-describedby={countId}
-            aria-haspopup="dialog"
-            onClick={() => setListOpen(true)}
-            className="flex min-h-touch items-center gap-gutter-xs text-label-md font-bold tabular-nums text-on-surface-variant"
-          >
-            {stepIndex + 1} / {steps.length}
-            <span aria-hidden="true">▾</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-label="All steps"
+              aria-describedby={countId}
+              aria-haspopup="dialog"
+              onClick={() => setListOpen(true)}
+              className="flex min-h-touch items-center gap-gutter-xs text-label-md font-bold tabular-nums text-on-surface-variant"
+            >
+              {stepIndex + 1} / {steps.length}
+              <span aria-hidden="true">▾</span>
+            </button>
+            {step.signCheck && <Badge tone="brand">Choice point</Badge>}
+          </div>
           <span id={countId} hidden>{`Step ${stepIndex + 1} of ${steps.length}`}</span>
           <h2 className="font-display text-title-lg font-bold text-balance break-words text-on-surface">{step.titleEn}</h2>
           {firstSign && (

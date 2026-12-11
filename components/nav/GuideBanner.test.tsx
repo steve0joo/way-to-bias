@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import mockRoute from "@/mocks/route.gwanghwamun-kspo.json";
+import mockBusRoute from "@/mocks/route.bus.json";
 import type { Route } from "@/types/contracts";
 import { GuideBanner } from "./GuideBanner";
 
@@ -9,11 +10,24 @@ const steps = route.steps;
 const ARRIVE_INDEX = steps.findIndex((s) => s.kind === "arrive");
 const LINE_INDEX = steps.findIndex((s) => s.line !== undefined);
 const NO_LINE_INDEX = steps.findIndex((s) => s.line === undefined && s.lookFor.length > 0);
+const WALK_INDEX = steps.findIndex((s) => s.line === undefined && s.buses === undefined);
+const CHOICE_INDEX = steps.findIndex((s) => s.signCheck !== undefined);
+const PLAIN_INDEX = steps.findIndex((s) => s.signCheck === undefined);
+const busSteps = (mockBusRoute as Route).steps;
+const BUS_INDEX = busSteps.findIndex((s) => s.buses !== undefined && s.buses.length > 0);
 
-function setup(stepIndex: number) {
+function setup(stepIndex: number, distanceLeftM?: number | null, stepList = steps) {
   const onClose = vi.fn();
   const onPickStep = vi.fn();
-  render(<GuideBanner steps={steps} stepIndex={stepIndex} onClose={onClose} onPickStep={onPickStep} />);
+  render(
+    <GuideBanner
+      steps={stepList}
+      stepIndex={stepIndex}
+      distanceLeftM={distanceLeftM}
+      onClose={onClose}
+      onPickStep={onPickStep}
+    />,
+  );
   return { onClose, onPickStep };
 }
 
@@ -130,5 +144,44 @@ describe("GuideBanner", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: new RegExp(steps[3].titleEn) }));
     expect(screen.queryByRole("dialog", { name: "All steps" })).toBeNull();
     expect(onPickStep).not.toHaveBeenCalled();
+  });
+
+  it("shows the line number in a hidden vehicle box on the line color", () => {
+    setup(LINE_INDEX);
+    const box = screen.getByTestId("guide-line-color");
+    expect(box.getAttribute("aria-hidden")).toBe("true");
+    expect(box.textContent).toBe(steps[LINE_INDEX].line!.id);
+  });
+
+  it("shows the first bus number in the vehicle box for a bus step", () => {
+    setup(BUS_INDEX, undefined, busSteps);
+    expect(screen.getByTestId("guide-line-color").textContent).toBe(busSteps[BUS_INDEX].buses![0].name);
+  });
+
+  it("shows a walking icon in the vehicle box for a step without a line or bus", () => {
+    setup(WALK_INDEX);
+    const box = screen.getByTestId("guide-line-color");
+    expect(box.querySelector("svg")).toBeTruthy();
+    expect(box.textContent).toBe("");
+  });
+
+  it("shows the distance left under the vehicle box", () => {
+    setup(LINE_INDEX, 1234);
+    expect(screen.getByText("1.2 km")).toBeTruthy();
+  });
+
+  it("shows no distance when the distance left is unknown", () => {
+    setup(LINE_INDEX, null);
+    expect(screen.queryByText(/\d (m|km)$/)).toBeNull();
+  });
+
+  it("marks a step with a sign check as a choice point", () => {
+    setup(CHOICE_INDEX);
+    expect(screen.getByText("Choice point")).toBeTruthy();
+  });
+
+  it("does not mark a step without a sign check as a choice point", () => {
+    setup(PLAIN_INDEX);
+    expect(screen.queryByText("Choice point")).toBeNull();
   });
 });
