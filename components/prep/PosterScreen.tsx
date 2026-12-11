@@ -8,13 +8,14 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PhotoButton } from "@/components/ui/PhotoButton";
-import { ShieldIcon } from "@/components/ui/icons";
+import { ShieldIcon, SparkleIcon } from "@/components/ui/icons";
 import { saveProfile } from "@/components/arrival/fanProfile";
 import { requestNotices } from "@/components/arrival/officialNotices";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
 import { isAllowedNoticeUrl } from "@/lib/notice/client";
 import { getVenue, VENUES } from "@/lib/venues";
+import { PosterStack } from "./PosterStack";
 import type { ApiError, FanProfile, ImageInput, PosterReadRequest, PosterReadResult, SeatType, VenueId } from "@/types/contracts";
 import { preparePoster } from "./posterImage";
 
@@ -25,15 +26,21 @@ export type PosterScreenProps = {
 type View =
   | { kind: "idle"; message?: string }
   | { kind: "reading" }
-  | { kind: "read"; poster: PosterReadResult; fromLink: boolean }
+  | { kind: "read"; poster: PosterReadResult }
   | { kind: "error"; error: ApiError["error"]; request: PosterReadRequest };
 
 const UNSUPPORTED_NOTICE = "This ticket site isn't supported yet.";
+const SAMPLE_POSTER_URL = "/sample-poster.png";
+const UNREADABLE_MESSAGE = {
+  link: "Couldn't find the venue on this page.",
+  photo: "Couldn't read the poster. Try a clearer photo.",
+};
 
 export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [view, setView] = useState<View>({ kind: "idle" });
   const [noticeUrl, setNoticeUrl] = useState("");
   const [link, setLink] = useState("");
+  const [linkOpen, setLinkOpen] = useState(false);
   const [profile, setProfile] = useState<FanProfile>({ seat: "unknown", goodsPreordered: null });
 
   const trimmedUrl = noticeUrl.trim();
@@ -46,7 +53,12 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
     setView({ kind: "reading" });
     const fromLink = "noticeUrl" in request;
     try {
-      setView({ kind: "read", poster: await fetchApi<PosterReadResult>("/api/poster", { method: "POST", body: request }), fromLink });
+      const poster = await fetchApi<PosterReadResult>("/api/poster", { method: "POST", body: request });
+      setView(
+        poster.status === "unreadable"
+          ? { kind: "idle", message: fromLink ? UNREADABLE_MESSAGE.link : UNREADABLE_MESSAGE.photo }
+          : { kind: "read", poster },
+      );
     } catch (e) {
       const error: ApiError["error"] =
         e instanceof ApiRequestError ? e.error : { code: "INTERNAL", messageEn: "Something went wrong. Please try again.", retryable: true };
@@ -71,6 +83,18 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
     await send(image);
   }
 
+  async function readSamplePoster() {
+    setView({ kind: "reading" });
+    try {
+      const res = await fetch(SAMPLE_POSTER_URL);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      await onFile(new File([blob], "sample-poster.png", { type: blob.type || "image/png" }));
+    } catch {
+      setView({ kind: "idle", message: "Couldn't load the sample poster." });
+    }
+  }
+
   function confirm(venueId: VenueId, poster: PosterReadResult) {
     if (noticeProblem) return;
     saveProfile(venueId, profile);
@@ -85,56 +109,77 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
     onConfirmed(venueId, poster, trimmedUrl || undefined);
   }
 
-  const upload = (message?: string) => (
-    <>
-      {message && <p role="status" className="text-body-md text-on-surface">{message}</p>}
-      <div className="flex flex-col gap-gutter-sm">
-        <PhotoButton source="camera" label="Scan your poster" onFile={onFile} />
-        <PhotoButton source="library" label="Choose a photo" onFile={onFile} />
-      </div>
-      <form
-        className="flex flex-col gap-gutter-xs"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitLink();
-        }}
-      >
-        <Input
-          label="Or paste a ticket link"
-          value={link}
-          onChange={setLink}
-          inputMode="url"
-          placeholder="https://nol.yanolja.com/ticket/products/…"
-        />
-        {linkProblem && <p className="text-body-sm text-error">{linkProblem}</p>}
-        <Button type="submit" variant="ghost" disabled={!trimmedLink || Boolean(linkProblem)}>
-          Use this link
-        </Button>
-      </form>
-      <p className="flex items-center justify-center gap-gutter-xs text-body-sm text-on-surface-variant">
-        <ShieldIcon className="size-4 shrink-0" />
-        No sign-up. Photos are read and not stored.
-      </p>
-    </>
-  );
-
   if (view.kind === "idle") {
     return (
-      <section className="flex flex-col gap-section py-section">
+      <section className="flex flex-col gap-section pb-section">
+        <PosterStack chips={["KSPO DOME", "Sat, Dec 12", "Doors 16:30"]} />
         <div className="flex flex-col gap-gutter-md">
-          <h1 className="font-display text-display-md-mobile font-bold">Your concert, from poster to gate.</h1>
-          <p className="text-title-md font-normal text-on-surface-variant">
-            Snap your Korean concert poster once. We find your venue and guide you there, step by step.
+          <h1 className="font-display text-display-lg-mobile font-bold text-light-on-surface">
+            <span className="block">Your concert, </span>
+            <span className="block">from hotel to gate.</span>
+          </h1>
+          <p className="text-title-md font-normal text-light-on-surface-variant">
+            Snap your Korean poster once. We keep your venue and show, and use them at every step.
           </p>
-          <ul aria-label="Supported venues" className="flex flex-wrap gap-gutter-sm">
-            {VENUES.map((v) => (
-              <li key={v.id} className="rounded-full bg-surface-high px-gutter-md py-gutter-xs text-body-sm text-on-surface">
-                {v.name.en}
-              </li>
-            ))}
-          </ul>
         </div>
-        {upload(view.message)}
+        {view.message && (
+          <p role="status" className="rounded-md bg-light-surface-dim px-gutter-lg py-gutter-md text-body-md text-light-on-surface">
+            {view.message}
+          </p>
+        )}
+        <div className="flex flex-col gap-gutter-md">
+          <PhotoButton
+            source="camera"
+            label="Scan your poster"
+            onFile={onFile}
+            className="min-h-14 rounded-lg text-title-md shadow-lg shadow-primary-container/30"
+          />
+          <div className="grid grid-cols-2 gap-gutter-md">
+            <PhotoButton source="library" variant="soft" label="Choose a photo" onFile={onFile} className="min-h-14 rounded-lg" />
+            <Button
+              variant="soft"
+              onClick={() => void readSamplePoster()}
+              className="flex min-h-14 items-center justify-center gap-gutter-sm rounded-lg"
+            >
+              <SparkleIcon className="size-5 shrink-0" />
+              Sample poster
+            </Button>
+          </div>
+        </div>
+        {linkOpen ? (
+          <form
+            className="flex flex-col gap-gutter-xs"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitLink();
+            }}
+          >
+            <Input
+              tone="light"
+              label="Or paste a ticket link"
+              value={link}
+              onChange={setLink}
+              inputMode="url"
+              placeholder="https://nol.yanolja.com/ticket/products/…"
+            />
+            {linkProblem && <p className="text-body-sm text-light-on-surface">{linkProblem}</p>}
+            <Button type="submit" disabled={!trimmedLink || Boolean(linkProblem)}>
+              Use this link
+            </Button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setLinkOpen(true)}
+            className="min-h-touch self-center text-body-md font-semibold text-primary-container underline-offset-4 hover:underline"
+          >
+            Have a ticket link?
+          </button>
+        )}
+        <p className="flex items-center justify-center gap-gutter-xs text-body-sm text-light-on-surface-variant">
+          <ShieldIcon className="size-4 shrink-0" />
+          No sign-up. Photos are read and not stored.
+        </p>
       </section>
     );
   }
@@ -149,14 +194,12 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
       {view.kind === "read" && (
         <PosterResult
           poster={view.poster}
-          fromLink={view.fromLink}
           ticketInfo={<TicketInfo profile={profile} onChange={setProfile} />}
           noticeUrl={noticeUrl}
           noticeProblem={noticeProblem}
           onNoticeUrl={setNoticeUrl}
           onConfirm={confirm}
           onRestart={() => setView({ kind: "idle" })}
-          upload={upload}
         />
       )}
     </Card>
@@ -165,28 +208,21 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
 
 function PosterResult({
   poster,
-  fromLink,
   ticketInfo,
   noticeUrl,
   noticeProblem,
   onNoticeUrl,
   onConfirm,
   onRestart,
-  upload,
 }: {
   poster: PosterReadResult;
-  fromLink: boolean;
   ticketInfo: React.ReactNode;
   noticeUrl: string;
   noticeProblem: string | null;
   onNoticeUrl(v: string): void;
   onConfirm(venueId: VenueId, poster: PosterReadResult): void;
   onRestart(): void;
-  upload(message?: string): React.ReactNode;
 }) {
-  if (poster.status === "unreadable") {
-    return upload(fromLink ? "Couldn't find the venue on this page." : "Couldn't read the poster. Try a clearer photo.");
-  }
 
   const venue = poster.venueId ? getVenue(poster.venueId) : undefined;
   const noticeField = (

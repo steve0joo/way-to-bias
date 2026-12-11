@@ -5,7 +5,7 @@ import "../app/globals.css";
 const preview: Preview = {
   parameters: {
     layout: "centered",
-    backgrounds: { default: "app", options: { app: { name: "app", value: "#14121b" } } },
+    backgrounds: { default: "app", options: { app: { name: "app", value: "#14121b" }, light: { name: "light", value: "#ffffff" } } },
     viewport: { options: { mobile: { name: "Phone 390×844", styles: { width: "390px", height: "844px" } } } },
     docs: { toc: true },
   },

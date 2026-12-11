@@ -60,10 +60,10 @@ app/
     └── sign-check/route.ts   # B
 components/
 ├── ui/                       # C. Button, Card, KoSignChip, StaffPhraseCard, ErrorState
-├── prep/                     # A. PosterScreen, AccountScreen
+├── prep/                     # A. PosterScreen, AccountScreen. PosterStack(시작 화면 그림, C가 만듦)
 ├── arrival/                  # A. ArrivalScreen
 ├── alerts/                   # A. AlertBanner
-├── nav/                      # C. OriginScreen, NavigateScreen, StepCard, SignCheckSheet, OtherRoutesSheet, DemoMenu
+├── nav/                      # C. OriginScreen, NavigateScreen, StepCard, SignCheckSheet, OtherRoutesSheet, DemoMenu, StartHeader
 └── map/                      # C. KakaoMap, BlueDot
 lib/
 ├── llm/                      # A. claude.ts (공용 호출 함수). B도 쓴다
@@ -916,6 +916,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `components/nav/OtherRoutesSheet.tsx` | C | `{ route: Route; open: boolean; onClose(): void; onPick(index: number): void }` (NavigateScreen 안에서 연다. 맨 위에 따라가는 경로를 "Current"로 두고 고를 수 없게 한다. `onPick`만 부르고 스스로 닫지 않는다) |
 | `components/nav/SignCheckSheet.tsx` | C | `{ target: SignCheckTarget; staffPhrase: KoText; open: boolean; onClose(): void; onResult(r: SignCheckResult): void }` (NavigateScreen 안에서 연다) |
 | `components/nav/DemoMenu.tsx` | C | `{ open: boolean; onClose(): void; settings: DemoSettings; onChange(s: DemoSettings): void; onReset(): void }` (`DemoSettings`는 아래 `상태 관리`. 제목 "Presenter menu", 그룹 "Simulated segment length"(3 s / 6 s / 12 s)와 "Alert check interval"(30 s / 60 s), secondary 버튼 Reset. Reset 뒤에는 닫고, 시간을 고른 뒤에는 열어 둔다) |
+| `components/nav/StartHeader.tsx` | C | `{ onDemo(): void }`. P1 시작 화면 헤더: 앱 이름, Demo 버튼, 언어 선택(English 하나) |
 | `components/ui/*` | C | 공통 부품: `Button`, `Card`, `KoSignChip`(✓/✕ 표지 글자), `StaffPhraseCard`(전체 화면 한국어 문장), `ErrorState`. 색·글꼴·간격은 토큰 파일(ADR-013)만 쓰고, 부품 목록은 `/dev/ui`에서 확인한다 |
 
 화면 스텁(C, PR ②b)은 공용 `Button`·`Card`만 쓰고 네트워크를 부르지 않는다. Poster·Account·Origin 스텁은 `mocks/*.json`을 정적으로 import해 콜백 값을 만든다. 실제 화면으로 바꿀 때(A: Poster·Account·Arrival·AlertBanner, C: Origin·Navigate) 이 import를 지운다. `mocks/`는 폴백으로 쓰지 않는다.
@@ -984,6 +985,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 - `choiae.demo.v1`에는 숨은 메뉴의 설정 `DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 }`을 둔다. 기본값은 6, 60이다. 타입은 `lib/state/storage.ts`에 있다 (화면과 API 사이 계약이 아니므로 `types/contracts.ts`에 넣지 않는다).
 - 저장된 값이 깨졌거나 모르는 `phase`이면 P1부터 시작한다. `phase`가 `navigate`인데 `route`가 없으면 `venueId`가 있을 때 N1로, 없을 때 P1로 간다.
 - 셸도 같은 폴백을 한 번 더 한다. `venueId`가 없는 account·origin·arrived 상태는 PosterScreen을, `route`가 없는 navigate 상태는 OriginScreen을 보인다.
+- 시작 화면(ADR-027): `phase`가 `poster`이거나 `venueId`가 없으면 셸은 `data-theme="light"` 밝은 배경과 `StartHeader`(앱 이름, **Demo** 버튼 → `DemoMenu` 열기, 언어 선택 English)를 쓴다. 로고 길게 누르기도 그대로 된다. 공연장이 정해지면 `AppHeader`와 어두운 화면으로 돌아간다. PosterScreen의 Sample poster는 `public/sample-poster.png`(가상 아티스트 NOVA9)를 불러 사진과 같은 길로 `/api/poster`에 보낸다.
 - `loadState`는 `stepIndex`(음수·숫자 아님 → 0)와 `mode`("sim"이 아니면 "gps")만 고친다. `route`·`subscription`의 내부 모양은 검사하지 않고, 저장된 `stepIndex`를 경로 길이로 자르지 않는다.
 - 경로 대안을 고르면(`routeSwitched { index }`) 맞바꾼다. `route.alternatives[index]`가 `route`가 되고 그 자리에 이전 경로(`alternatives`를 뺀 것)가 들어가서, 같은 `index`를 다시 고르면 돌아온다. `stepIndex`는 0이고 `mode`·`phase`·`origin`은 그대로다. `index`가 정수가 아니거나 범위 밖이면, 또는 경로나 대안이 없으면 상태를 그대로 둔다. `types/contracts.ts`는 바뀌지 않는다(항목 안에 `alternatives`가 없다는 계약을 지킨다).
 - `stepChanged`는 `[0, steps.length - 1]`로 자르고, 경로가 없으면 0이다. `subscribed`는 `account` 단계에서만 `origin`으로 넘긴다.

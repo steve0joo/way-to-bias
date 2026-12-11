@@ -6,6 +6,7 @@ import { ArrivalScreen } from "@/components/arrival/ArrivalScreen";
 import { DemoMenu } from "@/components/nav/DemoMenu";
 import { NavigateScreen } from "@/components/nav/NavigateScreen";
 import { OriginScreen } from "@/components/nav/OriginScreen";
+import { StartHeader } from "@/components/nav/StartHeader";
 import { AccountScreen } from "@/components/prep/AccountScreen";
 import { PosterScreen } from "@/components/prep/PosterScreen";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -116,6 +117,40 @@ export default function Home() {
   if (state === null) return null;
 
   const fillsViewport = showsNavigate(state);
+  const starting = state.phase === "poster" || !state.venueId;
+  const menu = (
+    <DemoMenu
+      open={menuOpen}
+      onClose={() => setMenuOpen(false)}
+      settings={demo}
+      onChange={setDemo}
+      onReset={() => {
+        reset();
+        setMenuOpen(false);
+      }}
+    />
+  );
+
+  if (starting) {
+    return (
+      <div data-theme="light" className="relative min-h-dvh overflow-hidden bg-light-surface text-light-on-surface">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96">
+          <span className="absolute -left-16 -top-20 size-72 rounded-full bg-light-glow-violet opacity-80 blur-3xl" />
+          <span className="absolute -right-20 -top-16 size-64 rounded-full bg-light-glow-pink opacity-80 blur-3xl" />
+          <span className="absolute left-1/3 top-40 size-64 rounded-full bg-light-glow-sky opacity-70 blur-3xl" />
+        </div>
+        <div className="relative flex flex-col">
+          <div className="select-none" {...longPress}>
+            <StartHeader onDemo={() => setMenuOpen(true)} />
+          </div>
+          <main className="px-page-margin">
+            <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
+          </main>
+        </div>
+        {menu}
+      </div>
+    );
+  }
 
   return (
     <div className={fillsViewport ? "flex h-dvh flex-col" : "flex flex-col gap-gutter-md"}>
@@ -126,16 +161,7 @@ export default function Home() {
       <main className={fillsViewport ? "min-h-0 flex-1" : "px-page-margin"}>
         <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>
-      <DemoMenu
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        settings={demo}
-        onChange={setDemo}
-        onReset={() => {
-          reset();
-          setMenuOpen(false);
-        }}
-      />
+      {menu}
     </div>
   );
 }

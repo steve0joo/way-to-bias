@@ -159,9 +159,39 @@ describe("PosterScreen", () => {
 describe("PosterScreen start", () => {
   it("opens with a headline and both ways to start", () => {
     render(<PosterScreen onConfirmed={vi.fn()} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your concert, from poster to gate.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your concert, from hotel to gate.");
     expect(screen.getByLabelText("Scan your poster").getAttribute("capture")).toBe("environment");
     expect(screen.getByLabelText("Choose a photo").hasAttribute("capture")).toBe(false);
+    expect(screen.getByRole("button", { name: "Sample poster" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Have a ticket link?" })).toBeTruthy();
+  });
+
+  it("reads the built-in sample poster like any other photo", async () => {
+    const fetchSample = vi.fn().mockResolvedValue(new Response(new Blob(["x"], { type: "image/png" })));
+    vi.stubGlobal("fetch", fetchSample);
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sample poster" }));
+    await screen.findByText("Is this your venue?");
+    expect(fetchSample).toHaveBeenCalledWith("/sample-poster.png");
+    expect((resizeImage.mock.calls[0][0] as File).name).toBe("sample-poster.png");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
+    vi.unstubAllGlobals();
+  });
+
+  it("says so when the sample poster can't be loaded", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sample poster" }));
+    await screen.findByText("Couldn't load the sample poster.");
+    expect(fetchApi).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the ticket link field on request", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.queryByLabelText("Or paste a ticket link")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Have a ticket link?" }));
     expect(screen.getByLabelText("Or paste a ticket link")).toBeTruthy();
   });
 
@@ -175,12 +205,6 @@ describe("PosterScreen start", () => {
     expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
   });
 
-  it("names the supported venues before the fan starts", () => {
-    render(<PosterScreen onConfirmed={vi.fn()} />);
-    expect(screen.getByText("KSPO DOME (Olympic Gymnastics Arena)")).toBeTruthy();
-    expect(screen.getByText("Gocheok Sky Dome")).toBeTruthy();
-  });
-
   it("says photos are read and not stored", () => {
     render(<PosterScreen onConfirmed={vi.fn()} />);
     expect(screen.getByText("No sign-up. Photos are read and not stored.")).toBeTruthy();
@@ -190,7 +214,7 @@ describe("PosterScreen start", () => {
     fetchApi.mockReturnValue(new Promise(() => {}));
     render(<PosterScreen onConfirmed={vi.fn()} />);
     upload();
-    await waitFor(() => expect(screen.queryByText("Your concert, from poster to gate.")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Your concert, from hotel to gate." })).toBeNull());
   });
 });
 
@@ -198,6 +222,7 @@ describe("PosterScreen with a ticket link", () => {
   const NOL = "https://nol.yanolja.com/ticket/products/26007138";
 
   function pasteLink(value: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Have a ticket link?" }));
     fireEvent.change(screen.getByLabelText("Or paste a ticket link"), { target: { value } });
   }
 

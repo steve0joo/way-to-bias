@@ -18,3 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Camera: Story = { args: { source: "camera", label: "Scan your poster", onFile: () => {} } };
 export const Library: Story = { args: { source: "library", label: "Choose a photo", onFile: () => {} } };
+export const Soft: Story = {
+  args: { source: "library", variant: "soft", label: "Choose a photo", onFile: () => {} },
+  parameters: { backgrounds: { default: "light" } },
+};
