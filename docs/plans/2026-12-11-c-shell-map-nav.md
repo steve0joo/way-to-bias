@@ -298,6 +298,7 @@ export type AppAction =
   | { type: "modeChanged"; mode: MoveMode }
   | { type: "originChangeRequested" }
   | { type: "arrived" }
+  | { type: "routeSwitched"; index: number }   // T18에서 더함
   | { type: "reset" };
 export const initialState: AppState; // { phase: "poster", stepIndex: 0, mode: "gps" }
 export function appReducer(state: AppState, action: AppAction): AppState;
@@ -474,7 +475,7 @@ export function getCurrentFix(): Promise<Fix>;                          // 실�
 export function loadKakaoSdk(appKey: string | undefined, timeoutMs = 8000): Promise<KakaoNamespace>;
 export function BlueDot(props: { headingDeg: number | null }): JSX.Element;
 export type MapMe = { position: LatLng; accuracyM: number | null; headingDeg: number | null };
-export type PathSegment = { path: LatLng[]; lineColor: string | null };   // lib/geo/segments.ts. null은 걷는 구간
+export type PathSegment = { path: LatLng[]; transit: boolean; lineColor: string | null };   // lib/geo/segments.ts. transit은 ride·bus_ride 구간(T17에서 더함). lineColor null은 걷는 구간이거나 노선 색이 없는 버스 구간
 export function routeSegments(route: Route): PathSegment[];                // lib/geo/segments.ts
 export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; currentAnchor: number; me: MapMe | null }): JSX.Element;
 ```
@@ -607,6 +608,8 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add simulated walk timeline along route path"`
 
+**구현 메모(W3 판정 뒤):** 멈춘 프레임은 위치 `path[start]`, 방향 null이다. 마지막 단계에 들어가면 곧바로 `done`이고 위치는 `path[last.pathIndex]`, 방향 null이다. 마지막 단계의 구간은 걷지 않는다(도착 단계는 앞 단계와 같은 `pathIndex`라 결과가 같다).
+
 ---
 
 ### Task 14: 출발지 화면 (W2 · PR ④)
@@ -701,6 +704,8 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: wire simulated walk and sign check into NavigateScreen"`
 
+**구현 메모(W3 판정 뒤):** 시계는 `mode`, `stepIndex`, `route`, `simSegmentSec` 중 하나가 바뀌면 다시 시작한다. `onStep`은 ref로 들어 셸이 인라인 함수로 다시 그려도 시계가 다시 시작하지 않고, 마지막으로 알린 단계와 다를 때만 부른다. 멈추거나 끝나면 interval을 멈춘다. 시트는 연 단계에 묶여 GPS로 단계가 바뀌면 닫히고, 열 때마다 기억한 결과를 비운다.
+
 ---
 
 ### Task 16: 숨은 메뉴 (W3 · PR ⑤)
@@ -722,7 +727,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - 셸(가짜 타이머):
     - 로고("Road to Bias")를 600ms 누르면 "Presenter menu"가 열린다. 200ms 뒤에 떼면 열리지 않는다
     - 누르는 중에 `pointercancel`이 오면 600ms가 지나도 열리지 않는다
-    - Reset하면 Poster 화면으로 돌아가고 `choiae.state.v1`이 지워진다
+    - Reset하면 Poster 화면으로 돌아가고, 다른 화면이 저장한 값은 지워지며, 저장된 진행 상태(`choiae.state.v1`)는 처음 상태가 된다(Reset 직후 저장 effect가 다시 쓴다. 키가 비어 있어도 `loadState`가 같은 처음 상태를 주므로 화면은 같다)
     - 30 s를 고르면 AlertBanner `pollSeconds`가 30이 된다
 - [ ] **2단계:** FAIL을 확인한다.
 - [ ] **3단계:** 구현한다.
@@ -730,6 +735,8 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - 시간 선택은 `Button` 그룹이다. 3/6/12 s와 30/60 s 중 고른 것은 `variant="primary"`, 나머지는 `"ghost"`다.
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add presenter menu with reset and timing options"`
+
+**구현 메모(W3 판정 뒤):** 그룹 이름은 "Simulated segment length", "Alert check interval"이다. Reset은 secondary 버튼이고, Reset 뒤에는 메뉴를 닫고 시간을 고른 뒤에는 열어 둔다. 폰에서 길게 누르기(글자 선택, `pointercancel`)는 배포 뒤 확인한다.
 
 ---
 
@@ -759,6 +766,8 @@ B의 계약 변경(ADR-016, PR #35·#46)으로 버스 단계(`bus_stop`·`bus_bo
 - [ ] **4단계:** 같은 명령으로 PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "fix: show bus steps without duplicate chips and draw bus rides on the map"`
 
+**구현 메모(W3 판정 뒤):** "N stops" 사실 줄만 단계 종류로 거른다(`ride`·`bus_ride`). 데이터 공백 라벨은 거르지 않는다. B가 버스 정류장·탑승 단계의 `dataGaps`에 `stopsTotal`을 넣으면 라벨도 거른다(진행 상황 C ⑬).
+
 ### Task 18: 경로 대안 시트 (W3 · PR ⑤)
 
 PRD `유저 플로우 > 4. N1 출발지`의 경로 대안: 기본 경로 밖의 다른 경로가 있으면 Other routes 버튼으로 시트를 연다. 경로마다 걸리는 시간, 환승 수, 걷는 거리, 탈것(노선 이름·버스 번호)을 보여 주고, 고르면 그 경로로 단계 0부터 다시 시작한다. 대안이 없으면 버튼을 숨긴다(T19). 시연에서 버스 단계 카드는 이 시트에서 버스 경로를 골라야 보인다. 광화문 목업의 기본 경로는 지하철이고, 버스 경로는 `alternatives[0]`에 있다.
@@ -784,6 +793,8 @@ PRD `유저 플로우 > 4. N1 출발지`의 경로 대안: 기본 경로 밖의 
 - [ ] **4단계:** 같은 명령으로 PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add OtherRoutesSheet and swap the followed route with an alternative"`
 
+**구현 메모(W3 판정 뒤):** `routeSwitched`는 `index`가 정수가 아니거나 범위 밖이면 상태를 그대로 두고, `phase`·`origin`도 바꾸지 않는다. 대안 줄의 React key는 `alternative.id`다(B 확인 요청, 진행 상황 C ⑭).
+
 ### Task 19: 경로 대안 연결 (W3b · PR ⑤)
 
 **파일:** 수정: `components/nav/NavigateScreen.tsx`, `components/nav/NavigateScreen.test.tsx`, `app/page.tsx`, `app/page.test.tsx`
@@ -798,6 +809,8 @@ PRD `유저 플로우 > 4. N1 출발지`의 경로 대안: 기본 경로 밖의 
 - [ ] **3단계: 구현한다.**
 - [ ] **4단계:** 같은 명령으로 PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: switch to another route from the navigate screen"`
+
+**구현 메모(W3b 판정 뒤):** "Other routes"는 "Simulated walk" 토글 다음, "Change start" 바로 앞의 secondary 버튼이다. 셸 테스트는 가짜 `NavigateScreen`의 "switch route 0"으로 지하철 → 버스 → 지하철을 확인한다. 구현은 `C/w3`(PR ⑤ #72)에 있다.
 
 ### V1: 전체 확인 (W4 · 메인 세션)
 
