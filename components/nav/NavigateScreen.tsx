@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { KakaoMap } from "@/components/map/KakaoMap";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
@@ -66,6 +66,7 @@ export function NavigateScreen({
   const [expandedStepIndex, setExpandedStepIndex] = useState(stepIndex);
   const [routeDrawerHeight, setRouteDrawerHeight] = useState(0);
   const drawerLayerRef = useRef<HTMLDivElement>(null);
+  const locationNoteId = useId();
 
   if (expandedStepIndex !== stepIndex) {
     setExpandedStepIndex(stepIndex);
@@ -157,6 +158,7 @@ export function NavigateScreen({
     [routeDrawerHeight],
   );
 
+  const locationOff = mode === "gps" && Boolean(error);
   const statusText = guiding ? `Step ${stepIndex + 1} of ${route.steps.length}: ${step.titleEn}` : "";
 
   return (
@@ -196,12 +198,12 @@ export function NavigateScreen({
               onPickStep={onStep}
             />
           </div>
-          <div className="flex flex-wrap items-start gap-gutter-sm">
-            <div className="pointer-events-auto rounded-lg border border-outline-variant">
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <div className="pointer-events-auto rounded-full border border-outline-variant *:rounded-full *:px-gutter-md">
               <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
             </div>
             {needsPermission && (
-              <Button variant="secondary" className="pointer-events-auto" onClick={() => void requestPermission()}>
+              <Button variant="secondary" className="pointer-events-auto px-gutter-md" onClick={() => void requestPermission()}>
                 Enable compass
               </Button>
             )}
@@ -222,16 +224,20 @@ export function NavigateScreen({
             peek={
               <div className="flex flex-col gap-gutter-md">
                 <StepPeek step={step} distanceLeftM={distanceLeftM} />
-                {mode === "gps" && error && (
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <p className="text-body-md text-on-surface-variant">Location is off</p>
-                    <Button variant="secondary" className="shrink-0" onClick={() => onMode("sim")}>
-                      Try Simulated walk
-                    </Button>
+                <div className="flex flex-col gap-gutter-xs">
+                  {locationOff && (
+                    <p id={locationNoteId} className="text-body-sm text-on-surface-variant">
+                      Location is off
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-gutter-sm">
+                    <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} trigger="button" />
+                    {locationOff && (
+                      <Button variant="secondary" aria-describedby={locationNoteId} onClick={() => onMode("sim")}>
+                        Try Simulated walk
+                      </Button>
+                    )}
                   </div>
-                )}
-                <div>
-                  <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} trigger="button" />
                 </div>
               </div>
             }
