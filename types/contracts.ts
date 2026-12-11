@@ -264,6 +264,7 @@ export type QaAnswer = {
   answerEn: string;
   citations: Citation[];        // grounded면 1개 이상
   staffPhrase?: KoText;         // grounded가 false면 필수: 질문을 한국어로 옮긴 문장
+  noticeStatus?: "read" | "unavailable"; // 요청에 noticeUrl이 있을 때만. unavailable이면 화면이 "Couldn't read the ticket page."를 보인다
 };
 
 // ── 앱 상태와 화면 컴포넌트 (C) ──
