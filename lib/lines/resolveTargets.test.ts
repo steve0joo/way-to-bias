@@ -44,6 +44,9 @@ describe("createTargetResolver", () => {
     expect(kos(result.branch.follow)).toEqual(["마천"]);
     expect(kos(result.branch.avoid)).toEqual(expect.arrayContaining(["하남검단산", "방화"]));
     expect(kos(result.platform.follow)).toContain("종로3가");
+    expect(kos(result.platform.avoid)).toEqual(expect.arrayContaining(["방화", "서대문"]));
+    expect(kos(result.branch.avoid)).not.toContain("서대문");
+    expect(new Set(kos(result.platform.avoid)).size).toBe(result.platform.avoid.length);
     expect(result.branch.evidenceEn.startsWith("Seoul Open Data")).toBe(true);
     expect(result.branch.line?.id).toBe("5");
     expect(result.branch.dataGaps).toEqual([]);
@@ -164,6 +167,38 @@ describe("실시간 도착으로 방면 확인", () => {
     expect(result.platform.follow).toEqual(without.platform.follow);
     expect(result.platform.avoid).toEqual(without.platform.avoid);
     expect(result.branch).toEqual(without.branch);
+  });
+
+  it("반대 방향 열차의 방면을 platform.avoid에 더한다", async () => {
+    const LINE2: RideQuery = { lineName: "2호선", from: "홍대입구", to: "신도림", next: "합정", expressOnly: false };
+    const row = (updnLine: string, trainLineNm: string) => ({ subwayId: "1002", updnLine, trainLineNm });
+    const fetchArrivals = vi.fn(async () => ({
+      errorMessage: { status: 200, code: "INFO-000" },
+      realtimeArrivalList: [
+        row("내선", "성수행 - 합정방면"),
+        row("외선", "성수행 - 신촌방면"),
+        row("외선", "을지로입구행 - 신촌(지하)방면"),
+        row("내선", "신도림행 - 당산방면 (급행)"),
+        { subwayId: "1063", updnLine: "상행", trainLineNm: "문산행 - 가좌방면" },
+      ],
+    }));
+    const without = await createTargetResolver(null)(LINE2, WEEKDAY);
+    const result = await createTargetResolver({ fetchArrivals })(LINE2, WEEKDAY);
+
+    expect(kos(without.platform.avoid)).toEqual([]);
+    expect(kos(result.platform.avoid)).toEqual(["신촌"]);
+    expect(result.platform.follow).toEqual(without.platform.follow);
+    expect(result.branch).toEqual(without.branch);
+  });
+
+  it("다음 역 방면이 확인되지 않으면 반대 방향 방면도 더하지 않는다", async () => {
+    const LINE2: RideQuery = { lineName: "2호선", from: "홍대입구", to: "신도림", next: "합정", expressOnly: false };
+    const fetchArrivals = vi.fn(async () => ({
+      errorMessage: { status: 200, code: "INFO-000" },
+      realtimeArrivalList: [{ subwayId: "1002", updnLine: "외선", trainLineNm: "성수행 - 신촌방면" }],
+    }));
+    const result = await createTargetResolver({ fetchArrivals })(LINE2, WEEKDAY);
+    expect(result.platform.avoid).toEqual([]);
   });
 
   it("타는 역 이름에서 괄호 부기와 '역'을 떼고 부른다", async () => {

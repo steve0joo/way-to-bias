@@ -64,6 +64,17 @@ function label(t: KoText): string {
   return t.en === t.ko ? t.ko : `${t.ko} ${t.en}`;
 }
 
+function withAvoid(targets: DirectionTargets, names: KoText[]): DirectionTargets {
+  const taken = new Set([...targets.follow, ...targets.avoid].map((t) => normalizeName(t.ko)));
+  const added = names.filter((t) => {
+    const key = normalizeName(t.ko);
+    if (taken.has(key)) return false;
+    taken.add(key);
+    return true;
+  });
+  return added.length === 0 ? targets : { ...targets, avoid: [...targets.avoid, ...added] };
+}
+
 async function withLiveToward(
   ride: RideQuery,
   targets: RideTargets,
@@ -72,11 +83,15 @@ async function withLiveToward(
   if (!ride.next) return targets;
   try {
     const arrivals = parseArrivals(await fetchArrivals(normalizeName(ride.from)), ride.lineName);
-    if (arrivals === null || confirmToward(arrivals, ride.next) === null) return targets;
+    const confirmed = arrivals && confirmToward(arrivals, ride.next);
+    if (!arrivals || !confirmed) return targets;
     const from = label(stationText(stripParens(ride.from)));
     const next = label(targets.platform.toward ?? stationText(stripParens(ride.next)));
     const evidenceEn = `${targets.platform.evidenceEn} Live arrivals at ${from} show trains toward ${next}.`;
-    return { ...targets, platform: { ...targets.platform, evidenceEn } };
+    const oppositeToward = arrivals
+      .filter((a) => confirmed.updn !== "" && a.updn !== "" && a.updn !== confirmed.updn)
+      .map((a) => stationText(a.toward));
+    return { ...targets, platform: withAvoid({ ...targets.platform, evidenceEn }, oppositeToward) };
   } catch {
     return targets;
   }
@@ -142,7 +157,8 @@ function timetableResolver(deps: SeoulDeps | null): TargetResolver {
       destinations,
       text,
     });
-    return { branch, platform, source: "timetable" };
+    const lineDataAvoid = platformTargets(ride.lineName, ride.from, ride.to, ride.next).avoid;
+    return { branch, platform: withAvoid(platform, lineDataAvoid), source: "timetable" };
   }
 
   return async (ride, nowIso) => {

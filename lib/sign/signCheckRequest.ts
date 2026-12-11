@@ -43,7 +43,7 @@ function parseTarget(value: unknown): SignCheckTarget | null {
   const atStation = parseKoText(value.atStation);
   const follow = parseKoTexts(value.follow);
   const avoid = parseKoTexts(value.avoid);
-  if (!line || !atStation || !follow || !avoid) return null;
+  if (!line || !atStation || !follow || follow.length === 0 || !avoid) return null;
   return { stepId: value.stepId, kind: value.kind, line, atStation, follow, avoid, evidenceEn: value.evidenceEn };
 }
 

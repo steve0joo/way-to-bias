@@ -437,6 +437,15 @@ describe("buildRoute: rideTargets", () => {
     expect(ko(board.signCheck!.follow)).toEqual(["가", "나"]);
   });
 
+  it("따라갈 이름이 없는 단계에는 signCheck를 붙이지 않는다", () => {
+    const t = targets("가", "Seoul Open Data timetable: none");
+    t.branch = { ...t.branch, follow: [] };
+    t.platform = { ...t.platform, follow: [] };
+    const route = gwanghwamun({ rideTargets: [t] });
+    expect(one(route, "board").signCheck).toBeUndefined();
+    expect(one(route, "platform_direction").signCheck).toBeUndefined();
+  });
+
   it("홍대→고척: 첫 구간만 넘긴 값을 쓰고 둘째는 노선 데이터", () => {
     const input = {
       origin: HONGDAE,
