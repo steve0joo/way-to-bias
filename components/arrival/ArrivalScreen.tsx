@@ -15,6 +15,7 @@ import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { ArrivalGuideCard } from "./ArrivalGuideCard";
 import { Evidence } from "./Evidence";
+import { VenueMapCard, type MapFocus } from "./VenueMapCard";
 import { NOTICE_CATEGORY_LABEL, requestNotices, savedNotices } from "./officialNotices";
 import { getVenue } from "@/lib/venues";
 import type { ApiError, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
@@ -51,6 +52,8 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
   const [alertPosts] = useState(() => alerts.map((a) => a.post));
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(venueId));
   const [noticesLoading, setNoticesLoading] = useState(false);
+  const [mapFocus, setMapFocus] = useState<MapFocus | undefined>(undefined);
+  const showOnMap = (facilityId: string) => setMapFocus({ facilityId, at: Date.now() });
 
   function refreshNotices() {
     setNoticesLoading(true);
@@ -85,7 +88,8 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
 
   return (
     <div className="flex flex-col gap-gutter-md">
-      <ArrivalGuideCard venueId={venueId} notices={notices} posts={alertPosts} noticeUrl={noticeUrl} />
+      <ArrivalGuideCard venueId={venueId} notices={notices} posts={alertPosts} noticeUrl={noticeUrl} onShowOnMap={showOnMap} />
+      <VenueMapCard venueId={venueId} focus={mapFocus} />
       <Card className="flex flex-col gap-gutter-md">
         <h1 className="text-title-lg">You&apos;ve arrived{venue ? ` at ${venue.name.en}` : ""}</h1>
         <div className="flex flex-wrap gap-gutter-xs">
@@ -109,7 +113,7 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
         {view.kind === "error" && (
           <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase ?? HELP_PHRASE} onRetry={() => void ask(view.question)} />
         )}
-        {view.kind === "answered" && <Answer answer={view.answer} venue={venue} />}
+        {view.kind === "answered" && <Answer answer={view.answer} venue={venue} onShowOnMap={showOnMap} />}
       </Card>
 
       <Card className="flex flex-col gap-gutter-sm">
@@ -163,14 +167,14 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
   );
 }
 
-function Answer({ answer, venue }: { answer: QaAnswer; venue?: Venue }) {
+function Answer({ answer, venue, onShowOnMap }: { answer: QaAnswer; venue?: Venue; onShowOnMap(facilityId: string): void }) {
   return (
     <div className="flex flex-col gap-gutter-sm">
       {answer.grounded ? (
         <>
           <p className="text-body-md text-on-surface">{answer.answerEn}</p>
           {answer.citations.map((c) => (
-            <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} />
+            <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} onShowOnMap={onShowOnMap} />
           ))}
         </>
       ) : (

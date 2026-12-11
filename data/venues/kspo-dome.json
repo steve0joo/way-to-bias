@@ -19,6 +19,7 @@
   "facilities": [
     {
       "id": "kspo-restroom-exit3",
+      "mapQuery": "올림픽공원역 3번출구",
       "kind": "restroom",
       "name": { "ko": "화장실", "en": "Restroom" },
       "where": {
@@ -49,6 +50,7 @@
     },
     {
       "id": "kspo-info-center-1",
+      "mapQuery": "올림픽공원 안내센터1",
       "kind": "info_desk",
       "name": { "ko": "안내센터1 (수유실)", "en": "Information Center 1 (nursing room)" },
       "where": {
@@ -65,6 +67,7 @@
     },
     {
       "id": "kspo-park-store",
+      "mapQuery": "올림픽공원 한얼광장",
       "kind": "other",
       "name": { "ko": "올림픽공원 매점(본점)", "en": "Olympic Park convenience store (main)" },
       "where": {
@@ -80,6 +83,7 @@
     },
     {
       "id": "kspo-hanuel-plaza",
+      "mapQuery": "올림픽공원 한얼광장",
       "kind": "other",
       "name": { "ko": "한얼광장", "en": "Hanuel Plaza" },
       "where": {
@@ -95,6 +99,7 @@
     },
     {
       "id": "kspo-entry-id-check",
+      "mapQuery": "KSPO DOME",
       "kind": "entrance",
       "name": { "ko": "입장 본인 확인", "en": "Entry ID check" },
       "where": {
@@ -127,6 +132,7 @@
     },
     {
       "id": "kspo-dome-store-2f",
+      "mapQuery": "KSPO DOME",
       "kind": "other",
       "name": { "ko": "올림픽공원 매점 KSPO 1·2·5·6호점", "en": "Olympic Park snack shops (KSPO branches 1, 2, 5, 6)" },
       "where": { "ko": "KSPO DOME(체조경기장) 2층 내부", "en": "Inside KSPO DOME, 2nd floor" },
@@ -141,6 +147,7 @@
     },
     {
       "id": "kspo-locker-peace-plaza",
+      "mapQuery": "올림픽공원 평화의광장",
       "kind": "locker",
       "name": { "ko": "물품보관함 (평화의광장 안내센터, 유료)", "en": "Lockers (paid) at the Peace Plaza Information Center" },
       "where": { "ko": "평화의광장 안내센터", "en": "Peace Plaza Information Center" },
@@ -155,6 +162,7 @@
     },
     {
       "id": "kspo-info-center-meeting-plaza",
+      "mapQuery": "올림픽공원 만남의광장",
       "kind": "info_desk",
       "name": { "ko": "만남의광장 안내센터", "en": "Meeting Plaza Information Center" },
       "where": { "ko": "만남의광장", "en": "Meeting Plaza" },

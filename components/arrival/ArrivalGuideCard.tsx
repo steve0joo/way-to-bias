@@ -18,6 +18,7 @@ export type ArrivalGuideCardProps = {
   notices: OfficialNotice[];
   posts?: XPost[];
   noticeUrl?: string;
+  onShowOnMap?(facilityId: string): void;
 };
 
 type View = { kind: "loading" } | { kind: "ready"; guide: ArrivalGuide } | { kind: "error"; error: ApiError["error"] };
@@ -29,7 +30,7 @@ const SEAT_CHOICES: [SeatType, string][] = [
   ["reserved", "Reserved seat"],
 ];
 
-export function ArrivalGuideCard({ venueId, notices, posts = NO_POSTS, noticeUrl }: ArrivalGuideCardProps) {
+export function ArrivalGuideCard({ venueId, notices, posts = NO_POSTS, noticeUrl, onShowOnMap }: ArrivalGuideCardProps) {
   const venue = getVenue(venueId);
   const [view, setView] = useState<View>({ kind: "loading" });
 
@@ -115,7 +116,7 @@ export function ArrivalGuideCard({ venueId, notices, posts = NO_POSTS, noticeUrl
                 </div>
                 {s.detailEn && <p className="text-body-md text-on-surface">{s.detailEn}</p>}
                 {s.citations.map((c) => (
-                  <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} />
+                  <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} onShowOnMap={onShowOnMap} />
                 ))}
               </li>
             ))}

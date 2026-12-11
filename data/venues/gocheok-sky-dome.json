@@ -20,6 +20,7 @@
   "facilities": [
     {
       "id": "gocheok-gates",
+      "mapQuery": "고척스카이돔",
       "kind": "entrance",
       "name": { "ko": "출입문", "en": "Entrance gates" },
       "where": { "ko": "A·B 홈출입문, D·E 원정출입문, F·G 외야출입문", "en": "Gates A and B (home side), D and E (away side), F and G (outfield)" },
@@ -33,6 +34,7 @@
     },
     {
       "id": "gocheok-ticket-box",
+      "mapQuery": "고척스카이돔 매표소",
       "kind": "ticket_box",
       "name": { "ko": "내야매표소, 외야매표소", "en": "Ticket offices (infield and outfield)" },
       "where": { "ko": "내야매표소 1곳, 외야매표소 2곳", "en": "One infield ticket office and two outfield ticket offices" },
@@ -46,6 +48,7 @@
     },
     {
       "id": "gocheok-snack-bars",
+      "mapQuery": "고척스카이돔",
       "kind": "other",
       "name": { "ko": "매점", "en": "Snack bars" },
       "where": { "ko": "2층, 3층, 4층", "en": "2nd, 3rd and 4th floors" },
@@ -58,6 +61,7 @@
     },
     {
       "id": "gocheok-baby-rest",
+      "mapQuery": "고척스카이돔",
       "kind": "other",
       "name": { "ko": "아기쉼터", "en": "Baby rest area" },
       "where": { "ko": "2층, 3층", "en": "2nd and 3rd floors" },
@@ -70,6 +74,7 @@
     },
     {
       "id": "gocheok-elevator",
+      "mapQuery": "고척스카이돔",
       "kind": "other",
       "name": { "ko": "노약자 장애인 엘리베이터", "en": "Elevator for seniors and people with disabilities" },
       "where": { "ko": "시설 안내도에 표시", "en": "Shown on the official facility map" },

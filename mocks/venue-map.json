@@ -1,0 +1,14 @@
+{
+  "venueId": "kspo-dome",
+  "center": { "lat": 37.51923, "lng": 127.12747 },
+  "pins": [
+    {
+      "facilityId": "kspo-hanuel-plaza",
+      "kind": "other",
+      "name": { "ko": "한얼광장", "en": "Hanuel Plaza" },
+      "location": { "lat": 37.51786, "lng": 127.12763 },
+      "placeName": "올림픽공원 한얼광장"
+    }
+  ],
+  "missing": []
+}

@@ -42,6 +42,7 @@ export type Facility = {
   location?: LatLng;
   hoursEn?: string;
   notesEn?: string;
+  mapQuery?: string;            // 카카오 장소 검색어(공식 출처의 장소 이름으로 우리가 쓴 것). 좌표는 저장하지 않고 /api/venue-map이 그때그때 찾는다
   eventSpecific: boolean;       // 공연마다 바뀌는 정보(팬클럽 부스, 굿즈 부스)면 true
   source: SourceRef;
 };
@@ -77,6 +78,24 @@ export type Venue = {
   facilities: Facility[];
   events: VenueEvent[];
   sources: SourceRef[];
+};
+
+// ── 현장 지도 — `GET /api/venue-map?venueId=` (A) ──
+
+export type VenueMapPin = {
+  facilityId: string;           // Facility.id
+  kind: FacilityKind;
+  name: KoText;                 // Facility.name
+  location: LatLng;             // 카카오 장소 검색 결과. 공연장에서 1.5km 안일 때만
+  placeName: string;            // 카카오 장소 이름 그대로
+  placeUrl?: string;            // http(s)://place.map.kakao.com/ 만
+};
+
+export type VenueMapResult = {
+  venueId: VenueId;
+  center: LatLng;               // Venue.location
+  pins: VenueMapPin[];
+  missing: string[];            // mapQuery가 있지만 위치를 찾지 못한 Facility.id
 };
 
 // ── 포스터 판독 — `POST /api/poster` (A) ──

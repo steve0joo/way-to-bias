@@ -88,6 +88,17 @@ describe("ArrivalScreen", () => {
     expect(screen.getAllByText(alert.quote).length).toBeGreaterThan(0);
   });
 
+  it("opens the venue map at the place a venue citation names", async () => {
+    fetchApi.mockResolvedValueOnce(grounded).mockResolvedValue({ venueId: "kspo-dome", center: { lat: 37.5, lng: 127.1 }, pins: [], missing: [] });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    await screen.findByText(grounded.answerEn);
+    expect(screen.getAllByRole("button", { name: "Show on map" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Show on map" }));
+    expect(fetchApi).toHaveBeenLastCalledWith("/api/venue-map?venueId=kspo-dome");
+    expect(await screen.findByText("That place isn't on the map. Use the directions in the answer.")).toBeTruthy();
+  });
+
   it("shows the staff phrase when there is no grounded answer", async () => {
     fetchApi.mockResolvedValue(ungrounded);
     renderScreen();

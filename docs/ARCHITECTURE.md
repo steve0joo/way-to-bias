@@ -408,6 +408,7 @@ export type Facility = {
   location?: LatLng;
   hoursEn?: string;
   notesEn?: string;
+  mapQuery?: string;            // 카카오 장소 검색어(공식 출처의 장소 이름으로 우리가 쓴 것). 좌표는 저장하지 않고 /api/venue-map이 그때그때 찾는다
   eventSpecific: boolean;       // 공연마다 바뀌는 정보(팬클럽 부스, 굿즈 부스)면 true
   source: SourceRef;
 };
@@ -445,6 +446,31 @@ export type Venue = {
   sources: SourceRef[];
 };
 ```
+
+### 현장 지도 — `GET /api/venue-map?venueId=<id>` (A)
+
+```ts
+export type VenueMapPin = {
+  facilityId: string;           // Facility.id
+  kind: FacilityKind;
+  name: KoText;                 // Facility.name
+  location: LatLng;             // 카카오 장소 검색 결과. 공연장에서 1.5km 안일 때만
+  placeName: string;            // 카카오 장소 이름 그대로
+  placeUrl?: string;            // http(s)://place.map.kakao.com/ 만
+};
+
+export type VenueMapResult = {
+  venueId: VenueId;
+  center: LatLng;               // Venue.location
+  pins: VenueMapPin[];
+  missing: string[];            // mapQuery가 있지만 위치를 찾지 못한 Facility.id
+};
+```
+
+- `mapQuery`가 있는 시설마다 카카오 키워드 검색(B의 `lib/places/client`의 `searchKeyword`, 5초)을 부르고, `lib/venueMap/buildVenueMap`이 결과 중 공연장 `location`에서 1.5km(`MAX_PIN_DISTANCE_M`) 안의 첫 장소만 핀으로 쓴다. 실패한 검색은 `missing`에 넣는다. 공연장 데이터에는 좌표를 저장하지 않는다.
+- route 모듈 메모리에 공연장별로 10분 캐시한다(핀이 하나 이상일 때만).
+- 화면: `components/arrival/VenueMapCard`(A)가 C의 `KakaoMap`과 `useGeolocation`을 가져다 쓴다. 핀은 `anchors`, 고른 핀은 `currentAnchor`, 내 위치에서 고른 핀까지 직선을 도보 `segments` 하나로 그린다. 거리·방향 글은 `lib/venueMap/direction`의 `fromHere`(20m 안이면 "You're here"). `Evidence`의 `onShowOnMap`으로 공연장 근거(`kind: "venue"`이고 `mapQuery`가 있는 시설)에서 지도를 연다.
+- 목업: `mocks/venue-map.json`.
 
 ### 포스터 판독 — `POST /api/poster` (A)
 
@@ -969,6 +995,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `POST /api/poster` | `poster.matched`(기본), `.needs_confirmation`, `.unsupported_venue`, `.unreadable` | matched: venueText "KSPO DOME" → `kspo-dome`. unsupported: "Jangchung Arena" |
 | `GET /api/x/accounts` | `x.accounts` | 후보 2개: 인용 글이 있는 `NOVA9_official`, 소개가 "fan account"인 계정 |
 | `GET /api/alerts` | `alerts` | goods 알림 1개(글 id `2130588258923446272`), `scannedPosts: 7` |
+| `GET /api/venue-map` | `venue-map` | KSPO DOME 한얼광장 핀 1개 |
 | `GET /api/places` | `places` | "Gwanghwamun" → 광화문광장 (37.5726, 126.9769) |
 | `POST /api/directions` | `route.gwanghwamun-kspo` | 광화문광장 → KSPO DOME, 5호선 직통, 10단계(`walk, station_entrance, transit_card, fare_gate, platform_direction, board, ride, exit, walk, arrive`), `path` 13점, 승차역 anchor (37.5710, 126.9768), 하차역 anchor (37.5162, 127.1309), ride `stopsTotal` 17, 탑승 단계 `마천 ✓ / 하남검단산 ✕`, 출구 3번, `summary.mode: "subway"`, `alternatives`에 버스 경로 1개. 변형: `route.bus`(`walk, bus_stop, transit_card, bus_board, bus_ride, walk, arrive`, 버스 2개가 묶인 `buses`), `route.walk`(`walk, arrive`) |
 | `POST /api/sign-check` | `sign-check.follow`(기본), `.not_this_way`, `.both_listed`, `.no_target`, `.unreadable` | both_listed에는 지시문 한 줄이 함께 찍혀 `ignored`에 들어간다 |
