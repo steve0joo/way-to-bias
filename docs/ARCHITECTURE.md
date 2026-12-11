@@ -427,7 +427,7 @@ export type Venue = {
 ### 포스터 판독 — `POST /api/poster` (A)
 
 ```ts
-export type PosterReadRequest = ImageInput;
+export type PosterReadRequest = ImageInput | { noticeUrl: string }; // 둘 중 하나만. 티켓 링크면 서버가 페이지를 읽어 같은 코드로 판정한다 (ADR-019)
 
 export type PosterStatus = "matched" | "needs_confirmation" | "unsupported_venue" | "unreadable";
 
@@ -448,6 +448,8 @@ export type PosterReadResult = {
 ```
 
 모델은 글자만 읽는다. 공연장 판정은 코드가 `venueText`를 `Venue.aliases`와 비교해서 한다(대소문자·공백·괄호 무시). 하나와 맞으면 `matched`, 둘 이상이거나 "올림픽공원"처럼 넓은 이름만 있으면 `needs_confirmation`, 장소 글자는 읽었는데 어느 것과도 맞지 않으면 `unsupported_venue`, 장소 글자를 못 읽으면 `unreadable`이다.
+
+티켓 링크로 시작하면(`{ noticeUrl }`) 서버가 `lib/notice/client.ts`의 `fetchNotice(url, { wholePage: true })`로 페이지 전체 글자를 받아(허용 호스트·10초, ADR-017과 같다) `lib/poster/readPoster.ts`의 `readTicketPage`가 같은 스키마로 글자를 옮기게 하고, 판정은 같은 `matchVenue`가 한다. 사진과 링크를 함께 보내거나 허용하지 않은 주소면 `BAD_INPUT`, 페이지를 받지 못하면 "Couldn't open the ticket page."(retryable), 장소를 못 찾으면 `unreadable`과 `evidenceEn` "Couldn't find the venue on this page."다. 화면은 이 링크를 공지 URL로 그대로 넘긴다.
 
 ### 공식 계정 검색과 구독 — `GET /api/x/accounts` (A)
 
@@ -518,7 +520,7 @@ export type AlertsResult = {
 };
 ```
 
-- 첫 호출의 `since`는 `Subscription.subscribedAt`, 그다음은 직전 응답의 `checkedAt`이다. `start_time=since`로 요청하고, 그래도 `createdAt < since`인 글은 코드가 버린다.
+- 첫 호출의 `since`는 `Subscription.subscribedAt`, 그다음은 직전 응답의 `checkedAt`에서 2분 앞(`LATE_POST_MS`)이되 `subscribedAt`보다 앞서지 않는다. X API가 새 글을 늦게 돌려줘도 놓치지 않기 위해서다. 겹쳐 받은 글은 알림 id로 걸러 다시 띄우지 않는다. `start_time=since`로 요청하고, 그래도 `createdAt < since`인 글은 코드가 버린다.
 - 서버는 ① `post`가 X API 응답에 있는 그 핸들의 글인지 ② Claude가 낸 `quote`가 `post.text`의 부분 문자열인지 ③ `createdAt ≥ since`인지 확인하고, 하나라도 어긋나면 그 알림을 버린다.
 
 ### 출발지 검색 — `GET /api/places?q=<검색어>` (B)
@@ -868,7 +870,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | A | `lib/x/signals.test.ts` | 포스터에 핸들 → "Handle appears on the poster" · 공연장 데이터 핸들 → "Listed in this show's venue data" · 인용 글 → "Recent posts found by X search" · 배지·팔로워는 응답에 있을 때만 문장이 생긴다 |
 | A | `lib/x/client.test.ts` | consumer key/secret으로 토큰 발급, 캐시, 401이면 1회 재발급 · `users/search` 403이면 핸들 조회로 대체 · 401/429를 `ApiError` 코드로 변환 · 10초 시간 초과 |
 | A | `lib/alerts/verifyAlerts.test.ts` | `quote`가 `post.text`의 부분 문자열이 아니면 버림 · 카테고리가 다섯 가지 밖이면 버림 · 글 시각이 `since` 이전이면 버림 |
-| A | `components/alerts/AlertBanner.test.tsx` | 가짜 타이머 폴링 · 첫 호출 `since` = `subscribedAt`, 다음은 직전 `checkedAt` · 탭이 숨으면 멈춤 · 같은 id는 다시 띄우지 않음 · 알림이 없으면 "Watching @handle" · 3번 연속 실패면 "Alerts paused" |
+| A | `components/alerts/AlertBanner.test.tsx` | 가짜 타이머 폴링 · 첫 호출 `since` = `subscribedAt`, 다음은 직전 `checkedAt` 2분 앞(`subscribedAt` 아래로 안 감) · 탭이 숨으면 멈춤 · 같은 id는 다시 띄우지 않음 · 알림이 없으면 "Watching @handle" · 3번 연속 실패면 "Alerts paused" |
 | A | `lib/qa/verifyCitations.test.ts` | 없는 `refId` 인용 제거 · `x_post` 인용은 요청의 `officialPosts` 안의 id만 · `quote`가 데이터에 없으면 제거 · 남은 인용이 없으면 `grounded: false`와 `staffPhrase` 필수 |
 | A | `lib/venues/venues.test.ts` | 두 공연장이 있고 `getVenue`로 찾음 · 좌표가 서울 범위 안 · `access[0]`에 출구 번호("3·4" 허용) · 모든 출처에 `checkedAt` · 공연별 정보와 공연에 출처 URL · 시설 id 중복 없음 · 두 공연장 별칭이 겹치지 않음 |
 | B | `lib/sign/normalize.test.ts` | "광화문(세종문화회관)" → "광화문" · "마천행" → "마천" · "하남검단산·마천 방면" → ["하남검단산", "마천"] · "Macheon" → "macheon" · "올림픽공원역" → "올림픽공원" |

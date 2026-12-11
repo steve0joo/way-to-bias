@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Alert, AlertsResult } from "@/types/contracts";
-import { MAX_FAILURES, pollAcknowledged, pollFailed, pollRetried, pollStarted, pollSucceeded } from "./pollState";
+import { LATE_POST_MS, MAX_FAILURES, pollAcknowledged, pollFailed, pollRetried, pollStarted, pollSucceeded } from "./pollState";
 
 const alert = (id: string): Alert => ({
   id,
@@ -25,6 +25,20 @@ describe("pollState", () => {
     expect(s.checkedAt).toBe("T2");
     expect(s.alerts.map((a) => a.id)).toEqual(["2", "1"]);
     expect(s.fresh.map((a) => a.id)).toEqual(["2", "1"]);
+  });
+
+  it("asks again a little before the last check so a post X shows late is not missed", () => {
+    let s = pollStarted("2026-12-11T17:06:28.000Z");
+    s = pollSucceeded(s, result([], "2026-12-12T02:06:59+09:00"));
+    expect(LATE_POST_MS).toBe(120000);
+    expect(s.since).toBe("2026-12-11T17:06:28.000Z");
+    expect(s.checkedAt).toBe("2026-12-12T02:06:59+09:00");
+    s = pollSucceeded(s, result(["late"], "2026-12-12T02:10:00+09:00"));
+    expect(s.since).toBe("2026-12-11T17:08:00.000Z");
+    expect(s.fresh.map((a) => a.id)).toEqual(["late"]);
+    s = pollSucceeded(s, result(["late"], "2026-12-12T02:10:30+09:00"));
+    expect(s.fresh.map((a) => a.id)).toEqual(["late"]);
+    expect(s.alerts).toHaveLength(1);
   });
 
   it("keeps fresh alerts until acknowledged", () => {

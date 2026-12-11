@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LlmError } from "@/lib/llm/claude";
 import type { PosterReadResult } from "@/types/contracts";
 
-const readPoster = vi.fn();
-vi.mock("@/lib/poster/readPoster", () => ({ readPoster: (...a: unknown[]) => readPoster(...a) }));
+import { NoticeError } from "@/lib/notice/client";
 
-const { POST } = await import("./route");
+const { readPoster, readTicketPage, fetchNotice } = vi.hoisted(() => ({ readPoster: vi.fn(), readTicketPage: vi.fn(), fetchNotice: vi.fn() }));
+vi.mock("@/lib/poster/readPoster", () => ({ readPoster, readTicketPage }));
+vi.mock("@/lib/notice/client", async (orig) => ({ ...(await orig<object>()), fetchNotice }));
+
+import { POST } from "./route";
 
 const post = (body: unknown, url = "http://localhost/api/poster") =>
   POST(new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));
@@ -23,6 +26,46 @@ const result: PosterReadResult = {
 afterEach(() => {
   vi.unstubAllEnvs();
   readPoster.mockReset();
+  readTicketPage.mockReset();
+  fetchNotice.mockReset();
+});
+
+describe("POST /api/poster with a ticket link", () => {
+  const NOL = "https://nol.yanolja.com/ticket/products/26007138";
+  const page = { url: NOL, text: "장소 KSPO DOME" };
+
+  it("reads the whole ticket page and judges the venue from it", async () => {
+    fetchNotice.mockResolvedValue(page);
+    readTicketPage.mockResolvedValue(result);
+    const res = await post({ noticeUrl: ` ${NOL} ` });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(result);
+    expect(fetchNotice).toHaveBeenCalledWith(NOL, { wholePage: true });
+    expect(readTicketPage.mock.calls[0][0]).toEqual(page);
+    expect(readPoster).not.toHaveBeenCalled();
+  });
+
+  it("rejects a site that isn't allowed, and a body with both a link and a photo", async () => {
+    const bad = await (await post({ noticeUrl: "https://evil.example/x" })).json();
+    expect(bad.error).toMatchObject({ code: "BAD_INPUT", messageEn: "This ticket site isn't supported yet." });
+    const both = await post({ noticeUrl: NOL, imageBase64: "aA==", mediaType: "image/jpeg" });
+    expect(both.status).toBe(400);
+    expect(fetchNotice).not.toHaveBeenCalled();
+  });
+
+  it("says it couldn't open the page when the fetch fails", async () => {
+    fetchNotice.mockRejectedValue(new NoticeError("UPSTREAM_TIMEOUT", "t", true));
+    const body = await (await post({ noticeUrl: NOL })).json();
+    expect(body.error).toMatchObject({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't open the ticket page.", retryable: true });
+    expect(readTicketPage).not.toHaveBeenCalled();
+  });
+
+  it("turns a model failure on the page into the same retryable error", async () => {
+    fetchNotice.mockResolvedValue(page);
+    readTicketPage.mockRejectedValue(new LlmError("UPSTREAM_ERROR", "x", true));
+    const body = await (await post({ noticeUrl: NOL })).json();
+    expect(body.error).toMatchObject({ code: "UPSTREAM_ERROR", messageEn: "Couldn't read the ticket page right now." });
+  });
 });
 
 describe("POST /api/poster with MOCK_MODE", () => {
