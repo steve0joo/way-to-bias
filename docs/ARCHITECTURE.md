@@ -771,7 +771,7 @@ export type Route = {
 
 #### 화면 시안 반영 (ADR-029, ADR-030, ADR-031, ADR-032)
 
-발표용 화면 시안을 앱의 결정으로 확정했다 (사용자 결정 2026-12-12, PRD v16.0). 시안과 작업 기록은 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`에 있다. 시안 화면이 쓰는 값 가운데 계약에 없던 것만 더했다. 지우거나 뜻을 바꾼 필드는 없다. 선택 필드 하나를 더하고, 있던 선택 필드를 다른 단계에도 채우는 것이라 화면을 고치지 않아도 지금 화면은 그대로 동작한다.
+발표용 화면 시안을 앱의 결정으로 확정했다 (사용자 결정 2026-12-12, PRD v16.0). 작업 기록은 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`, 시안은 `docs/plans/2026-12-12-b-presentation-screens.html`(브라우저로 연다. 이미지 3장의 자리는 빈 틀이다)에 있다. 시안의 결제 안내 문장은 초안이고, 화면에 쓸 문장은 `PayGuide` 데이터가 정본이다. 시안 화면이 쓰는 값 가운데 계약에 없던 것만 더했다. 지우거나 뜻을 바꾼 필드는 없다. 선택 필드 하나를 더하고, 있던 선택 필드를 다른 단계에도 채우는 것이라 화면을 고치지 않아도 지금 화면은 그대로 동작한다.
 
 **더한 값** (위 TypeScript 블록과 `types/contracts.ts`, 경로 목업 5개에 있다. 값을 채우는 코드는 `경로 파트 확대 순서` 7번이다):
 
@@ -812,22 +812,23 @@ export type Route = {
 | 단계 | 제목 | 값이 없을 때 |
 |---|---|---|
 | `walk` (역으로) | `Walk to Exit 2` | 출구 번호 공백: `Walk to Gwanghwamun Station` |
-| `walk` (정류장으로) | `Walk to Sejong Center stop` | |
+| `walk` (정류장으로) | `Walk to Sejong Center stop` | 카카오 영어 정류장 이름의 `\|`는 제목에서 ` · `로 바꾼다 (`Itaewon Stn. Exit 4 · Hamilton Hotel`). `station`·`alightAt` 값은 그대로다 |
 | `walk` (공연장으로) | `Walk to KSPO DOME` | |
 | `station_entrance` | `Go down at Exit 2` | 출구 번호 공백: `Go down into Gwanghwamun Station` |
 | `transit_card` | `Get your card ready` | |
 | `fare_gate` | `Tap in at the gate` | |
 | `platform_direction` | `Platform to Macheon` (행선지, 없으면 방면, 없으면 첫 정차역) | 셋 다 없음: `Line 5 platform` |
-| `board` | `Board the Macheon train`. 행선지가 여럿이면 `Board the Seongsu or Sindorim train` | 행선지 공백: `Board the train to Hangangjin`(첫 정차역), 그것도 없으면 `Board a Line 6 train` |
+| `board` | `Board the Macheon train`. 행선지가 둘이면 `Board the Seongsu or Sindorim train`. 셋 이상이면 첫 정차역으로 말한다(`Board the train to Hapjeong`). 따라갈 이름(`lookFor`, `signCheck.follow`)과 본문에는 행선지가 모두 남는다 | 행선지 공백: `Board the train to Hangangjin`(첫 정차역), 그것도 없으면 `Board a Line 6 train` |
 | `ride` | `Ride 17 stops to Olympic Park`. 급행만 오는 구간은 `Ride 3 stops (express) to …` | |
 | `transfer` | `Transfer to Line 5` | |
 | `exit` | `Take Exit 3` | 출구 번호 공백: `Leave the station` |
 | `bus_stop` | `Go to Sejong Center stop` | |
-| `bus_board` | `Take bus 301 or 3412` | |
+| `bus_board` | `Take bus 301 or 3412` | 버스 번호의 `(심야)`는 제목에서 ` (Night)`로 쓴다 (`Take bus N31 (Night)`). `lookFor`와 `buses`는 그대로다 |
 | `bus_ride` | `Ride 24 stops to Olympic Park` | |
 | `arrive` | `You're at KSPO DOME` | |
 
-- 공연장 이름은 공연장 데이터의 `name.en` 그대로다. KSPO DOME은 `KSPO DOME (Olympic Gymnastics Arena)`라서 실제 제목은 `Walk to KSPO DOME (Olympic Gymnastics Arena)`다. 줄이려면 공연장 데이터(A)에 짧은 이름이 있어야 한다.
+- 공연장 이름은 제목에서만 `name.en` 끝의 괄호 설명을 뗀다 (`KSPO DOME (Olympic Gymnastics Arena)` → `Walk to KSPO DOME`). 공연장 데이터(A)와 `lookFor`, 직원용 문장은 그대로다.
+- 위의 셋 이상 행선지, 정류장 이름의 `|`, `(심야)`, 공연장 괄호는 2026-12-12 실제 호출(광화문·이태원·올림픽공원역 → KSPO DOME, 홍대입구 → 고척스카이돔)에서 제목이 길거나 한국어가 섞여 나온 것을 보고 정했다 (사용자 결정, 2026-12-12).
 - 목업의 `titleEn`은 옛 문구 그대로다(예: "Board a train bound for 마천 Macheon"). `components/nav/StepCard.test.tsx`가 그 문구를 단언하고 있어 B가 바꾸지 못했다. 실제 응답은 위 규칙을 따른다.
 - 안내 문장(`instructionEn`)과 직원용 문장은 그대로다.
 
@@ -951,9 +952,11 @@ export type PayGuide = {
 - API가 아니다. 내용은 경로마다 바뀌지 않으므로 `data/fares/pay-guide.json`에 두고 `lib/fares/payGuide.ts`의 `getPayGuide(): PayGuide`가 돌려준다. 네트워크와 현재 시각을 읽지 않는다. 화면에 넘기는 방법(셸이 불러 props로 넘기는 등)은 C가 정한다.
 - 담는 것은 2026-12-12에 공식 안내에서 확인한 사실뿐이다 (작업 기록 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`의 `화면에 쓴 값과 출처`). 사실 하나가 문장 하나(`textEn`)이고, 화면은 문장을 고치거나 더하지 않는다. `sources`에 출처와 확인 날짜가 있고, 화면은 안내 아래에 출처 이름과 확인 날짜를 보인다.
 - 금액은 문장 안에 있다: 카드는 3,000원부터, 잔액 환불 수수료 500원, 1회권은 카드 운임 + 100원, 보증금 500원. 이번 경로의 요금은 이 데이터에 없고 `Route.summary.fareWon`에서 온다. 1회권 금액은 계산하지 않는다 (ADR-032).
-- 출처가 엇갈린 곳: 서울시 영문 안내 한 곳은 충전기가 카드 결제도 받는다고 적는다. T-money와 한국관광공사는 해외 카드는 안 되고 현금만 된다고 해서 이쪽을 따랐다.
-- 시안에는 있었지만 작업 기록에 근거가 없는 문장(편의점 충전, 버스의 STOP 버튼, 환급기에 표를 넣고 동전을 받는 순서)은 넣지 않았다. `sign`은 지금 단계 카드가 쓰는 "교통카드 충전", "승차권 발매기"만 넣었고, 환급기의 표지 글자는 근거가 없어 비웠다.
-- 시안의 발매·충전기와 환급기 이미지 3장은 출처를 확인하지 못했다. 저장소와 배포물에 넣지 않는다. 그림은 C가 직접 그린다.
+- 2026-12-12에 `sources`의 8곳을 문장별로 다시 대조했다. 그 글에서 찾지 못한 문장 넷은 데이터에서 뺐다 (ADR-033): 해외 발급 카드는 개찰구와 버스 단말기에서 쓸 수 없다, T-money는 원화 현금으로만 사고 충전한다, 충전에 해외 발급 카드를 쓸 수 없다, 새 발매기는 해외 카드를 받는다. 남긴 문장의 근거: 기본 운임 1,550원(Visit Seoul, 서울교통공사), 잔액 환불 수수료 500원(T-money, 한국관광공사), 원화 현금 충전(T-money), 카드 3,000원(Visit Seoul), 1회권은 지하철 전용(서울교통공사, 서울시), 카드 운임 + 100원(Visit Seoul의 운임표 1,550원과 1,650원), 보증금 500원과 내린 역의 환급기(서울교통공사, 서울시, Visit Seoul), 버스는 앞문에서 찍고 뒷문에서 다시 찍는다(서울시), 내릴 때 찍지 않으면 환승 할인이 없다(한국관광공사), 현금을 받지 않는 버스(Visit Seoul).
+- 서울시 영문 안내는 역의 충전 기기가 현금과 카드를 받는다고 적는다(일부 기기). 어느 카드인지는 적지 않아 문장으로 넣지 않았다.
+- T-money를 편의점에서 사고 충전할 수 있다는 것은 Visit Seoul과 T-money 안내에 있다. 데이터에는 아직 넣지 않았다. `transit_card` 단계의 버스 안내 문장("buy one at a convenience store first")은 이 근거에 기댄다.
+- 시안에는 있었지만 작업 기록에 근거가 없는 문장(편의점 충전, 버스의 STOP 버튼, 환급기에 표를 넣고 동전을 받는 순서)은 넣지 않았다. `sign`은 지금 단계 카드가 쓰는 "교통카드 충전", "승차권 발매기"만 넣었고(영문 안내인 출처 8곳에는 이 한국어 글자가 없다), 환급기의 표지 글자는 근거가 없어 비웠다.
+- 시안의 발매·충전기와 환급기 이미지 3장은 사용자가 직접 찍거나 만든 것이다 (사용자 확인 2026-12-12). 옛 운임과 깨진 글자가 보여 앱에는 넣지 않고, 그림은 C가 직접 그린다 (ADR-032). 이미지를 뺀 시안은 `docs/plans/2026-12-12-b-presentation-screens.html`에 있다.
 
 ### 공식 공지 찾기 — `POST /api/notices` (A)
 
