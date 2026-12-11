@@ -11,18 +11,19 @@
 - Claude `claude-opus-5-5` (Anthropic SDK, 구조화 출력) — 포스터·표지판 글자 읽기, 알림 분류, 질의응답
 - X API v2 (앱 전용 Bearer) — 공식 X 계정 검색과 새 글 수집 (ADR-012)
 - 카카오 대중교통·도보 경로 REST, 로컬 키워드 검색, 카카오맵 JavaScript SDK
+- 서울 열린데이터 (열차 시간표, 역 정보, 실시간 도착) — 1~9호선 행선지·방면 (ADR-015)
 - 서버 DB 없음. 데이터는 `data/*.json`, 앱 상태는 클라이언트 `localStorage`
 
 ## 아키텍처 규칙
 
-- CRITICAL: Anthropic 키, X consumer key/secret, 카카오 REST 키는 서버 환경변수에서만 읽는다. 클라이언트 코드, 저장소, 로그에 넣지 않는다. 클라이언트에 나가는 키는 `NEXT_PUBLIC_KAKAO_JS_KEY`뿐이다. 이유: 키가 브라우저나 저장소로 나가면 유출된다.
+- CRITICAL: Anthropic 키, X consumer key/secret, 카카오 REST 키, 서울 열린데이터 인증키 두 개(`SEOUL_OPENDATA_KEY`, `SEOUL_SUBWAY_REALTIME_KEY`)는 서버 환경변수에서만 읽는다. 열린데이터 인증키는 요청 주소에 들어가므로 요청 주소도 로그와 오류 문장에 넣지 않는다. 클라이언트 코드, 저장소, 로그에 넣지 않는다. 클라이언트에 나가는 키는 `NEXT_PUBLIC_KAKAO_JS_KEY`뿐이다. 이유: 키가 브라우저나 저장소로 나가면 유출된다.
 - CRITICAL: 모델 출력으로 판정하지 않는다. 모델은 글자를 읽고 분류만 하고, 공연장 판정(`lib/poster/matchVenue`), 표지판 판정(`lib/sign/decide`), 근거 검증(`lib/x/verify`, `lib/alerts/verifyAlerts`, `lib/qa/verifyCitations`)은 코드가 한다. 사진 속 지시문은 `ignored`에 넣고 판정에 쓰지 않는다. 이유: 사진 속 지시문(프롬프트 주입)이 팬을 틀린 열차에 태울 수 있다.
 - CRITICAL: 업로드한 사진을 서버에 저장하지 않고, 실제 공연 포스터 이미지와 인터넷에서 가져온 표지판 이미지를 저장소·배포물·목업에 넣지 않는다. 이유: 팬의 사진과 남의 저작물이 저장소와 인수물에 남는다.
 - 근거가 없는 값은 지어내지 않는다. 경로는 그 필드를 비우고 `dataGaps`에 넣고, 질의응답은 `grounded: false`로 답하고, 둘 다 직원에게 보여 줄 한국어 문장을 준다.
 - 표지판이 양방향을 함께 보이면(`BOTH_LISTED`) 화살표로 두 쪽이 갈릴 때만 방향을 말한다. 글자 순서로 방향을 짐작하지 않는다.
 - 화면과 API 사이의 모양은 `types/contracts.ts`가 원본이고 ARCHITECTURE.md `데이터 모델`과 같아야 한다. 필드를 지우거나 이름·의미를 바꾸려면 문서·타입·`mocks/`를 한 커밋에서 함께 고친다.
 - Route Handler(`app/api/*`)는 입력 검사, `MOCK_MODE` 분기, lib 호출, `ApiError` 변환만 한다. 판정 로직과 문장 만들기는 `lib/`에 둔다.
-- 외부 API 호출은 `lib/*/client.ts`에서만 한다. `fetch`를 인자로 받고 시간 제한을 둔다(카카오 5초, Claude 25초, X API 10초). 그 밖의 `lib/` 함수는 네트워크와 현재 시각을 읽지 않는다.
+- 외부 API 호출은 `lib/*/client.ts`에서만 한다. `fetch`를 인자로 받고 시간 제한을 둔다(카카오 5초, Claude 25초, X API 10초, 서울 열린데이터 3초). 그 밖의 `lib/` 함수는 네트워크와 현재 시각을 읽지 않는다.
 - Claude 호출은 모두 `lib/llm/claude.ts`의 `callClaudeJson`을 거친다.
 - 화면 컴포넌트는 계약의 props만 받고 자기 API만 부른다. 앱 상태는 콜백으로만 바꾼다.
 - `MOCK_MODE`와 `mocks/`, `tests/fixtures/`는 개발과 테스트 전용이다. 실제 응답을 대신하는 폴백으로 쓰지 않는다.

@@ -1,0 +1,65 @@
+import { describe, expect, it, vi } from "vitest";
+import { fetchNotice, isAllowedNoticeUrl, NoticeError } from "./client";
+
+const page = (body: string, init: ResponseInit = {}) => new Response(body, { status: 200, headers: { "content-type": "text/html" }, ...init });
+const URL_OK = "https://nol.yanolja.com/ticket/products/26007138";
+
+describe("isAllowedNoticeUrl", () => {
+  it("accepts https NOL pages only", () => {
+    expect(isAllowedNoticeUrl(URL_OK)).toBe(true);
+    expect(isAllowedNoticeUrl("http://nol.yanolja.com/ticket/products/1")).toBe(false);
+    expect(isAllowedNoticeUrl("https://evil.example.com/")).toBe(false);
+    expect(isAllowedNoticeUrl("https://nol.yanolja.com.evil.com/")).toBe(false);
+    expect(isAllowedNoticeUrl("https://user@nol.yanolja.com/")).toBe(false);
+    expect(isAllowedNoticeUrl("https://nol.yanolja.com:8443/")).toBe(false);
+    expect(isAllowedNoticeUrl("not a url")).toBe(false);
+  });
+});
+
+describe("fetchNotice", () => {
+  it("returns the url and extracted text", async () => {
+    const f = vi.fn().mockResolvedValue(page("<p>입장 팔찌를 수령</p>"));
+    expect(await fetchNotice(URL_OK, { fetch: f })).toEqual({ url: URL_OK, text: "입장 팔찌를 수령" });
+    expect(f.mock.calls[0][1].redirect).toBe("manual");
+  });
+
+  it("rejects a url that is not allowed without calling fetch", async () => {
+    const f = vi.fn();
+    await expect(fetchNotice("https://evil.example.com/", { fetch: f })).rejects.toMatchObject({ code: "BAD_INPUT" });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("follows a redirect only to an allowed host", async () => {
+    const ok = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "/ticket/products/2" } }))
+      .mockResolvedValueOnce(page("<p>OK</p>"));
+    expect((await fetchNotice(URL_OK, { fetch: ok })).text).toBe("OK");
+    expect(ok.mock.calls[1][0]).toBe("https://nol.yanolja.com/ticket/products/2");
+
+    const bad = vi.fn().mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } }));
+    await expect(fetchNotice(URL_OK, { fetch: bad })).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
+    expect(bad).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps a non-200 response to UPSTREAM_ERROR", async () => {
+    const f = vi.fn().mockResolvedValue(page("x", { status: 404 }));
+    await expect(fetchNotice(URL_OK, { fetch: f })).rejects.toBeInstanceOf(NoticeError);
+  });
+
+  it("maps an abort to UPSTREAM_TIMEOUT", async () => {
+    const f = vi.fn().mockRejectedValue(Object.assign(new Error("aborted"), { name: "TimeoutError" }));
+    await expect(fetchNotice(URL_OK, { fetch: f })).rejects.toMatchObject({ code: "UPSTREAM_TIMEOUT", retryable: true });
+  });
+
+  it("rejects a page that is not html", async () => {
+    const f = vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }));
+    await expect(fetchNotice(URL_OK, { fetch: f })).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
+  });
+});
+
+describe("fetchNotice section", () => {
+  it("returns only the notice section of the page", async () => {
+    const f = vi.fn().mockResolvedValue(page("<nav>마이 찜</nav><h3>필수 확인 사항</h3><p>입장 팔찌</p>"));
+    expect((await fetchNotice(URL_OK, { fetch: f })).text).toBe("필수 확인 사항 입장 팔찌");
+  });
+});

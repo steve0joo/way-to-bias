@@ -1,0 +1,9 @@
+{
+  "status": "unreadable",
+  "venueId": null,
+  "candidates": [],
+  "extracted": { "artist": null, "eventTitle": null, "dates": [], "venueText": null },
+  "evidenceEn": "Could not read a venue name on the poster.",
+  "ignoredInstructions": [],
+  "suggestedAccountQuery": null
+}
