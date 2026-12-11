@@ -19,20 +19,19 @@ const TIMEOUT_MS = 5000;
 /** 카카오의 사용량 한도 초과 코드 */
 const QUOTA_EXCEEDED = -10;
 
-async function kakaoGet(path: string, from: LatLng, to: LatLng, options: KakaoClientOptions): Promise<unknown> {
-  const query = new URLSearchParams({
-    start_x: String(from.lng),
-    start_y: String(from.lat),
-    end_x: String(to.lng),
-    end_y: String(to.lat),
-  });
+/** 카카오 REST GET 하나. 시간 제한과 오류 변환을 여기서만 한다. lib/places/client도 이 함수를 쓴다. */
+export async function kakaoGet(
+  path: string,
+  query: Record<string, string>,
+  options: KakaoClientOptions,
+): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   let status: number;
   let body: unknown;
   try {
-    const response = await options.fetch(`${BASE_URL}${path}?${query}`, {
+    const response = await options.fetch(`${BASE_URL}${path}?${new URLSearchParams(query)}`, {
       headers: { Authorization: `KakaoAK ${options.restKey}` },
       signal: controller.signal,
     });
@@ -62,12 +61,16 @@ async function kakaoGet(path: string, from: LatLng, to: LatLng, options: KakaoCl
   return body;
 }
 
+function routeQuery(from: LatLng, to: LatLng): Record<string, string> {
+  return { start_x: String(from.lng), start_y: String(from.lat), end_x: String(to.lng), end_y: String(to.lat) };
+}
+
 /** 대중교통 경로. 응답은 parseTransit에 넘긴다. */
 export function fetchTransit(from: LatLng, to: LatLng, options: KakaoClientOptions): Promise<unknown> {
-  return kakaoGet("/v2/routing/publictraffic", from, to, options);
+  return kakaoGet("/v2/routing/publictraffic", routeQuery(from, to), options);
 }
 
 /** 도보 경로. 응답은 parseWalk에 넘긴다. */
 export function fetchWalk(from: LatLng, to: LatLng, options: KakaoClientOptions): Promise<unknown> {
-  return kakaoGet("/v2/routing/walk", from, to, options);
+  return kakaoGet("/v2/routing/walk", routeQuery(from, to), options);
 }
