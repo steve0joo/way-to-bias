@@ -19,6 +19,26 @@ describe("searchKeyword", () => {
     expect(raw).toEqual(body);
   });
 
+  it("lang: en이면 쿼리에 lang=en, size=5, query가 함께 있다", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ documents: [] }), { status: 200 }));
+
+    await searchKeyword("Gwanghwamun", { restKey: KEY, fetch: fetchMock, lang: "en" });
+
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.get("lang")).toBe("en");
+    expect(url.searchParams.get("size")).toBe("5");
+    expect(url.searchParams.get("query")).toBe("Gwanghwamun");
+  });
+
+  it("lang 없이 부르면 쿼리에 lang 키가 없다", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ documents: [] }), { status: 200 }));
+
+    await searchKeyword("Gwanghwamun", { restKey: KEY, fetch: fetchMock });
+
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.has("lang")).toBe(false);
+  });
+
   it("카카오 오류는 경로 클라이언트와 같은 KakaoError로 던진다", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ code: -10 }), { status: 429 }));
     const call = searchKeyword("Gwanghwamun", { restKey: KEY, fetch: fetchMock });
