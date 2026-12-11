@@ -55,6 +55,18 @@ describe("RouteOverview", () => {
     expect(onChangeOrigin).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the whole origin name without cutting it off", () => {
+    renderOverview();
+    expect(screen.getByText(route.origin.label).className).not.toMatch(/\btruncate\b/);
+  });
+
+  it("describes the Change button with the origin it changes", () => {
+    renderOverview();
+    const describedBy = screen.getByRole("button", { name: "Change" }).getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)?.textContent).toContain(route.origin.label);
+  });
+
   it("shows the total time and arrival estimate, and Guide me calls onGuide", () => {
     const { onGuide } = renderOverview();
     expect(screen.getByRole("heading", { name: `${route.summary.totalMinutes} min` })).toBeTruthy();
@@ -71,6 +83,13 @@ describe("RouteOverview", () => {
     expect(within(current).getByText("48 min")).toBeTruthy();
     expect(within(current).getByText("Line 5")).toBeTruthy();
     expect(within(current).queryByRole("button")).toBeNull();
+  });
+
+  it("reads the total time once: the Current row hides its repeat from screen readers", () => {
+    renderOverview();
+    const minutes = `${route.summary.totalMinutes} min`;
+    expect(within(rows()[0]).getByText(minutes).getAttribute("aria-hidden")).toBe("true");
+    expect(within(rows()[1]).getByRole("button", { name: /70 min/ })).toBeTruthy();
   });
 
   it("has one pickable row per alternative", () => {
