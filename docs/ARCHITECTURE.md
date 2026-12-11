@@ -852,7 +852,7 @@ export type QaAnswer = {
 };
 ```
 
-근거는 등록된 공연장 데이터, 구독한 공식 계정 글(`officialPosts`), 팬이 준 공연 공지 페이지(`noticeUrl`), 공지 에이전트가 찾은 공식 공지(`officialNotices`, 항목마다 `quotes`가 근거 원문, 공식 공지 주소 모양이 아니면 버린다)뿐이다. 공지 페이지는 `lib/notice/client.ts`가 질의응답 요청 때마다 받아(10초 제한, `https`와 허용 호스트만, 시연은 `nol.yanolja.com`) 스크립트·태그를 걷어 낸 본문을 근거 항목 하나(`refId: "notice"`)로 쓴다. 저장하지 않는다. 허용하지 않은 주소는 `BAD_INPUT`, 받지 못하면 그 근거만 빼고 답한다 (ADR-017). 서버는 모델이 낸 `refId`가 실제로 있는지, `quote`가 그 데이터의 부분 문자열인지 확인한다. 하나도 통과하지 못하면 `grounded: false`로 바꾸고 직원용 문장을 준다.
+근거는 등록된 공연장 데이터, 구독한 공식 계정 글(`officialPosts`), 팬이 준 공연 공지 페이지(`noticeUrl`), 공지 에이전트가 찾은 공식 공지(`officialNotices`, 항목마다 `quotes`가 근거 원문, 공식 공지 주소 모양이 아니면 버린다)뿐이다. 공지 페이지는 `lib/notice/client.ts`가 질의응답 요청 때마다 받아(10초 제한, `https`와 허용 호스트만: `nol.yanolja.com`, `tickets.interpark.com`, `ticket.interpark.com`, `ticket.melon.com`, ADR-024) 스크립트·태그를 걷어 낸 본문을 근거 항목 하나(`refId: "notice"`)로 쓴다. 저장하지 않는다. 허용하지 않은 주소는 `BAD_INPUT`, 받지 못하면 그 근거만 빼고 답한다 (ADR-017). 서버는 모델이 낸 `refId`가 실제로 있는지, `quote`가 그 데이터의 부분 문자열인지 확인한다. 하나도 통과하지 못하면 `grounded: false`로 바꾸고 직원용 문장을 준다.
 
 ### 도착 안내 — `POST /api/arrival-guide` (A)
 
