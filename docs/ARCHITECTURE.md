@@ -812,22 +812,23 @@ export type Route = {
 | 단계 | 제목 | 값이 없을 때 |
 |---|---|---|
 | `walk` (역으로) | `Walk to Exit 2` | 출구 번호 공백: `Walk to Gwanghwamun Station` |
-| `walk` (정류장으로) | `Walk to Sejong Center stop` | |
+| `walk` (정류장으로) | `Walk to Sejong Center stop` | 카카오 영어 정류장 이름의 `\|`는 제목에서 ` · `로 바꾼다 (`Itaewon Stn. Exit 4 · Hamilton Hotel`). `station`·`alightAt` 값은 그대로다 |
 | `walk` (공연장으로) | `Walk to KSPO DOME` | |
 | `station_entrance` | `Go down at Exit 2` | 출구 번호 공백: `Go down into Gwanghwamun Station` |
 | `transit_card` | `Get your card ready` | |
 | `fare_gate` | `Tap in at the gate` | |
 | `platform_direction` | `Platform to Macheon` (행선지, 없으면 방면, 없으면 첫 정차역) | 셋 다 없음: `Line 5 platform` |
-| `board` | `Board the Macheon train`. 행선지가 여럿이면 `Board the Seongsu or Sindorim train` | 행선지 공백: `Board the train to Hangangjin`(첫 정차역), 그것도 없으면 `Board a Line 6 train` |
+| `board` | `Board the Macheon train`. 행선지가 둘이면 `Board the Seongsu or Sindorim train`. 셋 이상이면 첫 정차역으로 말한다(`Board the train to Hapjeong`). 따라갈 이름(`lookFor`, `signCheck.follow`)과 본문에는 행선지가 모두 남는다 | 행선지 공백: `Board the train to Hangangjin`(첫 정차역), 그것도 없으면 `Board a Line 6 train` |
 | `ride` | `Ride 17 stops to Olympic Park`. 급행만 오는 구간은 `Ride 3 stops (express) to …` | |
 | `transfer` | `Transfer to Line 5` | |
 | `exit` | `Take Exit 3` | 출구 번호 공백: `Leave the station` |
 | `bus_stop` | `Go to Sejong Center stop` | |
-| `bus_board` | `Take bus 301 or 3412` | |
+| `bus_board` | `Take bus 301 or 3412` | 버스 번호의 `(심야)`는 제목에서 ` (Night)`로 쓴다 (`Take bus N31 (Night)`). `lookFor`와 `buses`는 그대로다 |
 | `bus_ride` | `Ride 24 stops to Olympic Park` | |
 | `arrive` | `You're at KSPO DOME` | |
 
-- 공연장 이름은 공연장 데이터의 `name.en` 그대로다. KSPO DOME은 `KSPO DOME (Olympic Gymnastics Arena)`라서 실제 제목은 `Walk to KSPO DOME (Olympic Gymnastics Arena)`다. 줄이려면 공연장 데이터(A)에 짧은 이름이 있어야 한다.
+- 공연장 이름은 제목에서만 `name.en` 끝의 괄호 설명을 뗀다 (`KSPO DOME (Olympic Gymnastics Arena)` → `Walk to KSPO DOME`). 공연장 데이터(A)와 `lookFor`, 직원용 문장은 그대로다.
+- 위의 셋 이상 행선지, 정류장 이름의 `|`, `(심야)`, 공연장 괄호는 2026-12-12 실제 호출(광화문·이태원·올림픽공원역 → KSPO DOME, 홍대입구 → 고척스카이돔)에서 제목이 길거나 한국어가 섞여 나온 것을 보고 정했다 (사용자 결정, 2026-12-12).
 - 목업의 `titleEn`은 옛 문구 그대로다(예: "Board a train bound for 마천 Macheon"). `components/nav/StepCard.test.tsx`가 그 문구를 단언하고 있어 B가 바꾸지 못했다. 실제 응답은 위 규칙을 따른다.
 - 안내 문장(`instructionEn`)과 직원용 문장은 그대로다.
 

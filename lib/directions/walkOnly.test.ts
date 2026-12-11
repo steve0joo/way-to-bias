@@ -74,7 +74,7 @@ describe("buildWalkRoute", () => {
 
   it("walk 단계는 공연장으로 가고 판정과 데이터 빈칸이 없다", () => {
     const w = route.steps[0];
-    expect(w.titleEn).toBe(`Walk to ${venue.name.en}`);
+    expect(w.titleEn).toBe("Walk to KSPO DOME");
     expect(w.instructionEn).toContain(`${Math.max(1, Math.round(walk.durationSec / 60))} min`);
     expect(w.instructionEn).toContain(`${Math.round(walk.distanceM / 10) * 10} m`);
     expect(w.lookFor).toEqual([venue.name]);
