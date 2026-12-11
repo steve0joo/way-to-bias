@@ -2,7 +2,7 @@ import { buildGuide } from "@/lib/guide/buildGuide";
 import { apiErrorResponse } from "@/lib/http/apiError";
 import { LlmError } from "@/lib/llm/claude";
 import { serveMock } from "@/lib/mock/serveMock";
-import { fetchNotice, isAllowedNoticeUrl, type NoticePage } from "@/lib/notice/client";
+import { fetchNotice, isAllowedNoticeUrl, type NoticePage, UNSUPPORTED_TICKET_SITE } from "@/lib/notice/client";
 import { readNoticeBodies } from "@/lib/notices/readBodies";
 import { validNotices } from "@/lib/notices/verify";
 import { getVenue } from "@/lib/venues";
@@ -27,7 +27,7 @@ async function plan(req: Request): Promise<Response> {
 
   const concert = readConcert(venue.id, body);
   const { noticeUrl } = concert;
-  if (noticeUrl && !isAllowedNoticeUrl(noticeUrl)) return apiErrorResponse("BAD_INPUT", "This ticket site isn't supported yet.");
+  if (noticeUrl && !isAllowedNoticeUrl(noticeUrl)) return apiErrorResponse("BAD_INPUT", UNSUPPORTED_TICKET_SITE);
 
   try {
     const officialNotices = validNotices(body.officialNotices, noticeUrl);

@@ -1,7 +1,7 @@
 import { apiErrorResponse } from "@/lib/http/apiError";
 import { LlmError } from "@/lib/llm/claude";
 import { serveMock } from "@/lib/mock/serveMock";
-import { fetchNotice, isAllowedNoticeUrl, NoticeError } from "@/lib/notice/client";
+import { fetchNotice, isAllowedNoticeUrl, NoticeError, UNSUPPORTED_TICKET_SITE } from "@/lib/notice/client";
 import { readPoster, readTicketPage } from "@/lib/poster/readPoster";
 import { VENUES } from "@/lib/venues";
 import matched from "@/mocks/poster.matched.json";
@@ -53,7 +53,7 @@ function parseImage(body: unknown): ImageInput | string {
 async function readTicketResponse(body: unknown, link: unknown): Promise<Response> {
   const url = typeof link === "string" ? link.trim() : "";
   if ("imageBase64" in (body as object)) return apiErrorResponse("BAD_INPUT", "Send a poster photo or a ticket link, not both.");
-  if (!isAllowedNoticeUrl(url)) return apiErrorResponse("BAD_INPUT", "This ticket site isn't supported yet.");
+  if (!isAllowedNoticeUrl(url)) return apiErrorResponse("BAD_INPUT", UNSUPPORTED_TICKET_SITE);
 
   let page;
   try {

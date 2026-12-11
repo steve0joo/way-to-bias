@@ -12,7 +12,7 @@ import { EMPTY_PROFILE, saveProfile } from "@/components/arrival/fanProfile";
 import { requestNotices } from "@/components/arrival/officialNotices";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
-import { isAllowedNoticeUrl } from "@/lib/notice/client";
+import { isAllowedNoticeUrl, UNSUPPORTED_TICKET_SITE } from "@/lib/notice/client";
 import { getVenue, VENUES } from "@/lib/venues";
 import { concertFromPoster, concertKey } from "@/lib/venues/concert";
 import type { ApiError, FanProfile, ImageInput, PosterReadRequest, PosterReadResult, SeatType, VenueId } from "@/types/contracts";
@@ -28,7 +28,6 @@ type View =
   | { kind: "read"; poster: PosterReadResult; fromLink: boolean }
   | { kind: "error"; error: ApiError["error"]; request: PosterReadRequest };
 
-const UNSUPPORTED_NOTICE = "This ticket site isn't supported yet.";
 
 export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [view, setView] = useState<View>({ kind: "idle" });
@@ -37,10 +36,10 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [profile, setProfile] = useState<FanProfile>(EMPTY_PROFILE);
 
   const trimmedUrl = noticeUrl.trim();
-  const noticeProblem = trimmedUrl && !isAllowedNoticeUrl(trimmedUrl) ? UNSUPPORTED_NOTICE : null;
+  const noticeProblem = trimmedUrl && !isAllowedNoticeUrl(trimmedUrl) ? UNSUPPORTED_TICKET_SITE : null;
 
   const trimmedLink = link.trim();
-  const linkProblem = trimmedLink && !isAllowedNoticeUrl(trimmedLink) ? UNSUPPORTED_NOTICE : null;
+  const linkProblem = trimmedLink && !isAllowedNoticeUrl(trimmedLink) ? UNSUPPORTED_TICKET_SITE : null;
 
   async function send(request: PosterReadRequest) {
     setProfile(EMPTY_PROFILE);

@@ -70,7 +70,7 @@ describe("POST /api/qa", () => {
   it("rejects a notice URL from a site that isn't allowed", async () => {
     const res = await post({ venueId: "kspo-dome", question: "q", noticeUrl: "https://evil.example.com/" });
     expect(res.status).toBe(400);
-    expect((await res.json()).error.messageEn).toBe("This ticket site isn't supported yet.");
+    expect((await res.json()).error.messageEn).toBe("That link isn't a ticket page I can read. Paste the ticket page from NOL, Interpark or Melon Ticket, or upload the poster.");
     expect(fetchNotice).not.toHaveBeenCalled();
   });
 

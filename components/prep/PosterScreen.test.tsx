@@ -97,7 +97,7 @@ describe("PosterScreen", () => {
     upload();
     await screen.findByText("Is this your venue?");
     fireEvent.change(screen.getByLabelText("Ticket page link (optional)"), { target: { value: "https://evil.example.com/" } });
-    expect(screen.getByText("This ticket site isn't supported yet.")).toBeTruthy();
+    expect(screen.getByText("That link isn't a ticket page I can read. Paste the ticket page from NOL, Interpark or Melon Ticket, or upload the poster.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(onConfirmed).not.toHaveBeenCalled();
   });
@@ -183,7 +183,7 @@ describe("PosterScreen with a ticket link", () => {
   it("blocks a link from a site that isn't supported", () => {
     render(<PosterScreen onConfirmed={vi.fn()} />);
     pasteLink("https://evil.example/x");
-    expect(screen.getByText("This ticket site isn't supported yet.")).toBeTruthy();
+    expect(screen.getByText("That link isn't a ticket page I can read. Paste the ticket page from NOL, Interpark or Melon Ticket, or upload the poster.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Use this link" }) as HTMLButtonElement).disabled).toBe(true);
     expect(fetchApi).not.toHaveBeenCalled();
   });

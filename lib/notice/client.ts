@@ -7,6 +7,8 @@ export const ALLOWED_NOTICE_HOSTS = [
   "ticket.interpark.com",
   "ticket.melon.com",
 ];
+export const UNSUPPORTED_TICKET_SITE =
+  "That link isn't a ticket page I can read. Paste the ticket page from NOL, Interpark or Melon Ticket, or upload the poster.";
 const MAX_REDIRECTS = 3;
 
 export type NoticePage = { url: string; text: string };
@@ -37,7 +39,7 @@ export const BOT_USER_AGENT = "Mozilla/5.0 (compatible; ChoiaeBot/1.0)";
 type FetchOptions = { fetch?: typeof fetch; timeoutMs?: number };
 
 export async function fetchNotice(url: string, { wholePage = false, ...opts }: FetchOptions & { wholePage?: boolean } = {}): Promise<NoticePage> {
-  if (!isAllowedNoticeUrl(url)) throw new NoticeError("BAD_INPUT", "This ticket site isn't supported yet.", false);
+  if (!isAllowedNoticeUrl(url)) throw new NoticeError("BAD_INPUT", UNSUPPORTED_TICKET_SITE, false);
   const text = await fetchPageText(url, isAllowedNoticeUrl, { accept: "text/html" }, opts);
   return { url, text: wholePage ? text : pickNoticeSection(text) };
 }
