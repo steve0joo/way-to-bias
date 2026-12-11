@@ -38,6 +38,18 @@ describe("appReducer", () => {
     expect(next.poster).toBe(poster);
   });
 
+  it("posterConfirmed keeps the notice link the fan started from", () => {
+    const noticeUrl = "https://nol.yanolja.com/ticket/products/26007138";
+    const next = appReducer(initialState, { type: "posterConfirmed", venueId: "kspo-dome", poster, noticeUrl });
+    expect(next.noticeUrl).toBe(noticeUrl);
+  });
+
+  it("posterConfirmed without a notice link drops the earlier one", () => {
+    const withLink: AppState = { ...initialState, noticeUrl: "https://nol.yanolja.com/ticket/products/1" };
+    const next = appReducer(withLink, { type: "posterConfirmed", venueId: "kspo-dome", poster });
+    expect(next.noticeUrl).toBeUndefined();
+  });
+
   it("subscribed in account moves to origin with the subscription", () => {
     const account: AppState = { ...initialState, phase: "account", venueId: "kspo-dome" };
     const next = appReducer(account, { type: "subscribed", subscription });

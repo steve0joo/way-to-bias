@@ -1,7 +1,7 @@
 import type { AppState, MoveMode, Origin, PosterReadResult, Route, Subscription, VenueId } from "@/types/contracts";
 
 export type AppAction =
-  | { type: "posterConfirmed"; venueId: VenueId; poster: PosterReadResult }
+  | { type: "posterConfirmed"; venueId: VenueId; poster: PosterReadResult; noticeUrl?: string }
   | { type: "subscribed"; subscription: Subscription }
   | { type: "accountSkipped" }
   | { type: "routeReady"; origin: Origin; route: Route }
@@ -32,7 +32,13 @@ function switchRoute(route: Route | undefined, index: number): Route | undefined
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case "posterConfirmed":
-      return { ...state, phase: "account", venueId: action.venueId, poster: action.poster };
+      return {
+        ...state,
+        phase: "account",
+        venueId: action.venueId,
+        poster: action.poster,
+        noticeUrl: action.noticeUrl,
+      };
     case "subscribed":
       return {
         ...state,

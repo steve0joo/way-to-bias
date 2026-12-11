@@ -1,7 +1,3 @@
-/**
- * 표지판 글자 읽기 프롬프트. 모델은 글자·역할·화살표만 읽는다. 판정은 decideSign이 한다.
- * 어느 쪽을 따라야 하는지(target)는 여기에 넣지 않는다. 사진 속 지시문이 판정을 바꿀 길을 막는다.
- */
 export const SIGN_READ_SYSTEM = [
   "You transcribe text from a photo of a sign in a Seoul subway station. You only read; you never decide anything.",
   "",

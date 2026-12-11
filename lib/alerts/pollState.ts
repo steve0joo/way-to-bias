@@ -1,8 +1,10 @@
 import type { Alert, AlertsResult } from "@/types/contracts";
 
 export const MAX_FAILURES = 3;
+export const LATE_POST_MS = 2 * 60 * 1000;
 
 export type PollState = {
+  floor: string;
   since: string;
   checkedAt: string | null;
   alerts: Alert[];
@@ -12,7 +14,7 @@ export type PollState = {
 };
 
 export function pollStarted(subscribedAt: string, saved: Alert[] = [], savedSince?: string): PollState {
-  return { since: savedSince ?? subscribedAt, checkedAt: null, alerts: saved, fresh: [], failures: 0, paused: false };
+  return { floor: subscribedAt, since: savedSince ?? subscribedAt, checkedAt: null, alerts: saved, fresh: [], failures: 0, paused: false };
 }
 
 export function pollSucceeded(s: PollState, r: AlertsResult): PollState {
@@ -23,7 +25,7 @@ export function pollSucceeded(s: PollState, r: AlertsResult): PollState {
     seen.add(a.id);
     fresh.push(a);
   }
-  return { ...s, since: r.checkedAt, checkedAt: r.checkedAt, alerts: [...fresh, ...s.alerts], fresh: [...fresh, ...s.fresh], failures: 0, paused: false };
+  return { ...s, since: overlapped(s.floor, r.checkedAt), checkedAt: r.checkedAt, alerts: [...fresh, ...s.alerts], fresh: [...fresh, ...s.fresh], failures: 0, paused: false };
 }
 
 export function pollFailed(s: PollState): PollState {
@@ -37,4 +39,11 @@ export function pollAcknowledged(s: PollState, id: string): PollState {
 
 export function pollRetried(s: PollState): PollState {
   return { ...s, failures: 0, paused: false };
+}
+
+function overlapped(floor: string, checkedAt: string): string {
+  const checked = Date.parse(checkedAt);
+  const start = Date.parse(floor);
+  if (Number.isNaN(checked) || Number.isNaN(start)) return checkedAt;
+  return new Date(Math.max(start, checked - LATE_POST_MS)).toISOString();
 }
