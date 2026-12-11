@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiRequestError } from "@/lib/http/fetchApi";
+import { savedProfile } from "@/components/arrival/fanProfile";
+import { resetNotices } from "@/components/arrival/officialNotices";
+import { concertFromPoster, concertKey } from "@/lib/venues/concert";
 import matched from "@/mocks/poster.matched.json";
 import needs from "@/mocks/poster.needs_confirmation.json";
 import unreadable from "@/mocks/poster.unreadable.json";
@@ -25,6 +28,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetNotices();
   fetchApi.mockReset();
   resizeImage.mockReset();
 });
@@ -208,6 +212,7 @@ describe("PosterScreen with a ticket link", () => {
 });
 
 describe("PosterScreen ticket profile", () => {
+  const key = concertKey(concertFromPoster("kspo-dome", matched as PosterReadResult));
   afterEach(() => localStorage.clear());
 
   it("saves the seat type and MD pre-order the fan picks on confirm", async () => {
@@ -219,7 +224,7 @@ describe("PosterScreen ticket profile", () => {
     fireEvent.click(screen.getByRole("button", { name: "No pre-order" }));
     expect(screen.getByRole("button", { name: "Standing" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(JSON.parse(localStorage.getItem("choiae.fan.v1:kspo-dome")!)).toEqual({ seat: "standing", goodsPreordered: false });
+    expect(savedProfile(key)).toEqual({ seat: "standing", goodsPreordered: false });
   });
 
   it("saves unknown when the fan skips the questions", async () => {
@@ -228,6 +233,6 @@ describe("PosterScreen ticket profile", () => {
     upload();
     await screen.findByText("Is this your venue?");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(JSON.parse(localStorage.getItem("choiae.fan.v1:kspo-dome")!)).toEqual({ seat: "unknown", goodsPreordered: null });
+    expect(savedProfile(key)).toEqual({ seat: "unknown", goodsPreordered: null });
   });
 });

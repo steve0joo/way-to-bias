@@ -10,7 +10,7 @@ describe("compass", () => {
 describe("fromHere", () => {
   it("gives rounded distance and direction", () => {
     expect(fromHere({ lat: 37.5, lng: 127 }, { lat: 37.501, lng: 127 })).toBe("About 110 m · N");
-    expect(fromHere({ lat: 37.5, lng: 127 }, { lat: 37.5, lng: 127.0001 })).toBe("You're here");
+    expect(fromHere({ lat: 37.5, lng: 127 }, { lat: 37.5, lng: 127.0001 })).toBe("Within 20 m of the pin");
     expect(fromHere({ lat: 37.5, lng: 127 }, { lat: 37.5, lng: 127.02 })).toBe("About 1.8 km · E");
   });
 });

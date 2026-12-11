@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -9,12 +9,14 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { getVenue } from "@/lib/venues";
-import type { ApiError, ArrivalGuide, FanProfile, GuideRequest, KoText, OfficialNotice, SeatType, VenueId, XPost } from "@/types/contracts";
+import { concertFromPoster, concertKey, matchingEventId, venueForEvent } from "@/lib/venues/concert";
+import type { PosterReadResult, ApiError, ArrivalGuide, FanProfile, GuideRequest, KoText, OfficialNotice, SeatType, VenueId, XPost } from "@/types/contracts";
 import { Evidence } from "./Evidence";
 import { savedProfile, saveProfile } from "./fanProfile";
 
 export type ArrivalGuideCardProps = {
   venueId: VenueId;
+  poster?: PosterReadResult;
   notices: OfficialNotice[];
   posts?: XPost[];
   noticeUrl?: string;
@@ -30,45 +32,50 @@ const SEAT_CHOICES: [SeatType, string][] = [
   ["reserved", "Reserved seat"],
 ];
 
-export function ArrivalGuideCard({ venueId, notices, posts = NO_POSTS, noticeUrl, onShowOnMap }: ArrivalGuideCardProps) {
-  const venue = getVenue(venueId);
+export function ArrivalGuideCard({ venueId, poster, notices, posts = NO_POSTS, noticeUrl, onShowOnMap }: ArrivalGuideCardProps) {
+  const concert = useMemo(() => concertFromPoster(venueId, poster, noticeUrl), [venueId, poster, noticeUrl]);
+  const key = concertKey(concert);
+  const data = getVenue(venueId);
+  const venue = data && venueForEvent(data, matchingEventId(data, concert));
   const [view, setView] = useState<View>({ kind: "loading" });
-
-  const plan = useCallback(
-    (profile: FanProfile) => {
-      const body: GuideRequest = {
-        venueId,
-        profile,
-        ...(posts.length > 0 && { officialPosts: posts.slice(0, 20) }),
-        ...(notices.length > 0 && { officialNotices: notices }),
-        ...(noticeUrl && { noticeUrl }),
-      };
-      return fetchApi<ArrivalGuide>("/api/arrival-guide", { method: "POST", body }).then(
-        (guide) => setView({ kind: "ready", guide }),
-        (e: unknown) =>
-          setView({
-            kind: "error",
-            error: e instanceof ApiRequestError ? e.error : { code: "INTERNAL", messageEn: "Something went wrong. Please try again.", retryable: true },
-          }),
-      );
-    },
-    [venueId, notices, posts, noticeUrl],
-  );
+  const [profile, setProfile] = useState(() => savedProfile(key));
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    void plan(savedProfile(venueId));
-  }, [plan, venueId]);
+    let active = true;
+    const body: GuideRequest = {
+      ...concert,
+      profile,
+      ...(posts.length > 0 && { officialPosts: posts.slice(0, 20) }),
+      ...(notices.length > 0 && { officialNotices: notices }),
+    };
+    void fetchApi<ArrivalGuide>("/api/arrival-guide", { method: "POST", body }).then(
+      (guide) => {
+        if (active) setView({ kind: "ready", guide });
+      },
+      (e: unknown) => {
+        if (active) setView({
+          kind: "error",
+          error: e instanceof ApiRequestError ? e.error : { code: "INTERNAL", messageEn: "Something went wrong. Please try again.", retryable: true },
+        });
+      },
+    );
+    return () => { active = false; };
+  }, [concert, profile, notices, posts, retry]);
 
   function answer(change: Partial<FanProfile>) {
-    const next = { ...savedProfile(venueId), ...change };
-    saveProfile(venueId, next);
+    const next = { ...profile, ...change };
+    saveProfile(key, next);
     setView({ kind: "loading" });
-    void plan(next);
+    setProfile(next);
   }
 
   return (
     <Card className="flex flex-col gap-gutter-md">
       <h2 className="text-title-md">Your way in</h2>
+      {profile.seat !== "unknown" && (
+        <p className="text-body-sm text-on-surface-variant">{profile.seat === "standing" ? "Standing" : "Reserved seat"}</p>
+      )}
       {view.kind === "loading" && <Skeleton lines={3} />}
       {view.kind === "error" && (
         <ErrorState
@@ -76,7 +83,7 @@ export function ArrivalGuideCard({ venueId, notices, posts = NO_POSTS, noticeUrl
           staffPhrase={view.error.staffPhrase ?? HELP_PHRASE}
           onRetry={() => {
             setView({ kind: "loading" });
-            void plan(savedProfile(venueId));
+            setRetry((n) => n + 1);
           }}
         />
       )}
@@ -121,6 +128,12 @@ export function ArrivalGuideCard({ venueId, notices, posts = NO_POSTS, noticeUrl
               </li>
             ))}
           </ol>
+          {view.guide.ticketPickupPhrase && (
+            <>
+              <p className="text-body-md text-on-surface">Need to pick up a ticket? I couldn&apos;t confirm a pickup point. Ask staff:</p>
+              <StaffPhraseCard {...view.guide.ticketPickupPhrase} />
+            </>
+          )}
           {!view.guide.lineFound && (
             <>
               <p className="text-body-md text-on-surface">I couldn&apos;t find where your line is. Show this to staff:</p>

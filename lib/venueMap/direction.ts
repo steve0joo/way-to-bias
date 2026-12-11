@@ -10,7 +10,7 @@ export function compass(deg: number): string {
 
 export function fromHere(me: LatLng, to: LatLng): string {
   const m = distanceM(me, to);
-  if (m < HERE_M) return "You're here";
+  if (m < HERE_M) return "Within 20 m of the pin";
   const dist = m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
   return `About ${dist} · ${compass(bearingDeg(me, to))}`;
 }

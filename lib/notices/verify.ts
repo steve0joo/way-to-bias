@@ -64,9 +64,14 @@ export function verifyNotices(result: SearchResult, foundAt: string): OfficialNo
 
 const CATEGORIES: NoticeCategory[] = ["entry", "ticket", "md", "schedule", "other"];
 
-export function validNotices(raw: unknown): OfficialNotice[] {
+export function noticesForTicket(notices: OfficialNotice[], noticeUrl?: string): OfficialNotice[] {
+  const product = noticeUrl && parseNoticeUrl(noticeUrl);
+  return notices.filter((n) => !product || !n.id.startsWith("nol:") || n.id === product);
+}
+
+export function validNotices(raw: unknown, noticeUrl?: string): OfficialNotice[] {
   if (!Array.isArray(raw)) return [];
-  return raw
+  const notices = raw
     .filter(
       (n): n is OfficialNotice =>
         typeof n?.id === "string" &&
@@ -80,4 +85,5 @@ export function validNotices(raw: unknown): OfficialNotice[] {
         n.quotes.every((q: unknown) => typeof q === "string"),
     )
     .slice(0, MAX_NOTICES);
+  return noticesForTicket(notices, noticeUrl);
 }

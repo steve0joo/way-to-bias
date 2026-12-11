@@ -19,21 +19,6 @@
   ],
   "facilities": [
     {
-      "id": "gocheok-md-booth-txt-2025",
-      "mapQuery": "고척스카이돔 축구장",
-      "kind": "goods_booth",
-      "name": { "ko": "공식 상품 현장 판매·위버스 현장 수령·응원봉 페어링 부스", "en": "Official MD booth (on-site sales, Weverse pickup, light stick pairing)" },
-      "where": { "ko": "고척스카이돔 축구장", "en": "Football field next to Gocheok Sky Dome" },
-      "hoursEn": "Sales: Aug 22 12:00-18:30, Aug 23 10:00-16:30 (2025)",
-      "notesEn": "From the official notice for TOMORROW X TOGETHER WORLD TOUR <ACT : TOMORROW> IN SEOUL (Aug 2025). Inside the venue, light stick pairing booths were at the 1F floor gate, 2F Gate A, and between sections 403 and 404 on 4F.",
-      "eventSpecific": true,
-      "source": {
-        "label": "Weverse 공지 (TOMORROW X TOGETHER, 공식 상품 현장 판매 안내)",
-        "url": "https://weverse.io/txt/notice/29363",
-        "checkedAt": "2026-12-12"
-      }
-    },
-    {
       "id": "gocheok-gates",
       "mapQuery": "고척스카이돔",
       "kind": "entrance",

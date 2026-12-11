@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertDetail, CATEGORY_LABEL, hhmm } from "@/components/alerts/AlertBanner";
 import { savedAlerts } from "@/components/alerts/useAlertPolling";
 import { AccountScreen } from "@/components/prep/AccountScreen";
@@ -16,18 +16,22 @@ import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { ArrivalGuideCard } from "./ArrivalGuideCard";
 import { Evidence } from "./Evidence";
 import { VenueMapCard, type MapFocus } from "./VenueMapCard";
-import { NOTICE_CATEGORY_LABEL, requestNotices, savedNotices } from "./officialNotices";
+import { NOTICE_CATEGORY_LABEL, pendingNotices, requestNotices, savedNotices } from "./officialNotices";
+import { loadState } from "@/lib/state/storage";
 import { getVenue } from "@/lib/venues";
-import type { ApiError, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
+import { concertFromPoster, concertKey, matchingEventId, venueForEvent } from "@/lib/venues/concert";
+import type { ConcertContext, PosterReadResult, ApiError, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
 
 export type ArrivalScreenProps = {
   venueId: VenueId;
+  poster?: PosterReadResult;
   subscription?: Subscription;
   noticeUrl?: string;
   onSubscribed(sub: Subscription): void;
 };
 
 export const SUGGESTED_QUESTIONS = [
+  "Where can I pick up my ticket?",
   "Where's the nearest restroom?",
   "Where's the fan club booth?",
   "Where can I buy MD?",
@@ -43,26 +47,47 @@ type View =
   | { kind: "answered"; answer: QaAnswer }
   | { kind: "error"; error: ApiError["error"]; question: string };
 
-export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }: ArrivalScreenProps) {
-  const venue = getVenue(venueId);
+function savedPoster(venueId: VenueId): PosterReadResult | undefined {
+  const state = loadState(localStorage);
+  return state.venueId === venueId ? state.poster : undefined;
+}
+
+export function ArrivalScreen(props: ArrivalScreenProps) {
+  const [fallback] = useState(() => (props.poster ? undefined : savedPoster(props.venueId)));
+  const poster = props.poster ?? fallback;
+  const concert = concertFromPoster(props.venueId, poster, props.noticeUrl);
+  return <ConcertArrival key={concertKey(concert)} {...props} poster={poster} concert={concert} />;
+}
+
+function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }: ArrivalScreenProps & { concert: ConcertContext }) {
+  const key = concertKey(concert);
+  const data = getVenue(venueId);
+  const eventId = data && matchingEventId(data, concert);
+  const venue = data && venueForEvent(data, eventId);
   const [text, setText] = useState("");
   const [view, setView] = useState<View>({ kind: "idle" });
   const [sheetOpen, setSheetOpen] = useState(false);
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
   const [alertPosts] = useState(() => alerts.map((a) => a.post));
-  const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(venueId));
-  const [noticesLoading, setNoticesLoading] = useState(false);
+  const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(key));
+  const [initialSearch] = useState(() => pendingNotices(key));
+  const [noticesLoading, setNoticesLoading] = useState(Boolean(initialSearch));
+  useEffect(() => {
+    if (!initialSearch) return;
+    let active = true;
+    initialSearch.then((found) => {
+      if (active) setNotices(found);
+    }, () => undefined).finally(() => {
+      if (active) setNoticesLoading(false);
+    });
+    return () => { active = false; };
+  }, [initialSearch]);
   const [mapFocus, setMapFocus] = useState<MapFocus | undefined>(undefined);
   const showOnMap = (facilityId: string) => setMapFocus({ facilityId, at: Date.now() });
 
   function refreshNotices() {
     setNoticesLoading(true);
-    const event = venue?.events[0];
-    requestNotices({
-      venueId,
-      ...(event && { artist: event.artist, eventTitle: event.title.en, dates: event.dates }),
-      ...(noticeUrl && { noticeUrl }),
-    })
+    requestNotices(concert)
       .then(setNotices, () => undefined)
       .finally(() => setNoticesLoading(false));
   }
@@ -72,10 +97,9 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
     if (!q) return;
     setView({ kind: "asking" });
     const body: QaRequest = {
-      venueId,
+      ...concert,
       question: q,
       officialPosts: alerts.map((a) => a.post).slice(0, 20),
-      ...(noticeUrl && { noticeUrl }),
       ...(notices.length > 0 && { officialNotices: notices }),
     };
     try {
@@ -88,8 +112,16 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
 
   return (
     <div className="flex flex-col gap-gutter-md">
-      <ArrivalGuideCard venueId={venueId} notices={notices} posts={alertPosts} noticeUrl={noticeUrl} onShowOnMap={showOnMap} />
-      <VenueMapCard venueId={venueId} focus={mapFocus} />
+      {(concert.artist || concert.eventTitle) && (
+        <div>
+          <p className="text-title-md">{concert.eventTitle || concert.artist}</p>
+          <p className="text-body-sm text-on-surface-variant">
+            {[concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      )}
+      <ArrivalGuideCard venueId={venueId} poster={poster} notices={notices} posts={alertPosts} noticeUrl={concert.noticeUrl} onShowOnMap={showOnMap} />
+      <VenueMapCard venueId={venueId} eventId={eventId} focus={mapFocus} />
       <Card className="flex flex-col gap-gutter-md">
         <h1 className="text-title-lg">You&apos;ve arrived{venue ? ` at ${venue.name.en}` : ""}</h1>
         <div className="flex flex-wrap gap-gutter-xs">
@@ -155,7 +187,7 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Official account">
         <AccountScreen
           venueId={venueId}
-          query={venue?.events[0]?.artist ?? null}
+          query={concert.artist ?? poster?.suggestedAccountQuery ?? null}
           onSubscribed={(s) => {
             setSheetOpen(false);
             onSubscribed(s);

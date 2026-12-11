@@ -44,6 +44,7 @@ export type Facility = {
   notesEn?: string;
   mapQuery?: string;            // 카카오 장소 검색어(공식 출처의 장소 이름으로 우리가 쓴 것). 좌표는 저장하지 않고 /api/venue-map이 그때그때 찾는다
   eventSpecific: boolean;       // 공연마다 바뀌는 정보(팬클럽 부스, 굿즈 부스)면 true
+  eventId?: string;             // 해당 공연이 확인된 경우에만 노출
   source: SourceRef;
 };
 
@@ -309,7 +310,7 @@ export type OfficialNotice = {
   foundAt: string;              // 찾은 시각 (ISO)
 };
 
-export type NoticesRequest = {
+export type ConcertContext = {
   venueId: VenueId;
   artist?: string;
   eventTitle?: string;
@@ -317,15 +318,14 @@ export type NoticesRequest = {
   noticeUrl?: string;
 };
 
+export type NoticesRequest = ConcertContext;
 export type NoticesResponse = { notices: OfficialNotice[] };
 
 // ── 질의응답 — `POST /api/qa` (A) ──
 
-export type QaRequest = {
-  venueId: VenueId;
+export type QaRequest = ConcertContext & {
   question: string;
   officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
-  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 예매처 공연 상세 URL. 서버가 이때 실시간으로 읽는다 (ADR-017)
   officialNotices?: OfficialNotice[]; // 앱이 /api/notices로 받아 저장해 둔 공식 공지 (최대 10개)
 };
 
@@ -354,12 +354,10 @@ export type FanProfile = {
   wantsGoods?: boolean;            // 되묻기에 답한 값
 };
 
-export type GuideRequest = {
-  venueId: VenueId;
+export type GuideRequest = ConcertContext & {
   profile: FanProfile;
   officialPosts?: XPost[];         // 구독한 공식 계정 글 (최대 20개). 대기줄 공지가 X에 올라오는 경우
   officialNotices?: OfficialNotice[];
-  noticeUrl?: string;
 };
 
 export type GuideStep = {
@@ -374,6 +372,7 @@ export type ArrivalGuide = {
   followUp: GuideFollowUp | null; // 있으면 steps는 비어 있고 화면이 되묻는다
   steps: GuideStep[];             // 가야 할 순서대로, 최대 5개
   lineFound: boolean;             // 좌석 종류에 맞는 대기줄 근거를 찾았는지
+  ticketPickupPhrase?: KoText;    // 현장 수령 장소나 수령 불가 여부를 확인하지 못한 경우
   staffPhrase?: KoText;           // lineFound가 false면 필수
   noticeStatus?: "read" | "unavailable";
 };
