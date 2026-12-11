@@ -1,5 +1,5 @@
 import type { NoticePage } from "@/lib/notice/client";
-import type { Citation, KoText, QaAnswer, Venue, XPost } from "@/types/contracts";
+import type { Citation, KoText, OfficialNotice, QaAnswer, Venue, XPost } from "@/types/contracts";
 import { buildRefs, findRef } from "./refs";
 
 export type QaDraft = {
@@ -12,8 +12,14 @@ export type QaDraft = {
 export const UNGROUNDED_ANSWER_EN = "I don't have that in the venue info. Show this to staff.";
 export const FALLBACK_STAFF_PHRASE: KoText = { ko: "이것 좀 도와주실 수 있나요?", en: "Could you help me with this?" };
 
-export function verifyCitations(draft: QaDraft, venue: Venue, posts: XPost[], notice?: NoticePage): QaAnswer {
-  const refs = buildRefs(venue, posts, notice);
+export function verifyCitations(
+  draft: QaDraft,
+  venue: Venue,
+  posts: XPost[],
+  notice?: NoticePage,
+  officialNotices: OfficialNotice[] = [],
+): QaAnswer {
+  const refs = buildRefs(venue, posts, notice, officialNotices);
   const seen = new Set<string>();
   const citations: Citation[] = [];
 

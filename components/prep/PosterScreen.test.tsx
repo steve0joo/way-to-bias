@@ -54,6 +54,29 @@ describe("PosterScreen", () => {
     expect(onConfirmed).toHaveBeenCalledWith("kspo-dome", matched, "https://nol.yanolja.com/ticket/products/1");
   });
 
+  it("starts the notice agent for the confirmed concert without waiting for it", async () => {
+    fetchApi.mockResolvedValueOnce(matched).mockReturnValueOnce(new Promise(() => {}));
+    const onConfirmed = vi.fn();
+    render(<PosterScreen onConfirmed={onConfirmed} />);
+    upload();
+    await screen.findByText("Is this your venue?");
+    fireEvent.change(screen.getByLabelText("Ticket page link (optional)"), {
+      target: { value: "https://nol.yanolja.com/ticket/products/1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(onConfirmed).toHaveBeenCalled();
+    expect(fetchApi).toHaveBeenLastCalledWith("/api/notices", {
+      method: "POST",
+      body: {
+        venueId: "kspo-dome",
+        artist: matched.extracted.artist,
+        eventTitle: matched.extracted.eventTitle,
+        dates: matched.extracted.dates,
+        noticeUrl: "https://nol.yanolja.com/ticket/products/1",
+      },
+    });
+  });
+
   it("confirms without a notice URL when the field is empty", async () => {
     fetchApi.mockResolvedValue(matched);
     const onConfirmed = vi.fn();

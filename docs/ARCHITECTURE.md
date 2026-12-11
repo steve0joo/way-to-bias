@@ -298,6 +298,7 @@ export async function callClaudeJson<T>(args: {
 | 노선 데이터 | `data/lines/*.json` | 12/11 B가 입력. 노선 이름·색과 폴백용 계통 (ADR-015) |
 | 서울 열린데이터의 역 정보·시간표 | 서버 메모리 | 처음 부를 때. 저장소에 넣지 않는다 |
 | `Subscription`, `AppState`, 본 알림 id | 클라이언트 `localStorage` | 앱 사용 중 |
+| 공식 공지 목록 (`OfficialNotice[]`) | 클라이언트 `localStorage` `choiae.notices.v1:<venueId>` | 공연장 확정 때, A1 "Refresh notices" 때 |
 | X 글 캐시 | 서버 메모리, 60초 | 폴링 때 |
 | 테스트 픽스처 | `tests/fixtures/` | 테스트 전용. 시연 응답으로 쓰지 않는다 |
 
@@ -685,6 +686,33 @@ export type SignCheckResult = {
 - `BOTH_LISTED`에서 방향을 말하는 조건: follow 글자(한 줄에서 나뉜 조각은 빼고)의 화살표가 한 방향이고, 그 방향의 화살표를 가진 avoid 글자가 없다. avoid 글자에 화살표가 없어도 된다(역명판은 다음 역 쪽에만 화살표가 있다). avoid 글자에만 화살표가 있으면 방향을 말하지 않는다.
 - `readTexts`는 읽은 글자 한 줄이 한 항목이다. 한 줄에 follow 이름과 avoid 이름이 함께 있을 때만 이름 조각마다 항목을 나눠 각각 `match`를 붙인다 (예: "하남검단산·마천 방면" → 하남검단산 `avoid`, 마천 `follow`).
 
+### 공식 공지 찾기 — `POST /api/notices` (A)
+
+```ts
+export type NoticeCategory = "entry" | "ticket" | "md" | "schedule" | "other";
+
+export type OfficialNotice = {
+  id: string;                   // 주소에서 코드가 만든다. 예: "weverse:boynextdoor:35805", "nol:26007138"
+  url: string;                  // 공식 공지 주소 (위버스 공지, 위버스 샵 공지, NOL 공연 상세)
+  title: string;                // 검색 결과 제목
+  category: NoticeCategory;     // 제목·인용 글자로 코드가 정한다
+  quotes: string[];             // 웹 검색 도구가 인용한 원문 그대로. 1개 이상
+  foundAt: string;              // 찾은 시각 (ISO)
+};
+
+export type NoticesRequest = {
+  venueId: VenueId;
+  artist?: string;
+  eventTitle?: string;
+  dates?: string[];
+  noticeUrl?: string;
+};
+
+export type NoticesResponse = { notices: OfficialNotice[] };
+```
+
+공지 에이전트(PRD 플로우 1). 공연장이 확정되면 클라이언트가 부르고 기다리지 않는다. 서버는 `lib/llm/claude.ts`의 `callClaudeSearch`로 Claude `web_search`(허용 도메인 `weverse.io`, `shop.weverse.io`, `nol.yanolja.com`, 최대 5회, 시간 제한 55초, route `maxDuration` 60)를 부른다. `lib/notices/verify`가 검색 도구의 인용(`cited_text`)만 근거로 공지를 만든다. 인용이 없는 주소, 공식 공지 주소 모양(`weverse.io/<아티스트>/notice/<숫자>`, `shop.weverse.io/.../notices/<숫자>`, `nol.yanolja.com/ticket/products/<숫자>`)이 아닌 주소는 버린다. 모델이 쓴 글은 쓰지 않는다. 카테고리는 제목·인용의 낱말로 코드가 정한다. 결과는 클라이언트가 `localStorage` 키 `choiae.notices.v1:<venueId>`에 저장한다. 검색 실패·시간 초과는 `UPSTREAM_*` 오류, 0건은 빈 목록이다.
+
 ### 질의응답 — `POST /api/qa` (A)
 
 ```ts
@@ -693,11 +721,12 @@ export type QaRequest = {
   question: string;
   officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
   noticeUrl?: string;           // P1에서 팬이 붙여 넣은 예매처 공연 상세 URL. 서버가 이때 실시간으로 읽는다 (ADR-017)
+  officialNotices?: OfficialNotice[]; // 앱이 /api/notices로 받아 저장해 둔 공식 공지 (최대 10개)
 };
 
 export type Citation = {
-  kind: "venue" | "x_post" | "notice_page";
-  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id, XPost.id 또는 "notice"(공지 페이지)
+  kind: "venue" | "x_post" | "notice_page" | "official_notice";
+  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id, XPost.id, "notice"(공지 페이지) 또는 OfficialNotice.id
   quote: string;                // 근거 원문 그대로
   url?: string;
 };
@@ -711,7 +740,7 @@ export type QaAnswer = {
 };
 ```
 
-근거는 등록된 공연장 데이터, 구독한 공식 계정 글(`officialPosts`), 팬이 준 공연 공지 페이지(`noticeUrl`)뿐이다. 공지 페이지는 `lib/notice/client.ts`가 질의응답 요청 때마다 받아(10초 제한, `https`와 허용 호스트만, 시연은 `nol.yanolja.com`) 스크립트·태그를 걷어 낸 본문을 근거 항목 하나(`refId: "notice"`)로 쓴다. 저장하지 않는다. 허용하지 않은 주소는 `BAD_INPUT`, 받지 못하면 그 근거만 빼고 답한다 (ADR-017). 서버는 모델이 낸 `refId`가 실제로 있는지, `quote`가 그 데이터의 부분 문자열인지 확인한다. 하나도 통과하지 못하면 `grounded: false`로 바꾸고 직원용 문장을 준다.
+근거는 등록된 공연장 데이터, 구독한 공식 계정 글(`officialPosts`), 팬이 준 공연 공지 페이지(`noticeUrl`), 공지 에이전트가 찾은 공식 공지(`officialNotices`, 항목마다 `quotes`가 근거 원문, 공식 공지 주소 모양이 아니면 버린다)뿐이다. 공지 페이지는 `lib/notice/client.ts`가 질의응답 요청 때마다 받아(10초 제한, `https`와 허용 호스트만, 시연은 `nol.yanolja.com`) 스크립트·태그를 걷어 낸 본문을 근거 항목 하나(`refId: "notice"`)로 쓴다. 저장하지 않는다. 허용하지 않은 주소는 `BAD_INPUT`, 받지 못하면 그 근거만 빼고 답한다 (ADR-017). 서버는 모델이 낸 `refId`가 실제로 있는지, `quote`가 그 데이터의 부분 문자열인지 확인한다. 하나도 통과하지 못하면 `grounded: false`로 바꾸고 직원용 문장을 준다.
 
 ### 앱 상태와 화면 컴포넌트 (C)
 
@@ -793,6 +822,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `GET /api/places` | `places` | "Gwanghwamun" → 광화문광장 (37.5726, 126.9769) |
 | `POST /api/directions` | `route.gwanghwamun-kspo` | 광화문광장 → KSPO DOME, 5호선 직통, 10단계(`walk, station_entrance, transit_card, fare_gate, platform_direction, board, ride, exit, walk, arrive`), `path` 13점, 승차역 anchor (37.5710, 126.9768), 하차역 anchor (37.5162, 127.1309), ride `stopsTotal` 17, 탑승 단계 `마천 ✓ / 하남검단산 ✕`, 출구 3번, `summary.mode: "subway"`, `alternatives`에 버스 경로 1개. 변형: `route.bus`(`walk, bus_stop, transit_card, bus_board, bus_ride, walk, arrive`, 버스 2개가 묶인 `buses`), `route.walk`(`walk, arrive`) |
 | `POST /api/sign-check` | `sign-check.follow`(기본), `.not_this_way`, `.both_listed`, `.no_target`, `.unreadable` | both_listed에는 지시문 한 줄이 함께 찍혀 `ignored`에 들어간다 |
+| `POST /api/notices` | `notices` | 공지 2개: NOVA9 위버스 공지(entry), NOL 공연 상세(ticket). 인용 원문은 목업 글자 |
 | `POST /api/qa` | `qa.grounded`(기본), `qa.ungrounded` | grounded: `kspo-restroom-1` 인용 "1층 3번 게이트 옆" |
 | (데이터) | `venue.kspo-dome` | 권장 출구 올림픽공원역 3번, 시설 3개(화장실, 팬클럽 부스, MD 부스), 공연 1개 |
 

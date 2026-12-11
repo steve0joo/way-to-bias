@@ -1,0 +1,63 @@
+import type { SearchResult } from "@/lib/llm/claude";
+import type { NoticeCategory, OfficialNotice } from "@/types/contracts";
+
+export const MAX_NOTICES = 10;
+export const MAX_QUOTES = 5;
+
+const PATTERNS: { host: string; path: RegExp; id: (m: RegExpMatchArray) => string }[] = [
+  { host: "weverse.io", path: /^\/([A-Za-z0-9_-]+)\/notice\/(\d+)\/?$/, id: (m) => `weverse:${m[1]}:${m[2]}` },
+  { host: "shop.weverse.io", path: /^\/(?:[^/]+\/)*notices\/(\d+)\/?$/, id: (m) => `weverse-shop:${m[1]}` },
+  { host: "nol.yanolja.com", path: /^\/ticket\/products\/(\d+)\/?$/, id: (m) => `nol:${m[1]}` },
+];
+
+export function parseNoticeUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  for (const p of PATTERNS) {
+    if (url.hostname !== p.host) continue;
+    const m = url.pathname.match(p.path);
+    if (m) return p.id(m);
+  }
+  return null;
+}
+
+const KEYWORDS: [NoticeCategory, string[]][] = [
+  ["md", ["merch", " md", "md ", "굿즈", "album pickup", "pickup guide", "상품"]],
+  ["entry", ["entry", "entrance", "admission", "입장", "본인확인", "본인 확인", "gate", "게이트"]],
+  ["ticket", ["ticket", "티켓", "예매", "pre-sale", "presale", "booking"]],
+  ["schedule", ["schedule", "일정 변경", "postpone", "연기", "cancel", "취소"]],
+];
+
+function categoryIn(text: string): NoticeCategory | null {
+  const t = ` ${text.toLowerCase()} `;
+  for (const [category, words] of KEYWORDS) if (words.some((w) => t.includes(w))) return category;
+  return null;
+}
+
+export function categoryOf(title: string, quotes: string[]): NoticeCategory {
+  return categoryIn(title) ?? categoryIn(quotes.join(" ")) ?? "other";
+}
+
+export function verifyNotices(result: SearchResult, foundAt: string): OfficialNotice[] {
+  const titles = new Map(result.results.map((r) => [r.url, r.title]));
+  const byId = new Map<string, { url: string; citationTitle: string | null; quotes: string[] }>();
+
+  for (const c of result.citations) {
+    const quote = c.citedText.trim();
+    const id = parseNoticeUrl(c.url);
+    if (!quote || !id) continue;
+    const entry = byId.get(id) ?? { url: c.url, citationTitle: c.title, quotes: [] };
+    if (!entry.quotes.includes(quote) && entry.quotes.length < MAX_QUOTES) entry.quotes.push(quote);
+    byId.set(id, entry);
+  }
+
+  return [...byId.entries()].slice(0, MAX_NOTICES).map(([id, e]) => {
+    const title = titles.get(e.url)?.trim() || e.citationTitle?.trim() || e.url;
+    return { id, url: e.url, title, category: categoryOf(title, e.quotes), quotes: e.quotes, foundAt };
+  });
+}

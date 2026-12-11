@@ -78,6 +78,30 @@ describe("answerQuestion with a notice page", () => {
 describe("QA schema", () => {
   it("lets the model cite every citation kind in the contract", async () => {
     const { QA_SCHEMA } = await import("./prompt");
-    expect(QA_SCHEMA.properties.citations.items.properties.kind.enum).toEqual(["venue", "x_post", "notice_page"]);
+    expect(QA_SCHEMA.properties.citations.items.properties.kind.enum).toEqual(["venue", "x_post", "notice_page", "official_notice"]);
+  });
+});
+
+describe("answerQuestion with official notices", () => {
+  const saved = {
+    id: "nol:26007138",
+    url: "https://nol.yanolja.com/ticket/products/26007138",
+    title: "IN SEOUL 콘서트 일정 및 예매",
+    category: "entry" as const,
+    quotes: ["현장에서 본인확인을 진행합니다."],
+    foundAt: "2026-12-12T03:00:00.000Z",
+  };
+
+  it("sends the saved notices as items and keeps a citation found in them", async () => {
+    const call = vi.fn().mockResolvedValue({
+      grounded: true,
+      answerEn: "They check your ID at the venue.",
+      citations: [{ kind: "official_notice", refId: saved.id, quote: "본인확인을 진행합니다" }],
+      staffPhrase: { ko: "신분 확인을 하나요?", en: "Do you check ID?" },
+    });
+    const r = await answerQuestion({ venue, question: "Do they check ID?", officialNotices: [saved] }, call);
+    expect(call.mock.calls[0][0].content[0].text).toContain("현장에서 본인확인을 진행합니다.");
+    expect(r.citations).toEqual([{ kind: "official_notice", refId: saved.id, quote: "본인확인을 진행합니다", url: saved.url }]);
+    expect(r.noticeStatus).toBeUndefined();
   });
 });

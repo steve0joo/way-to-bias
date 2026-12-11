@@ -85,3 +85,43 @@ describe("verifyCitations", () => {
     expect(r.staffPhrase?.en).toBeTruthy();
   });
 });
+
+describe("verifyCitations with official notices", () => {
+  const notice = {
+    id: "weverse:boynextdoor:35805",
+    url: "https://weverse.io/boynextdoor/notice/35805",
+    title: "IN SEOUL Announcement",
+    category: "entry" as const,
+    quotes: ["본인 확인은 얼굴패스와 IN-PASS로 진행됩니다."],
+    foundAt: "2026-12-12T03:00:00.000Z",
+  };
+
+  it("keeps a quote found in a saved notice and links to that notice", () => {
+    const r = verifyCitations(
+      draft({ citations: [{ kind: "official_notice", refId: notice.id, quote: "얼굴패스와 IN-PASS" }] }),
+      venue,
+      posts,
+      undefined,
+      [notice],
+    );
+    expect(r.grounded).toBe(true);
+    expect(r.citations).toEqual([{ kind: "official_notice", refId: notice.id, quote: "얼굴패스와 IN-PASS", url: notice.url }]);
+  });
+
+  it("drops a quote that is not in the notice and a notice that was not sent", () => {
+    const wrong = verifyCitations(
+      draft({ citations: [{ kind: "official_notice", refId: notice.id, quote: "신분증 없이 입장" }] }),
+      venue,
+      posts,
+      undefined,
+      [notice],
+    );
+    expect(wrong.grounded).toBe(false);
+    const missing = verifyCitations(
+      draft({ citations: [{ kind: "official_notice", refId: notice.id, quote: "얼굴패스" }] }),
+      venue,
+      posts,
+    );
+    expect(missing.grounded).toBe(false);
+  });
+});

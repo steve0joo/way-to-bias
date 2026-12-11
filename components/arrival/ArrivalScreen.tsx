@@ -13,8 +13,9 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
+import { NOTICE_CATEGORY_LABEL, requestNotices, savedNotices } from "./officialNotices";
 import { getVenue } from "@/lib/venues";
-import type { ApiError, Citation, KoText, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
+import type { ApiError, Citation, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
 
 export type ArrivalScreenProps = {
   venueId: VenueId;
@@ -45,6 +46,20 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
   const [view, setView] = useState<View>({ kind: "idle" });
   const [sheetOpen, setSheetOpen] = useState(false);
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
+  const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(venueId));
+  const [noticesLoading, setNoticesLoading] = useState(false);
+
+  function refreshNotices() {
+    setNoticesLoading(true);
+    const event = venue?.events[0];
+    requestNotices({
+      venueId,
+      ...(event && { artist: event.artist, eventTitle: event.title.en, dates: event.dates }),
+      ...(noticeUrl && { noticeUrl }),
+    })
+      .then(setNotices, () => undefined)
+      .finally(() => setNoticesLoading(false));
+  }
 
   async function ask(question: string) {
     const q = question.trim();
@@ -55,6 +70,7 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
       question: q,
       officialPosts: alerts.map((a) => a.post).slice(0, 20),
       ...(noticeUrl && { noticeUrl }),
+      ...(notices.length > 0 && { officialNotices: notices }),
     };
     try {
       setView({ kind: "answered", answer: await fetchApi<QaAnswer>("/api/qa", { method: "POST", body }) });
@@ -90,6 +106,24 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
           <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase ?? HELP_PHRASE} onRetry={() => void ask(view.question)} />
         )}
         {view.kind === "answered" && <Answer answer={view.answer} venue={venue} />}
+      </Card>
+
+      <Card className="flex flex-col gap-gutter-sm">
+        <h2 className="text-title-md">Official notices</h2>
+        {noticesLoading && <Skeleton lines={2} />}
+        {!noticesLoading && notices.length === 0 && (
+          <p className="text-body-sm text-on-surface-variant">Couldn&apos;t find official notices.</p>
+        )}
+        {!noticesLoading &&
+          notices.map((n) => (
+            <a key={n.id} href={n.url} target="_blank" rel="noreferrer" className="flex items-center gap-gutter-sm">
+              <Badge tone="brand">{NOTICE_CATEGORY_LABEL[n.category]}</Badge>
+              <span className="flex-1 text-body-md text-on-surface">{n.title}</span>
+            </a>
+          ))}
+        <Button variant="secondary" disabled={noticesLoading} onClick={refreshNotices}>
+          Refresh notices
+        </Button>
       </Card>
 
       <Card className="flex flex-col gap-gutter-sm">
@@ -148,7 +182,7 @@ function Answer({ answer, venue }: { answer: QaAnswer; venue?: Venue }) {
 
 function Evidence({ citation: c, venue }: { citation: Citation; venue?: Venue }) {
   const source = c.kind === "venue" ? venueSource(venue, c.refId) : null;
-  const label = c.kind === "x_post" ? "Official X post" : c.kind === "notice_page" ? "Ticket page" : (source?.name ?? "Venue info");
+  const label = EVIDENCE_LABEL[c.kind] ?? source?.name ?? "Venue info";
   return (
     <Card className="flex flex-col gap-gutter-xs bg-surface-high">
       <p className="text-label-md font-semibold text-on-surface-variant">{label}</p>
@@ -156,12 +190,18 @@ function Evidence({ citation: c, venue }: { citation: Citation; venue?: Venue })
       {source && <p className="text-body-sm text-on-surface-variant">{`${source.sourceLabel} · checked ${source.checkedAt}`}</p>}
       {c.url && (
         <a href={c.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">
-          {c.kind === "x_post" ? "Open on X" : "Open source"}
+          {c.kind === "x_post" ? "Open on X" : c.kind === "official_notice" ? "Open notice" : "Open source"}
         </a>
       )}
     </Card>
   );
 }
+
+const EVIDENCE_LABEL: Partial<Record<Citation["kind"], string>> = {
+  x_post: "Official X post",
+  notice_page: "Ticket page",
+  official_notice: "Official notice",
+};
 
 function venueSource(venue: Venue | undefined, refId: string) {
   if (!venue) return null;

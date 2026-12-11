@@ -86,3 +86,30 @@ describe("POST /api/qa", () => {
     expect((await res.json()).error.staffPhrase.ko).toBe("도움이 필요해요. 안내 데스크가 어디예요?");
   });
 });
+
+describe("POST /api/qa with official notices", () => {
+  const saved = {
+    id: "weverse:boynextdoor:35805",
+    url: "https://weverse.io/boynextdoor/notice/35805",
+    title: "t",
+    category: "entry",
+    quotes: ["q"],
+    foundAt: "2026-12-12T03:00:00.000Z",
+  };
+
+  it("passes saved notices whose id matches their official url and drops the rest", async () => {
+    answerQuestion.mockResolvedValue(answer);
+    await post({
+      venueId: "kspo-dome",
+      question: "q",
+      officialNotices: [
+        saved,
+        { ...saved, id: "weverse:boynextdoor:1" },
+        { ...saved, id: "x", url: "https://evil.example/notice/1" },
+        { ...saved, quotes: [] },
+        { ...saved, category: "rumor" },
+      ],
+    });
+    expect(answerQuestion.mock.calls[0][0].officialNotices).toEqual([saved]);
+  });
+});
