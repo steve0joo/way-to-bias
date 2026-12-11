@@ -1,6 +1,17 @@
 node_modules/
 tsconfig.tsbuildinfo
 
+# next.js
+/.next/
+/out/
+/build
+/coverage
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+*.pem
+npm-debug.log*
+
 # python
 .venv/
 __pycache__/
