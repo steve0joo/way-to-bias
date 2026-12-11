@@ -186,3 +186,67 @@ function matchesType(v: unknown, t: string): boolean {
       return true;
   }
 }
+
+export type CallClaudeSearchArgs = {
+  system: string;
+  prompt: string;
+  allowedDomains: string[];
+  maxUses: number;
+  timeoutMs: number;
+  maxTokens?: number;
+};
+
+export type SearchResult = {
+  text: string;
+  results: { url: string; title: string }[];
+  citations: { url: string; title: string | null; citedText: string }[];
+};
+
+type SearchBlock = {
+  type: string;
+  text?: string;
+  content?: unknown;
+  citations?: { type?: string; url?: string; title?: string | null; cited_text?: string }[];
+};
+
+export async function callClaudeSearch(args: CallClaudeSearchArgs): Promise<SearchResult> {
+  return callClaudeSearchWith(getClient(), args);
+}
+
+export async function callClaudeSearchWith(client: ClaudeClient, args: CallClaudeSearchArgs): Promise<SearchResult> {
+  const body = {
+    model: process.env.CLAUDE_MODEL || DEFAULT_MODEL,
+    max_tokens: args.maxTokens ?? 3000,
+    system: args.system,
+    tools: [{ type: "web_search_20250305", name: "web_search", max_uses: args.maxUses, allowed_domains: args.allowedDomains }],
+    messages: [{ role: "user", content: args.prompt }],
+  };
+  let raw: unknown;
+  try {
+    raw = await client.beta.messages.create(body, { timeout: args.timeoutMs, maxRetries: 0 });
+  } catch (err) {
+    throw toLlmError(err);
+  }
+  return readSearch(raw);
+}
+
+function readSearch(raw: unknown): SearchResult {
+  const blocks = ((raw ?? {}) as { content?: SearchBlock[] }).content ?? [];
+  const out: SearchResult = { text: "", results: [], citations: [] };
+  for (const b of blocks) {
+    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) {
+      for (const r of b.content as { url?: unknown; title?: unknown }[]) {
+        if (typeof r.url === "string") out.results.push({ url: r.url, title: typeof r.title === "string" ? r.title : "" });
+      }
+    }
+    if (b.type === "text") {
+      out.text += b.text ?? "";
+      for (const c of b.citations ?? []) {
+        if (c.type === "web_search_result_location" && typeof c.url === "string" && typeof c.cited_text === "string") {
+          out.citations.push({ url: c.url, title: c.title ?? null, citedText: c.cited_text });
+        }
+      }
+    }
+  }
+  return out;
+}

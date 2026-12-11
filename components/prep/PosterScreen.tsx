@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { UploadDropzone } from "@/components/ui/UploadDropzone";
+import { requestNotices } from "@/components/arrival/officialNotices";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
 import { isAllowedNoticeUrl } from "@/lib/notice/client";
@@ -58,6 +59,14 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
 
   function confirm(venueId: VenueId, poster: PosterReadResult) {
     if (noticeProblem) return;
+    const { artist, eventTitle, dates } = poster.extracted;
+    void requestNotices({
+      venueId,
+      ...(artist && { artist }),
+      ...(eventTitle && { eventTitle }),
+      dates,
+      ...(trimmedUrl && { noticeUrl: trimmedUrl }),
+    }).catch(() => undefined);
     onConfirmed(venueId, poster, trimmedUrl || undefined);
   }
 
