@@ -786,6 +786,9 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
   - `?mock=error`는 502 `UPSTREAM_ERROR`(retryable: true)다. 없는 variant 이름은 `default`를 준다. 그래서 페이지 주소에 `?mock=not_this_way`를 붙이면 판정 API만 바뀌고 다른 API는 기본 목업을 준다.
   - `serveMock`은 `req.url`을 가장 먼저 읽는다. 그래야 GET 핸들러가 빌드 때 정적으로 굳지 않는다 (`cacheComponents`).
   - 클라이언트 `fetchApi`(아래 `패턴`)는 페이지 주소의 `?mock=` 값을 API 호출에 그대로 붙인다.
+  - `?mock=error`는 `UPSTREAM_ERROR`, HTTP 502, retryable, 문구 "Upstream service failed."다. 화면이 `messageEn`을 그대로 보여 줘도 목업이라는 말이 나오지 않는다.
+  - variant 이름은 자기 키만 찾는다(`Object.hasOwn`). 모르는 이름이면 `default`를 준다.
+  - C가 올린 스텁 route 7개에는 입력 검사가 없다. 각 route 소유자(A/B)가 lib를 연결할 때 넣는다.
 - 소유자는 실제 구현을 넣은 뒤에도 `MOCK_MODE=1` 분기를 지우지 않는다. 시연은 `MOCK_MODE`를 끄고 한다. 목업은 시연 중 실제 응답을 대신하는 폴백으로 쓰지 않는다 (ADR-006).
 - 목업의 아티스트는 가상 아티스트 `NOVA9`(핸들 `NOVA9_official`)다. 좌표·출구·시설 값은 목업 값이고 `source.label`이 "목업"이다.
 - 버스 단계와 경로 대안의 목업은 아직 없다. `경로 단계 목록`의 변경안을 계약으로 올리는 커밋에서 함께 더한다.
