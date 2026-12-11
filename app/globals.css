@@ -1,48 +1,44 @@
 @import "tailwindcss";
 
-/*
- * 디자인 토큰 정본 (ADR-013). Iris Blue Venue 어두운 테마만 쓴다.
- * 출처: docs/design/code_596029.html 의 dark-* 토큰. 색을 직접 쓰지 말고 이 이름만 쓴다.
- * 노선 색은 토큰이 아니라 노선 데이터의 값을 인라인 스타일로 쓴다.
- */
 @theme {
   --color-*: initial;
 
-  /* surface */
-  --color-background: #14121b;
-  --color-surface: #14121b;
-  --color-surface-lowest: #0e0d16;
-  --color-surface-low: #1c1a24;
-  --color-surface-container: #201e28;
-  --color-surface-high: #2a2933;
-  --color-surface-highest: #35333e;
-  --color-surface-bright: #3a3842;
-  --color-on-surface: #e5e0ee;
-  --color-on-surface-variant: #c9c4d8;
-  --color-outline: #928ea1;
-  --color-outline-variant: #474555;
+  --color-background: #131519;
+  --color-surface: #131519;
+  --color-surface-lowest: #0c0f12;
+  --color-surface-low: #1a1d21;
+  --color-surface-container: #202226;
+  --color-surface-high: #292c30;
+  --color-surface-highest: #35383c;
+  --color-surface-bright: #3c3f43;
+  --color-on-surface: #e8ebef;
+  --color-on-surface-variant: #bcc1c9;
+  --color-outline: #888e96;
+  --color-outline-variant: #454950;
 
-  /* brand */
-  --color-primary: #c8bfff;
-  --color-on-primary: #2d009d;
-  --color-primary-container: #6246ea;
+  --color-map-walk: #58606a;
+  --color-map-transit: #2964d9;
+  --color-map-casing: #ffffff;
+
+  --color-primary: #9cc3fc;
+  --color-on-primary: #052451;
+  --color-primary-container: #2964d9;
   --color-on-primary-container: #ffffff;
-  --color-secondary-container: #493f85;
-  --color-on-secondary-container: #b9affe;
-  --color-error: #ffb4ab;
-  --color-on-error: #690005;
-  --color-error-container: #93000a;
-  --color-on-error-container: #ffdad6;
+  --color-secondary-container: #274064;
+  --color-on-secondary-container: #bcd6fc;
+  --color-error: #eda6c1;
+  --color-on-error: #5d1438;
+  --color-error-container: #461e2f;
+  --color-on-error-container: #fcdfe9;
 
-  /* 판정 색 4가지 고정 (PRD 디자인). follow/not-this-way는 Iris direction-* 값 */
   --color-verdict-follow-bg: #162b1e;
   --color-verdict-follow-text: #6ee79a;
   --color-verdict-not-this-way-bg: #2e181b;
   --color-verdict-not-this-way-text: #fca5a5;
   --color-verdict-both-bg: #332914;
   --color-verdict-both-text: #e5b84b;
-  --color-verdict-neutral-bg: #2a2933;
-  --color-verdict-neutral-text: #c9c4d8;
+  --color-verdict-neutral-bg: #292c30;
+  --color-verdict-neutral-text: #bcc1c9;
 
   /* 글꼴 */
   --font-display: var(--font-red-hat-display), var(--font-noto-sans-kr), sans-serif;

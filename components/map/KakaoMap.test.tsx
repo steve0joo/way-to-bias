@@ -7,8 +7,9 @@ import { KakaoMap, type MapMe } from "./KakaoMap";
 
 vi.mock("./loadKakaoSdk", () => ({ loadKakaoSdk: vi.fn() }));
 
-const OUTLINE = "#928ea1";
-const PRIMARY = "#5b8cff";
+const MAP_WALK = "#58606a";
+const MAP_TRANSIT = "#2964d9";
+const MAP_CASING = "#ffffff";
 
 class FakeLatLng {
   constructor(
@@ -93,15 +94,17 @@ beforeEach(() => {
   FakePolyline.instances = [];
   FakeCircle.instances = [];
   FakeCustomOverlay.instances = [];
-  document.documentElement.style.setProperty("--color-outline", OUTLINE);
-  document.documentElement.style.setProperty("--color-primary", PRIMARY);
+  document.documentElement.style.setProperty("--color-map-walk", MAP_WALK);
+  document.documentElement.style.setProperty("--color-map-transit", MAP_TRANSIT);
+  document.documentElement.style.setProperty("--color-map-casing", MAP_CASING);
   vi.mocked(loadKakaoSdk).mockResolvedValue(fakeKakao);
 });
 
 afterEach(() => {
   cleanup();
-  document.documentElement.style.removeProperty("--color-outline");
-  document.documentElement.style.removeProperty("--color-primary");
+  document.documentElement.style.removeProperty("--color-map-walk");
+  document.documentElement.style.removeProperty("--color-map-transit");
+  document.documentElement.style.removeProperty("--color-map-casing");
 });
 
 describe("KakaoMap", () => {
@@ -113,13 +116,13 @@ describe("KakaoMap", () => {
 
   it("draws one polyline per segment, solid in the line color and dashed outline for walks", async () => {
     render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={null} />);
-    await waitFor(() => expect(FakePolyline.instances).toHaveLength(3));
+    await waitFor(() => expect(FakePolyline.instances).toHaveLength(6));
 
-    const [walkIn, ride, walkOut] = FakePolyline.instances.map((polyline) => polyline.options);
+    const [walkIn, ride, walkOut] = FakePolyline.instances.slice(3).map((polyline) => polyline.options);
     expect(ride.strokeColor).toBe("#996CAC");
     expect(ride.strokeStyle).toBe("solid");
     for (const walk of [walkIn, walkOut]) {
-      expect(walk.strokeColor).toBe(OUTLINE);
+      expect(walk.strokeColor).toBe(MAP_WALK);
       expect(walk.strokeStyle).toBe("shortdash");
     }
     expect(FakeMap.instances[0].options).toMatchObject({ level: 4 });
@@ -132,13 +135,26 @@ describe("KakaoMap", () => {
       { ...segments[2] },
     ];
     render(<KakaoMap segments={busSegments} anchors={anchors} currentAnchor={0} me={null} />);
-    await waitFor(() => expect(FakePolyline.instances).toHaveLength(3));
+    await waitFor(() => expect(FakePolyline.instances).toHaveLength(6));
 
-    const [walkIn, bus, walkOut] = FakePolyline.instances.map((polyline) => polyline.options);
-    expect(bus).toMatchObject({ strokeColor: PRIMARY, strokeStyle: "solid", strokeWeight: 6 });
+    const [walkIn, bus, walkOut] = FakePolyline.instances.slice(3).map((polyline) => polyline.options);
+    expect(bus).toMatchObject({ strokeColor: MAP_TRANSIT, strokeStyle: "solid", strokeWeight: 6 });
     for (const walk of [walkIn, walkOut]) {
-      expect(walk).toMatchObject({ strokeColor: OUTLINE, strokeStyle: "shortdash", strokeWeight: 4 });
+      expect(walk).toMatchObject({ strokeColor: MAP_WALK, strokeStyle: "shortdash", strokeWeight: 4 });
     }
+  });
+
+  it("draws a wider casing under every segment so lines stand out on the light map", async () => {
+    render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={null} />);
+    await waitFor(() => expect(FakePolyline.instances).toHaveLength(6));
+
+    const options = FakePolyline.instances.map((polyline) => polyline.options);
+    const casings = options.slice(0, 3);
+    const lines = options.slice(3);
+    casings.forEach((casing, index) => {
+      expect(casing).toMatchObject({ strokeColor: MAP_CASING, strokeStyle: "solid", path: lines[index].path });
+      expect(casing.strokeWeight as number).toBeGreaterThan(lines[index].strokeWeight as number);
+    });
   });
 
   it("draws one point per step and marks the current one", async () => {
@@ -158,7 +174,7 @@ describe("KakaoMap", () => {
 
   it("draws no accuracy circle when accuracy is 20 m", async () => {
     render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={me(37.571, 126.976, 20)} />);
-    await waitFor(() => expect(FakePolyline.instances).toHaveLength(3));
+    await waitFor(() => expect(FakePolyline.instances).toHaveLength(6));
     expect(FakeCircle.instances).toHaveLength(0);
   });
 
@@ -166,7 +182,7 @@ describe("KakaoMap", () => {
     const { rerender } = render(
       <KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={me(37.571, 126.976, null)} />,
     );
-    await waitFor(() => expect(FakePolyline.instances).toHaveLength(3));
+    await waitFor(() => expect(FakePolyline.instances).toHaveLength(6));
     const map = FakeMap.instances[0];
     map.panTo.mockClear();
 
