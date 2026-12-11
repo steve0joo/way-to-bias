@@ -1,0 +1,701 @@
+<!DOCTYPE html><html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Road to Bias — Component Catalog by Purpose</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-violet': '#6246EA',
+        'on-brand-violet': '#FFFFFF',
+        'transit-green': '#4A7A30',
+        'subway-magenta': '#BA1D58',
+        'exit-gold': '#E8B838',
+        'live-indigo': '#505CE0',
+        'primary': '#C8BFFF',
+        'on-primary': '#2D009D',
+        'primary-container': '#6246EA',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#C8BFFF',
+        'on-secondary': '#2F256B',
+        'secondary-container': '#493F85',
+        'on-secondary-container': '#E5E0EE',
+        'tertiary': '#6EE79A',
+        'on-tertiary': '#162B1E',
+        'background': '#14121B',
+        'on-background': '#E5E0EE',
+        'surface': '#14121B',
+        'surface-container-lowest': '#0E0D16',
+        'surface-container-low': '#1C1A24',
+        'surface-container': '#201E28',
+        'surface-container-high': '#2A2933',
+        'on-surface': '#E5E0EE',
+        'on-surface-variant': '#C9C4D8',
+        'outline': '#928EA1',
+        'outline-variant': '#474555',
+        'inverse-surface': '#312F39',
+        'inverse-on-surface': '#F4EEFC',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#2E181B',
+        'on-error-container': '#FCA5A5',
+        'warning': '#E5B84B',
+        'on-warning': '#332914',
+        'warning-container': '#332914',
+        'on-warning-container': '#E5B84B',
+        'success': '#6EE79A',
+        'on-success': '#162B1E',
+        'success-container': '#162B1E',
+        'on-success-container': '#6EE79A',
+        'user-pin': '#505CE0',
+      },
+      borderRadius: {
+        'sm': '16px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '40px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'card-padding': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Noto Sans KR"', 'sans-serif'],
+        'body': ['"Noto Sans KR"', 'sans-serif'],
+        'label': ['"Noto Sans KR"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-expand': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Noto+Sans+KR:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .dot-matrix-board {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+      background-size: 6px 6px;
+    }
+    .dot-kr {
+      font-family: 'DotGothic16', 'Noto Sans KR', monospace;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body p-6">
+  <div class="max-w-[912px] mx-auto flex flex-col gap-6">
+
+    <!-- Header -->
+    <header class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">Iris Blue Venue</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant">18 Component Families · Verified Clean</span>
+        </div>
+        <h1 class="font-headline text-headline-lg text-on-surface">Road to Bias — 사용 목적별 컴포넌트 카탈로그</h1>
+        <p class="font-body text-body-md text-on-surface-variant">
+          온보딩 · 경로 채팅 · 탑승 방면 · 표지판 촬영/오인식 · 실시간 GPS · 공연장 도착 시안에서 사용하는 모든 컴포넌트를 용도별로 정리했습니다.
+        </p>
+      </div>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-mono text-mono-sm tabular-nums">
+        <span class="material-symbols-outlined text-label-sm text-primary" aria-hidden="true">schedule</span>
+        <span>DEMO 16:15</span>
+      </span>
+    </header>
+
+    <!-- 01. 타이포그래피 & 상태 표시 -->
+    <section class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-primary">01 · FOUNDATION &amp; STATUS</span>
+          <h2 class="font-headline text-headline-md text-on-surface mt-0.5">타이포그래피 &amp; 상태 표시</h2>
+          <p class="font-body text-body-md text-on-surface-variant mt-1">
+            화면 내 정보 위계를 잡고, 시뮬레이션 시각·표지판 판정·호선 번호 등 핵심 상태를 즉시 전달합니다.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface-variant shrink-0">Typography · Badge</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Typography (텍스트 위계)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Display · Body · Label</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-sm p-3.5 flex flex-col gap-2">
+            <div>
+              <span class="font-label text-label-sm text-primary uppercase">STEP 2 · SUBWAY BOARDING</span>
+              <div class="font-headline text-headline-md text-on-surface mt-0.5">Board Line 2 toward Hapjeong</div>
+            </div>
+            <p class="font-body text-body-md text-on-surface-variant">
+              홍대입구역(Hongik Univ.) 2호선 외선순환 합정 방면 열차에 탑승하세요.
+            </p>
+            <div class="flex items-center gap-2 pt-1">
+              <span class="font-mono text-mono-md text-secondary tabular-nums">14 min · ₩1,400</span>
+              <span class="font-label text-label-sm text-on-surface-variant">7 stops remaining</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Badge (상태·호선·시각 배지)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">5 Variants</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-sm p-3.5 flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-mono text-mono-sm tabular-nums">
+              <span class="material-symbols-outlined text-label-sm text-primary" aria-hidden="true">schedule</span>
+              <span>DEMO 16:15</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-label-sm" aria-hidden="true">check_circle</span>
+              <span>Match</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-label-sm" aria-hidden="true">help</span>
+              <span>Unknown · Retake</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-label-sm" aria-hidden="true">cancel</span>
+              <span>Mismatch</span>
+            </span>
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-mono text-mono-sm tabular-nums">2</span>
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-secondary text-on-secondary font-mono text-mono-sm tabular-nums">5</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. 입력, 탭 & 액션 제어 -->
+    <section class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-primary">02 · INPUT, TABS &amp; ACTIONS</span>
+          <h2 class="font-headline text-headline-md text-on-surface mt-0.5">입력, 모드 전환 &amp; 액션 제어</h2>
+          <p class="font-body text-body-md text-on-surface-variant mt-1">
+            티켓 URL·세션 시각 입력, 모드 전환 탭(사진/URL, 지하철/버스), 핵심 실행·필터·아이콘 버튼을 제공합니다.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface-variant shrink-0">Input Field · Tabs · Button</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Input Field + Tabs -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Input Field &amp; Tabs (입력 · 모드 전환)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Text · Icon · Segmented</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-sm p-3.5 flex flex-col gap-3">
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-surface-container-low">
+              <span class="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">photo_camera</span>
+                <span>Ticket Photo</span>
+              </span>
+              <span class="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full text-on-surface-variant font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">link</span>
+                <span>Paste URL</span>
+              </span>
+            </div>
+            <div class="relative">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input type="text" readonly value="Hongik Univ. Station (홍대입구)" class="w-full rounded-sm border border-outline-variant bg-surface-container-low pl-9 pr-3 py-2 font-body text-body-md text-on-surface">
+            </div>
+            <input type="text" readonly value="demo_now · 16:15" class="w-full rounded-sm border border-outline-variant bg-surface-container-low px-3 py-2 font-mono text-mono-sm text-on-surface">
+          </div>
+        </div>
+
+        <!-- Button (All Variants) -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Button (실행 · 필터 · 아이콘)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">8 Variants</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-sm p-3.5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="inline-flex items-center justify-center bg-primary text-on-primary px-4 py-2 rounded-full shadow-sm font-label text-label-sm">Confirm Ticket</button>
+              <button type="button" class="inline-flex items-center justify-center gap-1 bg-primary text-on-primary px-3.5 py-2 rounded-full shadow-sm font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">photo_camera</span>
+                <span>With Icon</span>
+              </button>
+              <button type="button" aria-label="Back" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-low text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="inline-flex items-center justify-center bg-surface-container-low text-on-surface px-3.5 py-1.5 rounded-full font-label text-label-sm">Secondary</button>
+              <button type="button" class="inline-flex items-center justify-center bg-secondary-container text-on-secondary-container px-3.5 py-1.5 rounded-full font-label text-label-sm">Start Rain</button>
+              <button type="button" disabled class="inline-flex items-center justify-center bg-surface-container text-on-surface-variant opacity-60 px-3.5 py-1.5 rounded-full font-label text-label-sm cursor-not-allowed">Disabled</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant">
+              <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">directions_walk</span>
+                <span>Min Walk</span>
+              </span>
+              <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">swap_horiz</span>
+                <span>Min Transfers</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. 정보 요약 & 경로 탐색 -->
+    <section class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-primary">03 · SUMMARY &amp; ROUTE DISCOVERY</span>
+          <h2 class="font-headline text-headline-md text-on-surface mt-0.5">정보 요약 &amp; 경로 탐색</h2>
+          <p class="font-body text-body-md text-on-surface-variant mt-1">
+            티켓 요약(Elevated), 실행 카드(Action), 구역/출발지 선택(Interactive), 구간 비율 막대 및 네이버 지도 공유 카드를 제공합니다.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface-variant shrink-0">Card · Route Card</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Card 3 Variants -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Card (요약 · 액션 · 선택형)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">3 Variants</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md p-3 border border-outline-variant flex items-center justify-between gap-2">
+            <div>
+              <div class="font-title text-title-md text-on-surface">KSPO DOME · Confirmed</div>
+              <div class="font-body text-body-md text-on-surface-variant">Elevated · 읽기 전용 티켓 요약</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Confirmed</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md p-3 border border-outline-variant flex items-center justify-between gap-2">
+            <div>
+              <div class="font-title text-title-md text-on-surface">Action Card (단계 실행)</div>
+              <div class="font-body text-body-md text-on-surface-variant">안내 문구 + 하단 실행 CTA 결합</div>
+            </div>
+            <span class="px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm shrink-0">Upload</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md p-3 border border-outline-variant flex items-center justify-between gap-2">
+            <div>
+              <div class="font-title text-title-md text-on-surface">Interactive (구역 · 출발지 선택)</div>
+              <div class="font-body text-body-md text-on-surface-variant">홍대입구역 2번 출구 · ~42 min</div>
+            </div>
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">chevron_right</span>
+          </div>
+        </div>
+
+        <!-- Route Card 2 Variants -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Route Card (비율 바 · 네이버 공유)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">2 Variants</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md p-3.5 shadow-sm flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-headline text-headline-md text-on-surface tabular-nums">38 min · 17:06 ETA</span>
+              <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">+6m Late</span>
+            </div>
+            <div class="flex items-center gap-1 h-5 rounded-full overflow-hidden bg-surface-container-low p-0.5">
+              <div class="w-1/12 h-full rounded-full bg-surface-container-high flex items-center justify-center"><span class="font-mono text-mono-sm text-on-surface">2m</span></div>
+              <div class="w-4/12 h-full rounded-full bg-primary flex items-center justify-center"><span class="font-mono text-mono-sm text-on-primary">14m</span></div>
+              <div class="w-6/12 h-full rounded-full bg-secondary flex items-center justify-center"><span class="font-mono text-mono-sm text-on-secondary">19m</span></div>
+              <div class="w-1/12 h-full rounded-full bg-surface-container-high flex items-center justify-center"><span class="font-mono text-mono-sm text-on-surface">3m</span></div>
+            </div>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md overflow-hidden shadow-sm">
+            <div class="p-2.5 bg-success-container/40 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-headline text-label-lg">N</span>
+                <span class="font-mono text-mono-sm text-primary">https://naver.me/kspo-minwalk</span>
+              </div>
+              <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">open_in_new</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. 앱 헤더 & 대화형 에이전트 UI -->
+    <section class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-primary">04 · APP SHELL &amp; CHAT AGENT UI</span>
+          <h2 class="font-headline text-headline-md text-on-surface mt-0.5">앱 헤더 &amp; 대화형 에이전트 UI</h2>
+          <p class="font-body text-body-md text-on-surface-variant mt-1">
+            모든 화면 상단에 공통 적용되는 앱 헤더와, 경로 안내·표지판 검증 화면에서 쓰는 대화 말풍선 및 하단 입력 바입니다.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface-variant shrink-0">Chat UI</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">App Header &amp; Chat Composer</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Top Bar · Bottom Input</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md px-3 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-low text-on-surface"><span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span></span>
+              <div>
+                <div class="font-title text-label-lg text-on-surface">Road to Bias</div>
+                <div class="font-label text-label-sm text-on-surface-variant">Transit Guide</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface">DEMO 16:28</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md px-3 py-2 flex items-center gap-2 shadow-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-low text-primary"><span class="material-symbols-outlined text-label-lg" aria-hidden="true">photo_camera</span></span>
+            <span class="flex-1 px-3 py-1.5 rounded-full bg-surface-container-low font-body text-body-md text-outline">Ask about exits or signs...</span>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary"><span class="material-symbols-outlined text-label-lg" aria-hidden="true">send</span></span>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Chat Bubbles (사용자 · 어시스턴트)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">User · Transit Guide</span>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div class="self-end max-w-xs bg-primary text-on-primary rounded-lg rounded-br-sm px-3.5 py-2 shadow-sm font-body text-body-md">
+              Which route should I take to KSPO DOME?
+            </div>
+            <div class="self-start flex flex-col gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary"><span class="material-symbols-outlined text-label-sm" aria-hidden="true">smart_toy</span></span>
+                <span class="font-label text-label-sm text-on-surface-variant">Transit Guide</span>
+              </div>
+              <div class="max-w-xs bg-surface-container-lowest text-on-surface rounded-lg rounded-bl-sm px-3.5 py-2 shadow-sm font-body text-body-md">
+                Board Line 2 toward Hapjeong, then transfer to Line 5.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05. 티켓 업로드 & 표지판 검증 -->
+    <section class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-primary">05 · MEDIA CAPTURE &amp; SIGN VERIFICATION</span>
+          <h2 class="font-headline text-headline-md text-on-surface mt-0.5">티켓 업로드 · 카메라 촬영 &amp; 표지판 방향 검증</h2>
+          <p class="font-body text-body-md text-on-surface-variant mt-1">
+            온보딩 티켓 업로드, 승강장 표지판 촬영 뷰파인더, 3역 LED 방면 안내, 오인식 비교(Detected vs Look For) 컴포넌트입니다.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface-variant shrink-0">Camera Capture · Transit Sign</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Upload Dropzone + Camera Viewfinder -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Upload Dropzone &amp; Camera Viewfinder</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Ticket · Sign OCR</span>
+          </div>
+          <div class="rounded-md border border-dashed border-outline bg-surface-container-lowest p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-low text-primary"><span class="material-symbols-outlined text-title-md" aria-hidden="true">add_a_photo</span></span>
+              <div>
+                <div class="font-title text-label-lg text-on-surface">Upload Ticket Photo</div>
+                <div class="font-label text-label-sm text-on-surface-variant">QR masked · Choose File / Sample</div>
+              </div>
+            </div>
+          </div>
+          <div class="h-28 rounded-md bg-inverse-surface p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full bg-surface-container-lowest/90 text-on-surface font-label text-label-sm">Subway Sign</span>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-surface-container-lowest/90 text-on-surface"><span class="material-symbols-outlined text-label-lg" aria-hidden="true">flash_off</span></span>
+            </div>
+            <div class="mx-auto px-4 py-1.5 rounded border border-dashed border-inverse-on-surface/80 text-inverse-on-surface font-label text-label-sm">
+              Align overhead platform sign
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Station LED Strip + Sign Comparison Card -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">3-Station LED Strip &amp; Sign Comparison</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Prev/Now/Next · Mismatch</span>
+          </div>
+          <div class="bg-inverse-surface text-inverse-on-surface dot-matrix-board rounded-md p-3 grid grid-cols-3 gap-1.5 text-center">
+            <div>
+              <div class="font-mono text-mono-sm text-on-surface-variant">240 · PREV</div>
+              <div class="font-mono text-mono-md dot-kr">신촌</div>
+            </div>
+            <div class="bg-surface-container-lowest/60 rounded-sm py-1">
+              <div class="font-mono text-mono-sm text-warning">239 · NOW</div>
+              <div class="font-mono text-mono-md dot-kr">홍대입구</div>
+            </div>
+            <div class="bg-success/20 ring-1 ring-success/60 rounded-sm py-1">
+              <div class="font-mono text-mono-sm text-success">238 · NEXT →</div>
+              <div class="font-mono text-mono-md dot-kr text-success">합정</div>
+            </div>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md p-3 ring-2 ring-error/25 grid grid-cols-2 gap-2">
+            <div>
+              <div class="font-label text-label-sm text-on-surface-variant">Detected Sign</div>
+              <div class="font-mono text-mono-md text-error">방화 (Banghwa)</div>
+            </div>
+            <div>
+              <div class="font-label text-label-sm text-on-surface-variant">Look For</div>
+              <div class="font-mono text-mono-md text-primary">마천 (Macheon)</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-md bg-success-container p-2.5 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-success text-on-success flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-label-sm" aria-hidden="true">check</span></span>
+              <div>
+                <div class="font-title text-label-lg text-on-success-container">별내 방면</div>
+                <div class="font-label text-label-sm text-on-success-container">Follow</div>
+              </div>
+            </div>
+            <div class="rounded-md bg-error-container p-2.5 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-error text-on-error flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-label-sm" aria-hidden="true">close</span></span>
+              <div>
+                <div class="font-title text-label-lg text-on-error-container">모란 방면</div>
+                <div class="font-label text-label-sm text-on-error-container">Not this</div>
+              </div>
+            </div>
+          </div>
+          <div class="bg-warning-container text-on-warning-container rounded-md p-2.5 flex items-center justify-between gap-2">
+            <span class="font-title text-label-lg">Get off at the next stop</span>
+            <span class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm">Alert me</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06. 실시간 GPS 내비게이션 & 지도 -->
+    <section class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-primary">06 · LIVE GPS &amp; VENUE WAYFINDING</span>
+          <h2 class="font-headline text-headline-md text-on-surface mt-0.5">실시간 GPS 내비게이션 &amp; 지도</h2>
+          <p class="font-body text-body-md text-on-surface-variant mt-1">
+            단계 배너, 지도 위 `Live GPS · 3D Map / What you&#39;ll see` 컨트롤, 현장 시각 보조 카드, 하단 진행 시트, 실시간/정적 대체 지도를 포함합니다.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface-variant shrink-0">GPS Navigation · Map View</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- GPS Navigation (All 4 Sub-components) -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">GPS Navigation (4 Sub-components)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Banner · Controls · Cue · Sheet</span>
+          </div>
+
+          <div class="bg-primary text-on-primary rounded-md px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">directions_subway</span>
+              <span class="font-title text-label-lg truncate">2 / 6 · Board toward Hapjeong</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-surface font-label text-label-sm shrink-0">합정 방면</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-surface-container-high p-2 rounded-md">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-lowest text-primary font-label text-label-sm">
+              <span class="material-symbols-outlined text-label-sm" aria-hidden="true">my_location</span>Live GPS
+            </span>
+            <div class="inline-flex items-center gap-1 bg-surface-container-lowest p-0.5 rounded-full">
+              <span class="px-2.5 py-0.5 rounded-full bg-on-surface text-surface-container-lowest font-label text-label-sm">3D Map</span>
+              <span class="px-2.5 py-0.5 rounded-full text-on-surface-variant font-label text-label-sm">What you&#39;ll see</span>
+            </div>
+          </div>
+
+          <div class="bg-surface-container-lowest rounded-t-md p-3 shadow-sm flex flex-col gap-2">
+            <div class="w-8 h-1 rounded-full bg-outline-variant mx-auto"></div>
+            <div class="flex items-center justify-between">
+              <span class="font-title text-label-lg text-on-surface tabular-nums">40 m left · about 1 min</span>
+              <span class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm">Next &gt;</span>
+            </div>
+            <div class="grid grid-cols-6 gap-1">
+              <span class="h-1.5 rounded-full bg-secondary"></span>
+              <span class="h-1.5 rounded-full bg-primary"></span>
+              <span class="h-1.5 rounded-full bg-surface-container-high"></span>
+              <span class="h-1.5 rounded-full bg-surface-container-high"></span>
+              <span class="h-1.5 rounded-full bg-surface-container-high"></span>
+              <span class="h-1.5 rounded-full bg-surface-container-high"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Map View (Live + Static Fallback) -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Map View (실시간 · 정적 대체 지도)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Live GPS · Static Fallback</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-md p-3 shadow-sm flex flex-col gap-2.5">
+            <div class="relative h-20 rounded-sm bg-surface-container overflow-hidden flex items-center justify-between px-4">
+              <div class="flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1 rounded-full shadow-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-user-pin ring-4 ring-user-pin/20"></span>
+                <span class="font-label text-label-sm text-on-surface">You (Exit 3)</span>
+              </div>
+              <div class="flex-1 border-t-2 border-dashed border-primary mx-2"></div>
+              <div class="flex items-center gap-1 bg-error text-on-error px-2.5 py-1 rounded-full shadow-sm">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">location_on</span>
+                <span class="font-label text-label-sm">Target: Gate 2-3</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-primary">GPS Active · ±5m</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">180m · ~3 min walk</span>
+            </div>
+          </div>
+          <div class="bg-warning-container/40 rounded-md p-3 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-warning-container">Location off · Static map (Fallback)</span>
+            <span class="font-body text-body-md text-on-surface">위치 권한 거부 시 수동 구역 선택 안내</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. 공연장 안내, 회차 선택, 설정 & 로딩 상태 -->
+    <section class="bg-surface-container-lowest rounded-lg p-card-padding border border-outline-variant flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-primary">07 · VENUE TIPS, SETTINGS &amp; LOADING</span>
+          <h2 class="font-headline text-headline-md text-on-surface mt-0.5">공연장 팁 · 회차 선택 · 설정 &amp; 로딩 상태</h2>
+          <p class="font-body text-body-md text-on-surface-variant mt-1">
+            공연장 팁/안내 알림, 공연 날짜 라디오 카드, 지도 오버레이 토글, 언어 선택 셀렉트, 스캔 로딩 스켈레톤, 포스터 캐러셀입니다.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-mono-sm text-on-surface-variant shrink-0">Alert · Radio · Toggle · Select · Skeleton · Carousel</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Alert & Radio -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Alert &amp; Radio (공연장 팁 · 날짜 선택)</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Tip · Info · Show Date</span>
+          </div>
+          <div class="rounded-md bg-warning-container text-on-warning-container p-3 flex items-start gap-2">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">lightbulb</span>
+            <span class="font-body text-body-md">Nearest: Olympic Park Exit 3 · Many signs still say 체조경기장.</span>
+          </div>
+          <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-2.5 flex items-center gap-2">
+            <span class="material-symbols-outlined text-title-md text-primary shrink-0" aria-hidden="true">info</span>
+            <span class="font-body text-body-md text-on-surface-variant">Demo: your position moves along the route by itself.</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-md bg-surface-container-lowest border-2 border-primary flex items-center justify-between">
+              <div>
+                <div class="font-title text-label-lg text-on-surface">Sat, Dec 12</div>
+                <div class="font-mono text-mono-sm text-on-surface-variant">Doors 16:30</div>
+              </div>
+              <span class="w-4 h-4 rounded-full bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-label-sm" aria-hidden="true">check</span></span>
+            </div>
+            <div class="p-2.5 rounded-md bg-surface-container-lowest border border-outline-variant flex items-center justify-between">
+              <div>
+                <div class="font-title text-label-lg text-on-surface">Sun, Dec 13</div>
+                <div class="font-mono text-mono-sm text-on-surface-variant">Doors 15:30</div>
+              </div>
+              <span class="w-4 h-4 rounded-full border-2 border-outline-variant"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggle, Select, Skeleton & Carousel -->
+        <div class="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface">Toggle, Select, Skeleton &amp; Carousel</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Controls · Loading · Slides</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-md bg-surface-container-lowest border border-outline-variant">
+            <div>
+              <div class="font-title text-label-lg text-on-surface">Site map overlay</div>
+              <div class="font-body text-body-md text-on-surface-variant">5 landmarks · ±15 m</div>
+            </div>
+            <span class="relative inline-flex items-center w-11 h-6 rounded-full bg-primary p-0.5 shrink-0">
+              <span class="w-5 h-5 rounded-full bg-on-primary translate-x-5"></span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-md bg-surface-container-lowest border border-outline-variant">
+            <span class="font-label text-label-lg text-on-surface">Language</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm">
+              English <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_drop_down</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-md bg-surface-container-lowest border border-outline-variant flex items-center gap-2">
+              <div class="w-9 h-12 rounded-sm bg-surface-container border border-outline-variant shrink-0"></div>
+              <div class="flex-1 flex flex-col gap-1.5">
+                <div class="h-2.5 w-14 rounded-sm bg-surface-container-high"></div>
+                <div class="h-2.5 w-full rounded-sm bg-surface-container"></div>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-md bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-9 h-12 rounded-sm bg-inverse-surface text-inverse-on-surface flex items-end p-1 font-headline text-label-sm">KAIROS</span>
+                <span class="font-label text-label-sm text-on-surface">KSPO DOME</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="w-3 h-1.5 rounded-full bg-primary"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+
+</body></html>

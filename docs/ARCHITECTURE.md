@@ -585,7 +585,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `components/alerts/AlertBanner.tsx` | A | `{ subscription?: Subscription }` (화면 맨 위에 늘 붙는다. 스스로 폴링한다) |
 | `components/nav/OriginScreen.tsx` | C | `{ venueId: VenueId; onRoute(origin: Origin, route: Route): void }` |
 | `components/nav/NavigateScreen.tsx` | C | `{ route: Route; stepIndex: number; mode: MoveMode; onStep(i: number): void; onMode(m: MoveMode): void; onArrived(): void; onChangeOrigin(): void }` |
-| `components/ui/*` | C | 공통 부품: `Button`, `Card`, `KoSignChip`(✓/✕ 표지 글자), `StaffPhraseCard`(전체 화면 한국어 문장), `ErrorState` |
+| `components/ui/*` | C | 공통 부품: `Button`, `Card`, `KoSignChip`(✓/✕ 표지 글자), `StaffPhraseCard`(전체 화면 한국어 문장), `ErrorState`. 색·글꼴·간격은 토큰 파일(ADR-013)만 쓰고, 부품 목록은 `/dev/ui`에서 확인한다 |
 
 ### 목업
 
