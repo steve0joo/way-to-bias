@@ -18,8 +18,9 @@ export function verifyCitations(
   posts: XPost[],
   notice?: NoticePage,
   officialNotices: OfficialNotice[] = [],
+  noticeBodies: Record<string, string> = {},
 ): QaAnswer {
-  const refs = buildRefs(venue, posts, notice, officialNotices);
+  const refs = buildRefs(venue, posts, notice, officialNotices, noticeBodies);
   const citations = checkCitations(draft.grounded ? draft.citations ?? [] : [], refs);
 
   const answerEn = draft.answerEn?.trim() ?? "";
@@ -42,11 +43,17 @@ export function checkCitations(drafts: DraftCitation[], refs: Map<string, Ref>):
   for (const c of drafts) {
     const quote = c.quote?.trim() ?? "";
     const ref = findRef(refs, c.kind, c.refId);
-    if (!quote || !ref || !ref.texts.some((t) => t.includes(quote))) continue;
+    if (!quote || !ref || !quotedFrom(ref, quote)) continue;
     const key = `${c.kind}:${c.refId}:${quote}`;
     if (seen.has(key)) continue;
     seen.add(key);
     citations.push(ref.url ? { kind: c.kind, refId: c.refId, quote, url: ref.url } : { kind: c.kind, refId: c.refId, quote });
   }
   return citations;
+}
+
+export const ITEM_SEPARATOR = " / ";
+
+function quotedFrom(ref: Ref, quote: string): boolean {
+  return ref.texts.some((t) => t.includes(quote)) || ref.texts.join(ITEM_SEPARATOR).includes(quote);
 }

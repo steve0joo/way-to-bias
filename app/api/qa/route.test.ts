@@ -4,6 +4,8 @@ import { NoticeError } from "@/lib/notice/client";
 
 const { answerQuestion, fetchNotice } = vi.hoisted(() => ({ answerQuestion: vi.fn(), fetchNotice: vi.fn() }));
 vi.mock("@/lib/qa/answer", async (orig) => ({ ...(await orig<object>()), answerQuestion }));
+const { readNoticeBodies } = vi.hoisted(() => ({ readNoticeBodies: vi.fn(async () => ({})) }));
+vi.mock("@/lib/notices/readBodies", () => ({ readNoticeBodies }));
 vi.mock("@/lib/notice/client", async (orig) => ({ ...(await orig<object>()), fetchNotice }));
 
 import { POST } from "./route";
@@ -111,5 +113,6 @@ describe("POST /api/qa with official notices", () => {
       ],
     });
     expect(answerQuestion.mock.calls[0][0].officialNotices).toEqual([saved]);
+    expect(readNoticeBodies).toHaveBeenCalledWith([saved]);
   });
 });

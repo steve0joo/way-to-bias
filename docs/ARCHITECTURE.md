@@ -717,7 +717,7 @@ export type NoticesRequest = {
 export type NoticesResponse = { notices: OfficialNotice[] };
 ```
 
-공지 에이전트(PRD 플로우 1). 공연장이 확정되면 클라이언트가 부르고 기다리지 않는다. 서버는 `lib/llm/claude.ts`의 `callClaudeSearch`로 Claude `web_search`(허용 도메인 `weverse.io`, `shop.weverse.io`, `nol.yanolja.com`, 최대 5회, 시간 제한 55초, route `maxDuration` 60)를 부른다. `lib/notices/verify`가 검색 도구의 인용(`cited_text`)만 근거로 공지를 만든다. 인용이 없는 주소, 공식 공지 주소 모양(`weverse.io/<아티스트>/notice/<숫자>`, `shop.weverse.io/.../notices/<숫자>`, `nol.yanolja.com/ticket/products/<숫자>`)이 아닌 주소는 버린다. 모델이 쓴 글은 쓰지 않는다. 카테고리는 제목·인용의 낱말로 코드가 정한다. 결과는 클라이언트가 `localStorage` 키 `choiae.notices.v1:<venueId>`에 저장한다. 검색 실패·시간 초과는 `UPSTREAM_*` 오류, 0건은 빈 목록이다.
+공지 에이전트(PRD 플로우 1). 공연장이 확정되면 클라이언트가 부르고 기다리지 않는다. 서버는 `lib/llm/claude.ts`의 `callClaudeSearch`로 Claude `web_search`(허용 도메인 `weverse.io`, `shop.weverse.io`, `nol.yanolja.com`, 최대 5회, 시간 제한 55초, route `maxDuration` 60)를 부른다. `lib/notices/verify`가 검색 도구의 인용(`cited_text`)만 근거로 공지를 만든다. 인용이 없는 주소, 공식 공지 주소 모양(`weverse.io/<아티스트>/notice/<숫자>`, `shop.weverse.io/.../notices/<숫자>`, `nol.yanolja.com/ticket/products/<숫자>`)이 아닌 주소는 버린다. 모델이 쓴 글은 쓰지 않는다. 카테고리는 제목·인용의 낱말로 코드가 정한다. 결과는 클라이언트가 `localStorage` 키 `choiae.notices.v1:<venueId>`에 저장한다. 질의응답(`/api/qa`)과 도착 안내(`/api/arrival-guide`) 때 서버는 받은 공식 공지 중 앞의 5개 본문을 `lib/notice/client.ts`의 `fetchOfficialNotice`로 실시간으로 읽어(공식 공지 주소 모양만, 10초, user-agent `ChoiaeBot/1.0`으로 이름을 밝힌다) 그 공지의 근거 원문에 더한다. 위버스는 일반 브라우저 요청에는 빈 틀을 주고 봇 요청에는 본문을 준다(2026-12-12 확인, `robots.txt`에 막은 경로 없음). 본문은 저장하지 않고, 못 읽으면 인용만 쓴다. 검색 실패·시간 초과는 `UPSTREAM_*` 오류, 0건은 빈 목록이다.
 
 ### 질의응답 — `POST /api/qa` (A)
 

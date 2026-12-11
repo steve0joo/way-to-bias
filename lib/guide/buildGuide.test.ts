@@ -70,6 +70,17 @@ describe("buildGuide", () => {
     expect(g.steps[0].citations[0]).toEqual({ kind: "x_post", refId: "777", quote: "스탠딩 입장은 17시 3번 게이트", url: post.url });
   });
 
+  it("lets a quote come from the notice body the server read", async () => {
+    const call = vi.fn().mockResolvedValue({
+      lineFound: true,
+      steps: [{ titleEn: "MD booth", detailEn: "Plaza.", citations: [{ kind: "official_notice", refId: notice.id, quote: "KSPO DOME 만남의 광장" }] }],
+      staffPhrase: { ko: "a", en: "b" },
+    });
+    const g = await buildGuide({ venue, profile: standing, officialNotices: [notice], noticeBodies: { [notice.id]: "공식 상품 현장 구매 부스 KSPO DOME 만남의 광장" } }, call);
+    expect(call.mock.calls[0][0].content[0].text).toContain("공식 상품 현장 구매 부스");
+    expect(g.steps).toHaveLength(1);
+  });
+
   it("gives a staff phrase when the line is not in the sources", async () => {
     const call = vi.fn().mockResolvedValue({ lineFound: false, steps: [], staffPhrase: { ko: "스탠딩 줄이 어디예요?", en: "Where is the standing line?" } });
     const g = await buildGuide({ venue, profile: standing }, call);
