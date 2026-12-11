@@ -10,6 +10,8 @@ import { loadKakaoSdk } from "./loadKakaoSdk";
 
 export type MapMe = { position: LatLng; accuracyM: number | null; headingDeg: number | null };
 
+type FitPadding = { top: number; right: number; bottom: number; left: number };
+
 type LoadedMap = { kakao: KakaoNamespace; map: KakaoMapInstance; dotNode: HTMLDivElement };
 
 const MAP_LEVEL = 4;
@@ -20,12 +22,13 @@ function tokenColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-function fitSegments({ kakao, map }: LoadedMap, segments: PathSegment[]): void {
+function fitSegments({ kakao, map }: LoadedMap, segments: PathSegment[], padding: FitPadding | undefined): void {
   const points = segments.flatMap((segment) => segment.path);
   if (points.length === 0) return;
   const bounds = new kakao.maps.LatLngBounds();
   points.forEach((point) => bounds.extend(new kakao.maps.LatLng(point.lat, point.lng)));
-  map.setBounds(bounds);
+  if (padding) map.setBounds(bounds, padding.top, padding.right, padding.bottom, padding.left);
+  else map.setBounds(bounds);
 }
 
 function panToPoint({ kakao, map }: LoadedMap, point: LatLng): void {
@@ -47,12 +50,14 @@ export function KakaoMap({
   currentAnchor,
   me,
   fit,
+  fitPadding,
 }: {
   segments: PathSegment[];
   anchors: LatLng[];
   currentAnchor: number;
   me: MapMe | null;
   fit?: "route";
+  fitPadding?: FitPadding;
 }) {
   const [loaded, setLoaded] = useState<LoadedMap | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,7 +70,7 @@ export function KakaoMap({
   useEffect(() => {
     focusRef.current = focus;
     reapplyViewRef.current = (target) => {
-      if (fitRoute) fitSegments(target, segments);
+      if (fitRoute) fitSegments(target, segments, fitPadding);
       else panToPoint(target, focus);
     };
   });
@@ -131,10 +136,18 @@ export function KakaoMap({
     panToPoint(loaded, { lat: focusLat, lng: focusLng });
   }, [loaded, fitRoute, focusLat, focusLng]);
 
+  const padTop = fitPadding?.top;
+  const padRight = fitPadding?.right;
+  const padBottom = fitPadding?.bottom;
+  const padLeft = fitPadding?.left;
   useEffect(() => {
     if (!loaded || !fitRoute) return;
-    fitSegments(loaded, segments);
-  }, [loaded, fitRoute, segments]);
+    const padding =
+      padTop === undefined || padRight === undefined || padBottom === undefined || padLeft === undefined
+        ? undefined
+        : { top: padTop, right: padRight, bottom: padBottom, left: padLeft };
+    fitSegments(loaded, segments, padding);
+  }, [loaded, fitRoute, segments, padTop, padRight, padBottom, padLeft]);
 
   useEffect(() => {
     const container = containerRef.current;

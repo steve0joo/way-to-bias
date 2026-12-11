@@ -220,6 +220,36 @@ describe("KakaoMap", () => {
     expect(map.panTo).not.toHaveBeenCalled();
   });
 
+  it("passes fitPadding to setBounds as top, right, bottom and left", async () => {
+    const fitPadding = { top: 10, right: 20, bottom: 200, left: 30 };
+    render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={null} fit="route" fitPadding={fitPadding} />);
+    await waitFor(() => expect(FakeMap.instances[0]?.setBounds).toHaveBeenCalledOnce());
+    const [bounds, ...padding] = FakeMap.instances[0].setBounds.mock.calls[0];
+    expect(bounds).toBeInstanceOf(FakeLatLngBounds);
+    expect(padding).toEqual([10, 20, 200, 30]);
+  });
+
+  it("fits again with the new padding when fitPadding changes, and not when an equal one arrives", async () => {
+    const view = (bottom: number) => (
+      <KakaoMap
+        segments={segments}
+        anchors={anchors}
+        currentAnchor={0}
+        me={null}
+        fit="route"
+        fitPadding={{ top: 10, right: 20, bottom, left: 30 }}
+      />
+    );
+    const { rerender } = render(view(200));
+    await waitFor(() => expect(FakeMap.instances[0]?.setBounds).toHaveBeenCalledOnce());
+    const map = FakeMap.instances[0];
+    rerender(view(200));
+    expect(map.setBounds).toHaveBeenCalledOnce();
+    rerender(view(300));
+    expect(map.setBounds).toHaveBeenCalledTimes(2);
+    expect(map.setBounds.mock.calls[1].slice(1)).toEqual([10, 20, 300, 30]);
+  });
+
   it("follows the focus as before without fit", async () => {
     render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={me(37.571, 126.976, null)} />);
     await waitFor(() => expect(FakeMap.instances[0]?.panTo).toHaveBeenCalled());

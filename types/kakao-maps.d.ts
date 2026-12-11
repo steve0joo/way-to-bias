@@ -10,7 +10,7 @@ export interface KakaoLatLngBounds {
 export interface KakaoMapInstance {
   panTo(position: KakaoLatLng): void;
   setCenter(position: KakaoLatLng): void;
-  setBounds(b: KakaoLatLngBounds): void;
+  setBounds(b: KakaoLatLngBounds, paddingTop?: number, paddingRight?: number, paddingBottom?: number, paddingLeft?: number): void;
   relayout(): void;
 }
 

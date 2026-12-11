@@ -6,9 +6,12 @@ import walkRouteJson from "@/mocks/route.walk.json";
 import busRouteJson from "@/mocks/route.bus.json";
 import type { KoText, MoveMode, Route, SignCheckResult, SignCheckTarget } from "@/types/contracts";
 import type { MapMe } from "@/components/map/KakaoMap";
+import { distanceM } from "@/lib/geo/geo";
+import { distanceLabel } from "./distance";
 import { NavigateScreen } from "./NavigateScreen";
 
-type MapProps = { anchors: unknown[]; currentAnchor: number; me: MapMe | null; fit?: "route" };
+type FitPadding = { top: number; right: number; bottom: number; left: number };
+type MapProps = { anchors: unknown[]; currentAnchor: number; me: MapMe | null; fit?: "route"; fitPadding?: FitPadding };
 
 const mapProps = vi.hoisted(() => ({ last: null as null | MapProps }));
 
@@ -126,6 +129,14 @@ function wait(ms: number) {
   act(() => {
     vi.advanceTimersByTime(ms);
   });
+}
+
+function drawer(name: "Route" | "Step") {
+  return screen.getByRole("region", { name });
+}
+
+function openDrawer(name: "Route" | "Step") {
+  fireEvent.click(within(drawer(name)).getByRole("button", { name }));
 }
 
 function currentStepText() {
@@ -246,6 +257,7 @@ describe("NavigateScreen", () => {
   describe("Other routes", () => {
     it("shows the alternative routes in the overview and not in the guide", () => {
       setup(0, "gps", { view: "overview" });
+      openDrawer("Route");
       expect(screen.getByRole("button", { name: /Bus/ })).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
       expect(screen.queryByRole("button", { name: /Bus/ })).toBeNull();
@@ -254,6 +266,7 @@ describe("NavigateScreen", () => {
 
     it("shows only the current route row when the route has no alternatives", () => {
       setup(0, "gps", { view: "overview", followed: walkRouteJson as Route });
+      openDrawer("Route");
       const routes = screen.getByRole("list", { name: "Routes" });
       expect(within(routes).getAllByRole("listitem")).toHaveLength(1);
       expect(within(routes).queryByRole("button")).toBeNull();
@@ -261,6 +274,7 @@ describe("NavigateScreen", () => {
 
     it("shows only the current route row when the alternatives are empty", () => {
       setup(0, "gps", { view: "overview", followed: { ...route, alternatives: [] } });
+      openDrawer("Route");
       const routes = screen.getByRole("list", { name: "Routes" });
       expect(within(routes).getAllByRole("listitem")).toHaveLength(1);
       expect(within(routes).queryByRole("button")).toBeNull();
@@ -268,6 +282,7 @@ describe("NavigateScreen", () => {
 
     it("switches to the bus route once from its row and stays in the overview", () => {
       const { onSwitchRoute } = setup(0, "gps", { view: "overview" });
+      openDrawer("Route");
       fireEvent.click(screen.getByRole("button", { name: /Bus/ }));
       expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
       expect(screen.getByRole("button", { name: "Guide me" })).toBeTruthy();
@@ -276,6 +291,7 @@ describe("NavigateScreen", () => {
 
     it("does not switch the route from the current route row", () => {
       const { onSwitchRoute } = setup(0, "gps", { view: "overview" });
+      openDrawer("Route");
       const current = within(screen.getByRole("list", { name: "Routes" })).getAllByRole("listitem")[0];
       expect(within(current).queryByRole("button")).toBeNull();
       fireEvent.click(current);
@@ -416,6 +432,98 @@ describe("NavigateScreen", () => {
     });
   });
 
+  describe("drawers over the full map", () => {
+    it("lays the map under the whole screen in both views", () => {
+      const { root } = setup(0, "gps", { view: "overview" });
+      expect(root?.classList.contains("relative")).toBe(true);
+      expect(screen.getByTestId("kakao-map").parentElement?.classList.contains("inset-0")).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      expect(screen.getByTestId("kakao-map").parentElement?.classList.contains("inset-0")).toBe(true);
+    });
+
+    it("opens the Route drawer collapsed and shows the route cards only while it is expanded", () => {
+      setup(0, "gps", { view: "overview" });
+      const handle = within(drawer("Route")).getByRole("button", { name: "Route" });
+      expect(handle.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.getByRole("heading", { name: /^Arrive / })).toBeTruthy();
+      expect(screen.queryByRole("list", { name: "Routes" })).toBeNull();
+      openDrawer("Route");
+      expect(handle.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("list", { name: "Routes" })).toBeTruthy();
+      openDrawer("Route");
+      expect(screen.queryByRole("list", { name: "Routes" })).toBeNull();
+    });
+
+    it("shows the follow chips and Check a sign only while the Step drawer is expanded", () => {
+      setup(4);
+      const sign = route.steps[4].lookFor[0].ko;
+      expect(screen.queryByRole("button", { name: "Check a sign" })).toBeNull();
+      expect(within(drawer("Step")).getByText(sign).closest("[hidden]")).not.toBeNull();
+      openDrawer("Step");
+      expect(screen.getByRole("button", { name: "Check a sign" })).toBeTruthy();
+      expect(within(drawer("Step")).getByText(sign).closest("[hidden]")).toBeNull();
+      openDrawer("Step");
+      expect(screen.queryByRole("button", { name: "Check a sign" })).toBeNull();
+    });
+
+    it("collapses the Step drawer when the step changes, and keeps it collapsed on return", () => {
+      const { rerenderAt } = setup(3);
+      openDrawer("Step");
+      const expanded = () => within(drawer("Step")).getByRole("button", { name: "Step" }).getAttribute("aria-expanded");
+      expect(expanded()).toBe("true");
+      rerenderAt(4);
+      expect(expanded()).toBe("false");
+      rerenderAt(3);
+      expect(expanded()).toBe("false");
+    });
+
+    it("shows Ask someone in the collapsed Step drawer and the Korean phrase full screen on press", () => {
+      setup(3);
+      const ask = within(drawer("Step")).getByRole("button", { name: "Ask someone" });
+      fireEvent.click(ask);
+      expect(within(screen.getByRole("dialog")).getByText(route.steps[3].staffPhrase.ko)).toBeTruthy();
+    });
+
+    it("shows the distance left to the step from the simulated position", () => {
+      vi.useFakeTimers();
+      setup(0, "sim");
+      const left = `${distanceLabel(distanceM(route.path[0], route.steps[0].anchor))} left`;
+      expect(within(drawer("Step")).getByText(left)).toBeTruthy();
+    });
+
+    it("shows no distance left without a position", () => {
+      setup(3);
+      expect(within(drawer("Step")).queryByText(/ left$/)).toBeNull();
+    });
+
+    it("passes the collapsed Route drawer height as the bottom map fit padding", () => {
+      const observers: { callback: () => void; target: Element | null }[] = [];
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          entry: { callback: () => void; target: Element | null };
+          constructor(callback: () => void) {
+            this.entry = { callback, target: null };
+            observers.push(this.entry);
+          }
+          observe(target: Element) {
+            this.entry.target = target;
+          }
+          disconnect() {}
+        },
+      );
+      setup(0, "gps", { view: "overview" });
+      const section = drawer("Route");
+      const observer = observers.find((entry) => entry.target === section);
+      expect(observer).toBeTruthy();
+      vi.spyOn(section, "getBoundingClientRect").mockReturnValue({ height: 240 } as DOMRect);
+      act(() => observer?.callback());
+      const padding = mapProps.last?.fitPadding;
+      expect(padding?.bottom).toBeGreaterThanOrEqual(240);
+      expect(padding?.top).toBeGreaterThan(0);
+    });
+  });
+
   it("switches to sim mode with the Simulated walk toggle", () => {
     const { onMode } = setup(0);
     fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
@@ -465,6 +573,7 @@ describe("NavigateScreen", () => {
 
     it("keeps the sheet open on FOLLOW and moves to the next step only when the sheet closes", () => {
       const { onStep } = setupWalk(4, "sim");
+      openDrawer("Step");
       fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
@@ -475,6 +584,7 @@ describe("NavigateScreen", () => {
 
     it("does not move on close when the last sheet result is not FOLLOW", () => {
       const { onStep } = setupWalk(4, "sim");
+      openDrawer("Step");
       fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       fireEvent.click(screen.getByRole("button", { name: "Give NOT_THIS_WAY" }));
@@ -485,6 +595,7 @@ describe("NavigateScreen", () => {
 
     it("does not move on FOLLOW in GPS mode", () => {
       const { onStep } = setupWalk(4, "gps");
+      openDrawer("Step");
       fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
@@ -494,6 +605,7 @@ describe("NavigateScreen", () => {
     it("passes the step sign check target and staff phrase to the sheet from Check a sign", () => {
       setupWalk(4, "sim");
       expect(screen.queryByTestId("sign-check-sheet")).toBeNull();
+      openDrawer("Step");
       fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
       expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
       expect(sheetProps.last?.open).toBe(true);

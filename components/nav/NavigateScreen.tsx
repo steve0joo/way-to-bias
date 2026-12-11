@@ -2,19 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KakaoMap } from "@/components/map/KakaoMap";
-import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
+import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { Toggle } from "@/components/ui/Toggle";
 import { advanceByFix } from "@/lib/geo/advance";
+import { distanceM } from "@/lib/geo/geo";
 import { useGeolocation } from "@/lib/geo/position";
 import { routeSegments } from "@/lib/geo/segments";
 import { useHeading } from "@/lib/heading/heading";
 import { simulate, type SimFrame } from "@/lib/sim/simulate";
 import type { MoveMode, Route, SignCheckResult } from "@/types/contracts";
 import { GuideBanner } from "./GuideBanner";
-import { RouteOverview } from "./RouteOverview";
+import { RouteOverviewBody, RouteOverviewPeek } from "./RouteOverview";
 import { SignCheckSheet } from "./SignCheckSheet";
-import { StepCard } from "./StepCard";
+import { StepDetails, StepPeek } from "./StepCard";
 import { StepProgress } from "./StepProgress";
 
 export type NavigateScreenProps = {
@@ -34,6 +36,7 @@ type SimState = { fromStep: number; frame: SimFrame };
 type View = "overview" | "guide";
 
 const OVERVIEW_CLOCK_MS = 30_000;
+const MAP_FIT_EDGE_PX = 32;
 
 export function NavigateScreen({
   route,
@@ -58,6 +61,16 @@ export function NavigateScreen({
   const [sheetStep, setSheetStep] = useState<number | null>(null);
   const lastSignResultRef = useRef<SignCheckResult | null>(null);
   const onStepRef = useRef(onStep);
+  const [routeExpanded, setRouteExpanded] = useState(false);
+  const [stepExpanded, setStepExpanded] = useState(false);
+  const [expandedStepIndex, setExpandedStepIndex] = useState(stepIndex);
+  const [routeDrawerHeight, setRouteDrawerHeight] = useState(0);
+  const drawerLayerRef = useRef<HTMLDivElement>(null);
+
+  if (expandedStepIndex !== stepIndex) {
+    setExpandedStepIndex(stepIndex);
+    setStepExpanded(false);
+  }
 
   useEffect(() => {
     onStepRef.current = onStep;
@@ -96,6 +109,14 @@ export function NavigateScreen({
     return () => clearInterval(timer);
   }, [guiding]);
 
+  useEffect(() => {
+    const section = drawerLayerRef.current?.firstElementChild;
+    if (guiding || routeExpanded || !section || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setRouteDrawerHeight(section.getBoundingClientRect().height));
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [guiding, routeExpanded]);
+
   function closeGuide() {
     setNowMs(Date.now());
     setSim(null);
@@ -128,97 +149,135 @@ export function NavigateScreen({
     if (mode === "sim" && followed) onStep(stepIndex + 1);
   }
 
-  const map = (
-    <KakaoMap
-      key={view}
-      segments={segments}
-      anchors={anchors}
-      currentAnchor={stepIndex}
-      me={me}
-      fit={guiding ? undefined : "route"}
-    />
+  const distanceLeftM = me ? distanceM(me.position, step.anchor) : null;
+  const fitPadding = useMemo(
+    () => ({ top: MAP_FIT_EDGE_PX, right: MAP_FIT_EDGE_PX, bottom: routeDrawerHeight + MAP_FIT_EDGE_PX, left: MAP_FIT_EDGE_PX }),
+    [routeDrawerHeight],
   );
 
   const statusText = guiding ? `Step ${stepIndex + 1} of ${route.steps.length}: ${step.titleEn}` : "";
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative h-full">
       <p role="status" aria-live="polite" className="sr-only">{statusText}</p>
-      {guiding ? (
-        <>
-          <div className="shrink-0 px-gutter-md pt-gutter-sm">
-            <GuideBanner steps={route.steps} stepIndex={stepIndex} onClose={closeGuide} onPickStep={onStep} />
-          </div>
-          <div className="relative min-h-0 flex-1">
-            {map}
-            <div className="pointer-events-none absolute inset-x-gutter-md top-gutter-md flex flex-wrap items-start gap-gutter-sm">
-              <div className="pointer-events-auto rounded-lg border border-outline-variant">
-                <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
-              </div>
-              {needsPermission && (
-                <Button variant="secondary" className="pointer-events-auto" onClick={() => void requestPermission()}>
-                  Enable compass
-                </Button>
-              )}
-            </div>
-          </div>
-          {step.signCheck && (
-            <SignCheckSheet
-              key={stepIndex}
-              target={step.signCheck}
-              staffPhrase={step.staffPhrase}
-              open={sheetStep === stepIndex}
-              onClose={closeSignCheck}
-              onResult={(result) => {
-                lastSignResultRef.current = result;
-              }}
-            />
-          )}
-          <div data-testid="guide-sheet" className="flex max-h-2/5 shrink-0 flex-col rounded-t-xl bg-surface-container">
-            <div className="flex min-h-0 flex-auto flex-col gap-gutter-md overflow-y-auto overscroll-contain px-gutter-lg pt-gutter-lg pb-gutter-md">
-              <StepCard step={step} onCheckSign={openSignCheck} />
-              {mode === "gps" && error && (
-                <div className="flex flex-col gap-gutter-sm">
-                  <Alert title="Location is off" />
-                  <Button variant="secondary" onClick={() => onMode("sim")}>
-                    Try Simulated walk
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="flex shrink-0 flex-col gap-gutter-md border-t border-outline-variant px-gutter-lg py-gutter-md">
-              <StepProgress steps={route.steps} stepIndex={stepIndex} />
-              <nav aria-label="Steps" className="flex gap-gutter-md">
-                <Button
-                  variant="secondary"
-                  aria-label="Back"
-                  className="min-w-touch px-gutter-md text-title-lg"
-                  disabled={isFirstStep}
-                  onClick={() => onStep(stepIndex - 1)}
-                >
-                  <span aria-hidden="true">‹</span>
-                </Button>
-                <Button className="flex-1" disabled={isLastStep} onClick={() => onStep(stepIndex + 1)}>
-                  Next <span aria-hidden="true">›</span>
-                </Button>
-              </nav>
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="min-h-0 flex-1">{map}</div>
-          <div className="max-h-3/5 shrink-0 overflow-y-auto overscroll-contain rounded-t-xl bg-surface-container p-gutter-lg">
-            <RouteOverview
-              route={route}
-              nowMs={nowMs}
-              onGuide={() => setView("guide")}
-              onChangeOrigin={onChangeOrigin}
-              onSwitchRoute={onSwitchRoute}
-            />
-          </div>
-        </>
+      <div className="absolute inset-0">
+        <KakaoMap
+          key={view}
+          segments={segments}
+          anchors={anchors}
+          currentAnchor={stepIndex}
+          me={me}
+          fit={guiding ? undefined : "route"}
+          fitPadding={guiding ? undefined : fitPadding}
+        />
+      </div>
+      {guiding && step.signCheck && (
+        <SignCheckSheet
+          key={stepIndex}
+          target={step.signCheck}
+          staffPhrase={step.staffPhrase}
+          open={sheetStep === stepIndex}
+          onClose={closeSignCheck}
+          onResult={(result) => {
+            lastSignResultRef.current = result;
+          }}
+        />
       )}
+      {guiding && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-gutter-sm px-gutter-md pt-gutter-sm">
+          <div className="pointer-events-auto">
+            <GuideBanner
+              steps={route.steps}
+              stepIndex={stepIndex}
+              distanceLeftM={distanceLeftM}
+              onClose={closeGuide}
+              onPickStep={onStep}
+            />
+          </div>
+          <div className="flex flex-wrap items-start gap-gutter-sm">
+            <div className="pointer-events-auto rounded-lg border border-outline-variant">
+              <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
+            </div>
+            {needsPermission && (
+              <Button variant="secondary" className="pointer-events-auto" onClick={() => void requestPermission()}>
+                Enable compass
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+      <div
+        ref={drawerLayerRef}
+        data-testid={guiding ? "guide-sheet" : undefined}
+        className="pointer-events-none absolute inset-x-0 bottom-0 top-gutter-md flex flex-col justify-end *:pointer-events-auto"
+      >
+        {guiding ? (
+          <Drawer
+            key="step"
+            label="Step"
+            expanded={stepExpanded}
+            onExpandedChange={setStepExpanded}
+            peek={
+              <div className="flex flex-col gap-gutter-md">
+                <StepPeek step={step} distanceLeftM={distanceLeftM} />
+                {mode === "gps" && error && (
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <p className="text-body-md text-on-surface-variant">Location is off</p>
+                    <Button variant="secondary" className="shrink-0" onClick={() => onMode("sim")}>
+                      Try Simulated walk
+                    </Button>
+                  </div>
+                )}
+                <div>
+                  <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} trigger="button" />
+                </div>
+              </div>
+            }
+            footer={
+              <div className="flex flex-col gap-gutter-md">
+                <StepProgress steps={route.steps} stepIndex={stepIndex} />
+                <nav aria-label="Steps" className="flex gap-gutter-md">
+                  <Button
+                    variant="secondary"
+                    aria-label="Back"
+                    className="min-w-touch px-gutter-md text-title-lg"
+                    disabled={isFirstStep}
+                    onClick={() => onStep(stepIndex - 1)}
+                  >
+                    <span aria-hidden="true">‹</span>
+                  </Button>
+                  <Button className="flex-1" disabled={isLastStep} onClick={() => onStep(stepIndex + 1)}>
+                    Next <span aria-hidden="true">›</span>
+                  </Button>
+                </nav>
+              </div>
+            }
+          >
+            <div className="pt-gutter-md">
+              <StepDetails step={step} onCheckSign={openSignCheck} />
+            </div>
+          </Drawer>
+        ) : (
+          <Drawer
+            key="route"
+            label="Route"
+            expanded={routeExpanded}
+            onExpandedChange={setRouteExpanded}
+            peek={
+              <RouteOverviewPeek
+                route={route}
+                nowMs={nowMs}
+                onGuide={() => setView("guide")}
+                onChangeOrigin={onChangeOrigin}
+              />
+            }
+          >
+            <div className="pt-gutter-md">
+              <RouteOverviewBody route={route} nowMs={nowMs} onSwitchRoute={onSwitchRoute} />
+            </div>
+          </Drawer>
+        )}
+      </div>
     </div>
   );
 }
