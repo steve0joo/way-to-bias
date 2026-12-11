@@ -20,12 +20,14 @@ const subscription: Subscription = {
   venueId: "kspo-dome",
   subscribedAt: "2026-12-12T09:00:00.000Z",
 };
+const noticeUrl = "https://nol.yanolja.com/ticket/products/26007138";
 
 vi.mock("@/components/prep/PosterScreen", () => ({
   PosterScreen: ({ onConfirmed }: PosterScreenProps) => (
     <section>
       <h1>Poster</h1>
       <button onClick={() => onConfirmed("kspo-dome", poster)}>confirm</button>
+      <button onClick={() => onConfirmed("kspo-dome", poster, noticeUrl)}>confirm with link</button>
     </section>
   ),
 }));
@@ -62,9 +64,11 @@ vi.mock("@/components/nav/NavigateScreen", () => ({
 }));
 
 vi.mock("@/components/arrival/ArrivalScreen", () => ({
-  ArrivalScreen: ({ onSubscribed }: ArrivalScreenProps) => (
+  ArrivalScreen: ({ subscription: sub, noticeUrl: link, onSubscribed }: ArrivalScreenProps) => (
     <section>
       <h1>Arrival</h1>
+      <p>subscription @{sub?.handle}</p>
+      <p>noticeUrl {link}</p>
       <button onClick={() => onSubscribed(subscription)}>subscribe on arrival</button>
     </section>
   ),
@@ -118,6 +122,12 @@ describe("Home app shell", () => {
   it("arrived shows the arrival screen", async () => {
     await goTo("confirm", "skip", "route", "arrived");
     expect(screen.getByRole("heading", { name: "Arrival" })).toBeTruthy();
+  });
+
+  it("passes the notice link from the poster screen and the subscription to the arrival screen", async () => {
+    await goTo("confirm with link", "subscribe", "route", "arrived");
+    expect(screen.getByText(`noticeUrl ${noticeUrl}`)).toBeTruthy();
+    expect(screen.getByText("subscription @NOVA9_official")).toBeTruthy();
   });
 
   it("keeps the arrival screen after rendering again with the same localStorage", async () => {

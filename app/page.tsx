@@ -30,7 +30,11 @@ function PhaseScreen({
   const { phase, venueId } = state;
 
   if (phase === "poster" || !venueId) {
-    return <PosterScreen onConfirmed={(id, poster) => dispatch({ type: "posterConfirmed", venueId: id, poster })} />;
+    return (
+      <PosterScreen
+        onConfirmed={(id, poster, noticeUrl) => dispatch({ type: "posterConfirmed", venueId: id, poster, noticeUrl })}
+      />
+    );
   }
   if (phase === "account") {
     return (
@@ -47,6 +51,7 @@ function PhaseScreen({
       <ArrivalScreen
         venueId={venueId}
         subscription={state.subscription}
+        noticeUrl={state.noticeUrl}
         onSubscribed={(subscription) => dispatch({ type: "subscribed", subscription })}
       />
     );
