@@ -1,0 +1,25 @@
+export function KoSignChip({
+  kind,
+  ko,
+  en,
+}: {
+  kind: "follow" | "avoid";
+  ko: string;
+  en: string;
+}) {
+  const tone =
+    kind === "follow"
+      ? "bg-verdict-follow-bg text-verdict-follow-text"
+      : "bg-verdict-not-this-way-bg text-verdict-not-this-way-text";
+  return (
+    <span className={`inline-flex items-center gap-gutter-sm rounded-full px-gutter-lg py-gutter-sm ${tone}`}>
+      <span aria-label={kind === "follow" ? "Follow" : "Avoid"} className="text-title-md font-bold">
+        {kind === "follow" ? "✓" : "✕"}
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span lang="ko" className="font-ko text-sign font-bold">{ko}</span>
+        <span className="text-label-md">{en}</span>
+      </span>
+    </span>
+  );
+}
