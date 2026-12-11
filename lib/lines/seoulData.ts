@@ -1,5 +1,7 @@
 import { normalizeName, stripParens } from "@/lib/sign/normalize";
+import type { KoText } from "@/types/contracts";
 import type { WeekTag } from "./client";
+import { lineRef } from "./direction";
 
 export type StationRow = { cd: string; name: string; nameEn: string; lineNum: string };
 export type TimetableRow = {
@@ -102,6 +104,26 @@ export function findStationCd(stations: StationRow[], lineName: string, stationN
   const key = normalizeName(stationName);
   const found = stations.find((s) => s.lineNum === lineNum && normalizeName(s.name) === key);
   return found ? found.cd : null;
+}
+
+const SEOUL_LINE_NUM = /^0([1-9])호선$/;
+
+function lineText(lineNum: string): KoText {
+  const match = SEOUL_LINE_NUM.exec(lineNum);
+  const known = match ? lineRef(`${match[1]}호선`) : null;
+  return known ? known.name : { ko: lineNum, en: lineNum };
+}
+
+export function linesAtStation(stations: StationRow[], stationName: string): KoText[] {
+  const key = normalizeName(stationName);
+  const seen = new Set<string>();
+  const lines: KoText[] = [];
+  for (const s of stations) {
+    if (normalizeName(s.name) !== key || seen.has(s.lineNum)) continue;
+    seen.add(s.lineNum);
+    lines.push(lineText(s.lineNum));
+  }
+  return lines;
 }
 
 export function stationEnMap(stations: StationRow[]): Record<string, string> {
