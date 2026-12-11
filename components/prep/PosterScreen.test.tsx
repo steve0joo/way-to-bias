@@ -206,3 +206,28 @@ describe("PosterScreen with a ticket link", () => {
     expect(fetchApi).toHaveBeenLastCalledWith("/api/poster", { method: "POST", body: { noticeUrl: NOL } });
   });
 });
+
+describe("PosterScreen ticket profile", () => {
+  afterEach(() => localStorage.clear());
+
+  it("saves the seat type and MD pre-order the fan picks on confirm", async () => {
+    fetchApi.mockResolvedValueOnce(matched).mockReturnValueOnce(new Promise(() => {}));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    await screen.findByText("Is this your venue?");
+    fireEvent.click(screen.getByRole("button", { name: "Standing" }));
+    fireEvent.click(screen.getByRole("button", { name: "No pre-order" }));
+    expect(screen.getByRole("button", { name: "Standing" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(JSON.parse(localStorage.getItem("choiae.fan.v1:kspo-dome")!)).toEqual({ seat: "standing", goodsPreordered: false });
+  });
+
+  it("saves unknown when the fan skips the questions", async () => {
+    fetchApi.mockResolvedValueOnce(matched).mockReturnValueOnce(new Promise(() => {}));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    await screen.findByText("Is this your venue?");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(JSON.parse(localStorage.getItem("choiae.fan.v1:kspo-dome")!)).toEqual({ seat: "unknown", goodsPreordered: null });
+  });
+});
