@@ -65,9 +65,21 @@ function routeQuery(from: LatLng, to: LatLng): Record<string, string> {
   return { start_x: String(from.lng), start_y: String(from.lat), end_x: String(to.lng), end_y: String(to.lat) };
 }
 
-/** 대중교통 경로. 응답은 parseTransit에 넘긴다. */
-export function fetchTransit(from: LatLng, to: LatLng, options: KakaoClientOptions): Promise<unknown> {
-  return kakaoGet("/v2/routing/publictraffic", routeQuery(from, to), options);
+export type KakaoLang = "en";
+
+export type KakaoLangOption = { lang?: KakaoLang };
+
+export function withLang(query: Record<string, string>, lang: KakaoLang | undefined): Record<string, string> {
+  return lang ? { ...query, lang } : query;
+}
+
+export function fetchTransit(
+  from: LatLng,
+  to: LatLng,
+  options: KakaoClientOptions & KakaoLangOption,
+): Promise<unknown> {
+  const { lang, ...clientOptions } = options;
+  return kakaoGet("/v2/routing/publictraffic", withLang(routeQuery(from, to), lang), clientOptions);
 }
 
 /** 도보 경로. 응답은 parseWalk에 넘긴다. */
