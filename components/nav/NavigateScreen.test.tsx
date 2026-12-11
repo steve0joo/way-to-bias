@@ -1,8 +1,8 @@
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import routeJson from "@/mocks/route.gwanghwamun-kspo.json";
-import type { MoveMode, Route } from "@/types/contracts";
+import type { KoText, MoveMode, Route, SignCheckResult, SignCheckTarget } from "@/types/contracts";
 import type { MapMe } from "@/components/map/KakaoMap";
 import { NavigateScreen } from "./NavigateScreen";
 
@@ -12,6 +12,31 @@ vi.mock("@/components/map/KakaoMap", () => ({
   KakaoMap: (props: { anchors: unknown[]; currentAnchor: number; me: MapMe | null }) => {
     mapProps.last = props;
     return <div data-testid="kakao-map" />;
+  },
+}));
+
+type SheetProps = {
+  target: SignCheckTarget;
+  staffPhrase: KoText;
+  open: boolean;
+  onClose(): void;
+  onResult(r: SignCheckResult): void;
+};
+
+const sheetProps = vi.hoisted(() => ({ last: null as null | SheetProps }));
+
+vi.mock("./SignCheckSheet", () => ({
+  SignCheckSheet: (props: SheetProps) => {
+    sheetProps.last = props;
+    if (!props.open) return null;
+    const result = (verdict: SignCheckResult["verdict"]) => ({ verdict, messageEn: "", readTexts: [], ignored: [] }) as unknown as SignCheckResult;
+    return (
+      <div data-testid="sign-check-sheet">
+        <button onClick={() => props.onResult(result("FOLLOW"))}>Give FOLLOW</button>
+        <button onClick={() => props.onResult(result("NOT_THIS_WAY"))}>Give NOT_THIS_WAY</button>
+        <button onClick={() => props.onClose()}>Close sheet</button>
+      </div>
+    );
   },
 }));
 
@@ -58,13 +83,47 @@ function setup(stepIndex: number, mode: MoveMode = "gps") {
   return { ...handlers, root: utils.container.firstElementChild, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
 }
 
+function setupWalk(initialStep: number, mode: MoveMode) {
+  const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn() };
+  function Walk() {
+    const [stepIndex, setStepIndex] = useState(initialStep);
+    return (
+      <NavigateScreen
+        route={route}
+        stepIndex={stepIndex}
+        mode={mode}
+        simSegmentSec={6}
+        {...handlers}
+        onStep={(i) => {
+          handlers.onStep(i);
+          setStepIndex(i);
+        }}
+      />
+    );
+  }
+  render(<Walk />);
+  return handlers;
+}
+
+function wait(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+function currentStepText() {
+  return screen.getByText(/^Step \d+ of 10$/).textContent;
+}
+
 beforeEach(() => {
   vi.stubGlobal("isSecureContext", true);
   installGeolocation();
   mapProps.last = null;
+  sheetProps.last = null;
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   Reflect.deleteProperty(navigator, "geolocation");
   vi.unstubAllGlobals();
@@ -185,5 +244,86 @@ describe("NavigateScreen", () => {
     expect(mapProps.last?.me).toBeNull();
     sendFix(37.5, 127.0, 12);
     expect(mapProps.last?.me).toEqual({ position: { lat: 37.5, lng: 127.0 }, accuracyM: 12, headingDeg: null });
+  });
+
+  describe("Simulated walk", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    it("walks from step 0 to step 1 after one segment and pauses at the step 4 sign check", () => {
+      setupWalk(0, "sim");
+      wait(6000);
+      expect(currentStepText()).toBe("Step 2 of 10");
+      wait(6000);
+      expect(currentStepText()).toBe("Step 5 of 10");
+      wait(30000);
+      expect(currentStepText()).toBe("Step 5 of 10");
+    });
+
+    it("moves from step 4 to step 5 with Next and pauses again at the board decision point", () => {
+      const { onStep } = setupWalk(4, "sim");
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(onStep).toHaveBeenCalledExactlyOnceWith(5);
+      wait(30000);
+      expect(currentStepText()).toBe("Step 6 of 10");
+      expect(onStep).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the sheet open on FOLLOW and moves to the next step only when the sheet closes", () => {
+      const { onStep } = setupWalk(4, "sim");
+      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
+      expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
+      expect(onStep).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
+      expect(onStep).toHaveBeenCalledExactlyOnceWith(5);
+    });
+
+    it("does not move on close when the last sheet result is not FOLLOW", () => {
+      const { onStep } = setupWalk(4, "sim");
+      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
+      fireEvent.click(screen.getByRole("button", { name: "Give NOT_THIS_WAY" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
+      expect(screen.queryByTestId("sign-check-sheet")).toBeNull();
+      expect(onStep).not.toHaveBeenCalled();
+    });
+
+    it("does not move on FOLLOW in GPS mode", () => {
+      const { onStep } = setupWalk(4, "gps");
+      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
+      expect(onStep).not.toHaveBeenCalled();
+    });
+
+    it("passes the step sign check target and staff phrase to the sheet from Check a sign", () => {
+      setupWalk(4, "sim");
+      expect(screen.queryByTestId("sign-check-sheet")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
+      expect(sheetProps.last?.open).toBe(true);
+      expect(sheetProps.last?.target).toEqual(route.steps[4].signCheck);
+      expect(sheetProps.last?.staffPhrase).toEqual(route.steps[4].staffPhrase);
+    });
+
+    it("calls onMode gps from the toggle and keeps the step", () => {
+      const { onMode, onStep } = setupWalk(2, "sim");
+      fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
+      expect(onMode).toHaveBeenCalledExactlyOnceWith("gps");
+      expect(onStep).not.toHaveBeenCalled();
+      expect(currentStepText()).toBe("Step 3 of 10");
+    });
+
+    it("shows the simulated position on the map with no accuracy", () => {
+      setupWalk(0, "sim");
+      expect(mapProps.last?.me?.accuracyM).toBeNull();
+      expect(mapProps.last?.me?.position).toEqual(route.path[0]);
+      wait(3000);
+      expect(mapProps.last?.me?.accuracyM).toBeNull();
+      expect(mapProps.last?.me?.position).not.toEqual(route.path[0]);
+      expect(mapProps.last?.me?.headingDeg).not.toBeNull();
+    });
   });
 });
