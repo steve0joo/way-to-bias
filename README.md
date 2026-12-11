@@ -44,6 +44,8 @@
    | `X_CONSUMER_SECRET` | X API consumer secret (API Key Secret) |
    | `KAKAO_REST_KEY` | 카카오 REST API 키 |
    | `NEXT_PUBLIC_KAKAO_JS_KEY` | 카카오 JavaScript 키 |
+   | `SEOUL_OPENDATA_KEY` | 서울 열린데이터광장 일반 인증키 (지하철 시간표·역 정보) |
+   | `SEOUL_SUBWAY_REALTIME_KEY` | 서울 열린데이터광장 실시간 지하철 인증키 (실시간 도착) |
    | `MOCK_MODE` | 비워 둡니다 (아래 "키 없이 둘러보기" 참고) |
 
 3. 설치하고 실행합니다.

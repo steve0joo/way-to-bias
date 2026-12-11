@@ -260,11 +260,12 @@ export type QaRequest = {
   venueId: VenueId;
   question: string;
   officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
+  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 예매처 공연 상세 URL. 서버가 이때 실시간으로 읽는다 (ADR-017)
 };
 
 export type Citation = {
-  kind: "venue" | "x_post";
-  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id 또는 XPost.id
+  kind: "venue" | "x_post" | "notice_page";
+  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id, XPost.id 또는 "notice"(공지 페이지)
   quote: string;                // 근거 원문 그대로
   url?: string;
 };
@@ -274,6 +275,7 @@ export type QaAnswer = {
   answerEn: string;
   citations: Citation[];        // grounded면 1개 이상
   staffPhrase?: KoText;         // grounded가 false면 필수: 질문을 한국어로 옮긴 문장
+  noticeStatus?: "read" | "unavailable"; // 요청에 noticeUrl이 있을 때만. unavailable이면 화면이 "Couldn't read the ticket page."를 보인다
 };
 
 // ── 앱 상태와 화면 컴포넌트 (C) ──
@@ -285,6 +287,7 @@ export type AppState = {
   phase: AppPhase;
   venueId?: VenueId;
   poster?: PosterReadResult;
+  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 공연 공지 URL (ADR-017)
   subscription?: Subscription;
   origin?: Origin;
   route?: Route;
