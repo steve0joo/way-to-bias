@@ -55,7 +55,7 @@ function setup(stepIndex: number, mode: MoveMode = "gps") {
     <NavigateScreen route={route} stepIndex={i} mode={mode} simSegmentSec={6} {...handlers} />
   );
   const utils = render(screenAt(stepIndex));
-  return { ...handlers, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
+  return { ...handlers, root: utils.container.firstElementChild, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
 }
 
 beforeEach(() => {
@@ -71,6 +71,21 @@ afterEach(() => {
 });
 
 describe("NavigateScreen", () => {
+  it("fills the height its parent gives it instead of the whole viewport", () => {
+    const { root } = setup(0);
+    expect(root?.classList.contains("h-full")).toBe(true);
+    expect(root?.classList.contains("h-dvh")).toBe(false);
+  });
+
+  it("pins Back and Next at the bottom outside the scrolling step panel", () => {
+    const { root } = setup(0);
+    const controls = screen.getByRole("navigation", { name: "Steps" });
+    expect(root?.lastElementChild).toBe(controls);
+    expect(controls.closest(".overflow-y-auto")).toBeNull();
+    expect(screen.getByRole("button", { name: "Back" }).closest("nav")).toBe(controls);
+    expect(screen.getByRole("button", { name: "Next" }).closest("nav")).toBe(controls);
+  });
+
   it("shows the current step out of the total with Back disabled on the first step", () => {
     setup(0);
     expect(screen.getByText("Step 1 of 10")).toBeTruthy();

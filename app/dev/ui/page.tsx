@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+"use client";
+
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -10,7 +11,6 @@ import type { SignVerdict } from "@/types/contracts";
 const verdicts: SignVerdict[] = ["FOLLOW", "NOT_THIS_WAY", "BOTH_LISTED", "NO_TARGET", "UNREADABLE"];
 
 export default function DevUiPage() {
-  if (process.env.NODE_ENV === "production") notFound();
   return (
     <main className="mx-auto flex w-full max-w-[390px] flex-col gap-section p-page-margin">
       <h1 className="font-display text-headline-md font-bold">UI catalog</h1>

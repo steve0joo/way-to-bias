@@ -49,17 +49,16 @@
   --font-sans: var(--font-instrument-sans), var(--font-noto-sans-kr), sans-serif;
   --font-ko: var(--font-noto-sans-kr), sans-serif;
 
-  /* 글자 크기. sign = 한국어 표지 글자(가장 크게), staff = 직원용 문장(최소 32px) */
-  --text-label-eyebrow: 11px;
-  --text-label-md: 12px;
-  --text-body-sm: 13px;
-  --text-body-md: 14px;
-  --text-title-md: 16px;
-  --text-title-lg: 18px;
-  --text-headline-md: 22px;
-  --text-display-md-mobile: 28px;
-  --text-sign: 24px;
-  --text-staff: 32px;
+  --text-label-eyebrow: 0.75rem;
+  --text-label-md: 0.8125rem;
+  --text-body-sm: 0.875rem;
+  --text-body-md: 1rem;
+  --text-title-md: 1.125rem;
+  --text-title-lg: 1.25rem;
+  --text-headline-md: 1.5rem;
+  --text-display-md-mobile: 1.75rem;
+  --text-sign: 1.5rem;
+  --text-staff: 2rem;
 
   /* 모서리 */
   --radius-sm: 6px;
