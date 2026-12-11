@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
 import venueMock from "@/mocks/venue.kspo-dome.json";
 import type { Origin, Route, RouteStep, Venue } from "@/types/contracts";
+import { normalizeName } from "@/lib/sign/normalize";
 import { buildRoute } from "./buildSteps";
 import { parseTransit, parseWalk, type ParsedTransit, type ParsedWalk } from "./parseKakao";
 
@@ -343,5 +344,48 @@ describe("buildRoute: 출구 번호가 없을 때", () => {
     expect(exit.staffPhrase.ko).toContain("출구");
     expect(exit.staffPhrase.ko).not.toMatch(/\d번 출구/);
     expectPathIndexes(route);
+  });
+});
+
+describe("buildRoute: enNames", () => {
+  it("역 이름의 en을 표에서 가져오고 ko는 그대로 둔다", () => {
+    const route = buildRoute({
+      origin: HONGDAE,
+      venue: GOCHEOK,
+      transit: transit("hongdae-gocheok"),
+      originWalk: walk("origin.hongdae-gocheok"),
+      arrivalWalk: walk("arrival.hongdae-gocheok"),
+      now: NOW,
+      providerName: "kakao",
+      enNames: { stations: { [normalizeName("합정")]: "Hapjeong-EN" }, lines: {} },
+    });
+    const board = ofKind(route, "board")[0];
+    expect(board.firstStop).toEqual({ ko: "합정", en: "Hapjeong-EN" });
+  });
+
+  it("행선지 이름의 en도 표의 값이다 (signCheck, trainDestination)", () => {
+    const route = gwanghwamun({ enNames: { stations: { [normalizeName("마천")]: "Macheon-EN" }, lines: {} } });
+    const board = one(route, "board");
+    expect(board.signCheck!.follow[0]).toEqual({ ko: "마천", en: "Macheon-EN" });
+    expect(board.trainDestination).toEqual({ ko: "마천", en: "Macheon-EN" });
+    expect(board.lookFor).toContainEqual({ ko: "마천행", en: "Bound for Macheon-EN" });
+    expect(board.signCheck!.evidenceEn).toBe(gwanghwamun().steps.find((s) => s.kind === "board")!.signCheck!.evidenceEn);
+  });
+
+  it("데이터에 없는 노선은 표의 영어 노선 이름을 쓴다", () => {
+    const parsed = transit("gwanghwamun-kspo");
+    const ride = parsed.segments.find((s) => s.kind === "ride")!;
+    if (ride.kind === "ride") ride.lineName = "신분당선";
+    const route = gwanghwamun({
+      transit: parsed,
+      enNames: { stations: {}, lines: { 신분당선: "Shinbundang Line" } },
+    });
+    const board = one(route, "board");
+    expect(board.line?.name).toEqual({ ko: "신분당선", en: "Shinbundang Line" });
+    expect(board.line?.color).toBe("#888888");
+  });
+
+  it("enNames가 null이거나 없으면 결과가 같다", () => {
+    expect(gwanghwamun({ enNames: null })).toEqual(gwanghwamun());
   });
 });
