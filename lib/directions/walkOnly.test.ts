@@ -105,7 +105,7 @@ describe("buildWalkRoute", () => {
   });
 
   it("id·createdAt·provider는 buildRoute와 같은 규칙", () => {
-    expect(route.id).toBe(`route-${venue.id}-${now}`);
+    expect(route.id).toBe(`route-${venue.id}-walk-${now}`);
     expect(route.createdAt).toBe(now);
     expect(route.provider).toEqual({ name: "kakao", fetchedAt: now });
     expect(route.venueId).toBe(venue.id);
