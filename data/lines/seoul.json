@@ -1,0 +1,500 @@
+{
+  "lines": [
+    {
+      "id": "1",
+      "name": {
+        "ko": "1호선",
+        "en": "Line 1"
+      },
+      "color": "#0052A4",
+      "runs": [
+        {
+          "id": "1-gyeongin",
+          "stations": [
+            "서울역",
+            "남영",
+            "용산",
+            "노량진",
+            "대방",
+            "신길",
+            "영등포",
+            "신도림",
+            "구로",
+            "구일",
+            "개봉",
+            "오류동",
+            "온수",
+            "역곡",
+            "소사",
+            "부천",
+            "중동",
+            "송내",
+            "부개",
+            "부평",
+            "백운",
+            "동암",
+            "간석",
+            "주안",
+            "도화",
+            "제물포",
+            "도원",
+            "동인천",
+            "인천"
+          ],
+          "startTerminals": [
+            "소요산",
+            "연천",
+            "동두천",
+            "양주",
+            "의정부",
+            "광운대",
+            "청량리"
+          ],
+          "endTerminals": [
+            "인천",
+            "동인천"
+          ],
+          "source": {
+            "label": "직접 작성: Wikipedia 수도권 전철 1호선 역 목록, 서울역~구일은 카카오 경로 응답(2026-12-10)과 대조. 종착역 목록 미검증",
+            "checkedAt": "2026-12-11"
+          }
+        },
+        {
+          "id": "1-gyeongbu",
+          "stations": [
+            "서울역",
+            "남영",
+            "용산",
+            "노량진",
+            "대방",
+            "신길",
+            "영등포",
+            "신도림",
+            "구로",
+            "가산디지털단지",
+            "독산",
+            "금천구청",
+            "석수",
+            "관악",
+            "안양",
+            "명학",
+            "금정"
+          ],
+          "startTerminals": [
+            "소요산",
+            "연천",
+            "동두천",
+            "양주",
+            "의정부",
+            "광운대",
+            "청량리"
+          ],
+          "endTerminals": [
+            "신창",
+            "천안",
+            "병점",
+            "서동탄",
+            "광명"
+          ],
+          "source": {
+            "label": "직접 작성: Wikipedia 수도권 전철 1호선 역 목록, 서울역~구일은 카카오 경로 응답(2026-12-10)과 대조. 종착역 목록 미검증",
+            "checkedAt": "2026-12-11"
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "name": {
+        "ko": "2호선",
+        "en": "Line 2"
+      },
+      "color": "#00A84D",
+      "runs": []
+    },
+    {
+      "id": "3",
+      "name": {
+        "ko": "3호선",
+        "en": "Line 3"
+      },
+      "color": "#EF7C1C",
+      "runs": []
+    },
+    {
+      "id": "4",
+      "name": {
+        "ko": "4호선",
+        "en": "Line 4"
+      },
+      "color": "#00A5DE",
+      "runs": []
+    },
+    {
+      "id": "5",
+      "name": {
+        "ko": "5호선",
+        "en": "Line 5"
+      },
+      "color": "#996CAC",
+      "runs": [
+        {
+          "id": "5-macheon",
+          "stations": [
+            "방화",
+            "개화산",
+            "김포공항",
+            "송정",
+            "마곡",
+            "발산",
+            "우장산",
+            "화곡",
+            "까치산",
+            "신정",
+            "목동",
+            "오목교",
+            "양평",
+            "영등포구청",
+            "영등포시장",
+            "신길",
+            "여의도",
+            "여의나루",
+            "마포",
+            "공덕",
+            "애오개",
+            "충정로",
+            "서대문",
+            "광화문",
+            "종로3가",
+            "을지로4가",
+            "동대문역사문화공원",
+            "청구",
+            "신금호",
+            "행당",
+            "왕십리",
+            "마장",
+            "답십리",
+            "장한평",
+            "군자",
+            "아차산",
+            "광나루",
+            "천호",
+            "강동",
+            "둔촌동",
+            "올림픽공원",
+            "방이",
+            "오금",
+            "개롱",
+            "거여",
+            "마천"
+          ],
+          "startTerminals": [
+            "방화"
+          ],
+          "endTerminals": [
+            "마천"
+          ],
+          "source": {
+            "label": "직접 작성: Wikipedia 서울 지하철 5호선 역 목록, 광화문~올림픽공원은 카카오 경로 응답(2026-12-10)과 대조",
+            "checkedAt": "2026-12-11"
+          }
+        },
+        {
+          "id": "5-hanam",
+          "stations": [
+            "방화",
+            "개화산",
+            "김포공항",
+            "송정",
+            "마곡",
+            "발산",
+            "우장산",
+            "화곡",
+            "까치산",
+            "신정",
+            "목동",
+            "오목교",
+            "양평",
+            "영등포구청",
+            "영등포시장",
+            "신길",
+            "여의도",
+            "여의나루",
+            "마포",
+            "공덕",
+            "애오개",
+            "충정로",
+            "서대문",
+            "광화문",
+            "종로3가",
+            "을지로4가",
+            "동대문역사문화공원",
+            "청구",
+            "신금호",
+            "행당",
+            "왕십리",
+            "마장",
+            "답십리",
+            "장한평",
+            "군자",
+            "아차산",
+            "광나루",
+            "천호",
+            "강동",
+            "길동",
+            "굽은다리",
+            "명일",
+            "고덕",
+            "상일동",
+            "강일",
+            "미사",
+            "하남풍산",
+            "하남시청",
+            "하남검단산"
+          ],
+          "startTerminals": [
+            "방화"
+          ],
+          "endTerminals": [
+            "하남검단산"
+          ],
+          "source": {
+            "label": "직접 작성: Wikipedia 서울 지하철 5호선 역 목록, 광화문~올림픽공원은 카카오 경로 응답(2026-12-10)과 대조",
+            "checkedAt": "2026-12-11"
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "name": {
+        "ko": "6호선",
+        "en": "Line 6"
+      },
+      "color": "#CD7C2F",
+      "runs": []
+    },
+    {
+      "id": "7",
+      "name": {
+        "ko": "7호선",
+        "en": "Line 7"
+      },
+      "color": "#747F00",
+      "runs": []
+    },
+    {
+      "id": "8",
+      "name": {
+        "ko": "8호선",
+        "en": "Line 8"
+      },
+      "color": "#E6186C",
+      "runs": []
+    },
+    {
+      "id": "9",
+      "name": {
+        "ko": "9호선",
+        "en": "Line 9"
+      },
+      "color": "#BDB092",
+      "runs": [
+        {
+          "id": "9-main",
+          "stations": [
+            "개화",
+            "김포공항",
+            "공항시장",
+            "신방화",
+            "마곡나루",
+            "양천향교",
+            "가양",
+            "증미",
+            "등촌",
+            "염창",
+            "신목동",
+            "선유도",
+            "당산",
+            "국회의사당",
+            "여의도",
+            "샛강",
+            "노량진",
+            "노들",
+            "흑석",
+            "동작",
+            "구반포",
+            "신반포",
+            "고속터미널",
+            "사평",
+            "신논현",
+            "언주",
+            "선정릉",
+            "삼성중앙",
+            "봉은사",
+            "종합운동장",
+            "삼전",
+            "석촌고분",
+            "석촌",
+            "송파나루",
+            "한성백제",
+            "올림픽공원",
+            "둔촌오륜",
+            "중앙보훈병원"
+          ],
+          "startTerminals": [
+            "개화",
+            "김포공항"
+          ],
+          "endTerminals": [
+            "중앙보훈병원"
+          ],
+          "source": {
+            "label": "직접 작성: Wikipedia 서울 지하철 9호선 역 목록, 당산~올림픽공원은 카카오 경로 응답(2026-12-11)과 대조",
+            "checkedAt": "2026-12-11"
+          }
+        }
+      ]
+    }
+  ],
+  "stationEn": {
+    "방화": "Banghwa",
+    "개화산": "Gaehwasan",
+    "김포공항": "Gimpo International Airport",
+    "송정": "Songjeong",
+    "마곡": "Magok",
+    "발산": "Balsan",
+    "우장산": "Ujangsan",
+    "화곡": "Hwagok",
+    "까치산": "Kkachisan",
+    "신정": "Sinjeong",
+    "목동": "Mok-dong",
+    "오목교": "Omokgyo",
+    "양평": "Yangpyeong",
+    "영등포구청": "Yeongdeungpo-gu Office",
+    "영등포시장": "Yeongdeungpo Market",
+    "신길": "Singil",
+    "여의도": "Yeouido",
+    "여의나루": "Yeouinaru",
+    "마포": "Mapo",
+    "공덕": "Gongdeok",
+    "애오개": "Aeogae",
+    "충정로": "Chungjeongno",
+    "서대문": "Seodaemun",
+    "광화문": "Gwanghwamun",
+    "종로3가": "Jongno 3-ga",
+    "을지로4가": "Euljiro 4-ga",
+    "동대문역사문화공원": "Dongdaemun History & Culture Park",
+    "청구": "Cheonggu",
+    "신금호": "Singeumho",
+    "행당": "Haengdang",
+    "왕십리": "Wangsimni",
+    "마장": "Majang",
+    "답십리": "Dapsimni",
+    "장한평": "Janghanpyeong",
+    "군자": "Gunja",
+    "아차산": "Achasan",
+    "광나루": "Gwangnaru",
+    "천호": "Cheonho",
+    "강동": "Gangdong",
+    "둔촌동": "Dunchon-dong",
+    "올림픽공원": "Olympic Park",
+    "방이": "Bangi",
+    "오금": "Ogeum",
+    "개롱": "Gaerong",
+    "거여": "Geoyeo",
+    "마천": "Macheon",
+    "길동": "Gildong",
+    "굽은다리": "Gubeundari",
+    "명일": "Myeongil",
+    "고덕": "Godeok",
+    "상일동": "Sangil-dong",
+    "강일": "Gangil",
+    "미사": "Misa",
+    "하남풍산": "Hanam Pungsan",
+    "하남시청": "Hanam City Hall",
+    "하남검단산": "Hanam Geomdansan",
+    "서울역": "Seoul Station",
+    "남영": "Namyeong",
+    "용산": "Yongsan",
+    "노량진": "Noryangjin",
+    "대방": "Daebang",
+    "영등포": "Yeongdeungpo",
+    "신도림": "Sindorim",
+    "구로": "Guro",
+    "구일": "Guil",
+    "개봉": "Gaebong",
+    "오류동": "Oryu-dong",
+    "온수": "Onsu",
+    "역곡": "Yeokgok",
+    "소사": "Sosa",
+    "부천": "Bucheon",
+    "중동": "Jung-dong",
+    "송내": "Songnae",
+    "부개": "Bugae",
+    "부평": "Bupyeong",
+    "백운": "Baegun",
+    "동암": "Dongam",
+    "간석": "Ganseok",
+    "주안": "Juan",
+    "도화": "Dohwa",
+    "제물포": "Jemulpo",
+    "도원": "Dowon",
+    "동인천": "Dongincheon",
+    "인천": "Incheon",
+    "가산디지털단지": "Gasan Digital Complex",
+    "독산": "Doksan",
+    "금천구청": "Geumcheon-gu Office",
+    "석수": "Seoksu",
+    "관악": "Gwanak",
+    "안양": "Anyang",
+    "명학": "Myeonghak",
+    "금정": "Geumjeong",
+    "신창": "Sinchang",
+    "천안": "Cheonan",
+    "병점": "Byeongjeom",
+    "서동탄": "Seodongtan",
+    "광명": "Gwangmyeong",
+    "소요산": "Soyosan",
+    "연천": "Yeoncheon",
+    "동두천": "Dongducheon",
+    "양주": "Yangju",
+    "의정부": "Uijeongbu",
+    "광운대": "Kwangwoon Univ.",
+    "청량리": "Cheongnyangni",
+    "개화": "Gaehwa",
+    "공항시장": "Airport Market",
+    "신방화": "Sinbanghwa",
+    "마곡나루": "Magongnaru",
+    "양천향교": "Yangcheon Hyanggyo",
+    "가양": "Gayang",
+    "증미": "Jeungmi",
+    "등촌": "Deungchon",
+    "염창": "Yeomchang",
+    "신목동": "Sinmok-dong",
+    "선유도": "Seonyudo",
+    "당산": "Dangsan",
+    "국회의사당": "National Assembly",
+    "샛강": "Saetgang",
+    "노들": "Nodeul",
+    "흑석": "Heukseok",
+    "동작": "Dongjak",
+    "구반포": "Gubanpo",
+    "신반포": "Sinbanpo",
+    "고속터미널": "Express Bus Terminal",
+    "사평": "Sapyeong",
+    "신논현": "Sinnonhyeon",
+    "언주": "Eonju",
+    "선정릉": "Seonjeongneung",
+    "삼성중앙": "Samseong Jungang",
+    "봉은사": "Bongeunsa",
+    "종합운동장": "Sports Complex",
+    "삼전": "Samjeon",
+    "석촌고분": "Seokchon Gobun",
+    "석촌": "Seokchon",
+    "송파나루": "Songpanaru",
+    "한성백제": "Hanseong Baekje",
+    "둔촌오륜": "Dunchon Oryun",
+    "중앙보훈병원": "VHS Medical Center"
+  }
+}
