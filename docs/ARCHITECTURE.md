@@ -317,7 +317,7 @@ export async function callClaudeJson<T>(args: {
 
 | 엔티티 | 저장 위치 | 바뀌는 때 |
 |---|---|---|
-| `Venue` (공연장 2곳) | `data/venues/<id>.json` | 12/11 A가 입력. 항목마다 `source` 필수. 못 찾은 항목은 넣지 않는다 |
+| `Venue` (공연장 2곳) | `data/venues/<id>.json` | 12/11 A가 입력. 항목마다 `source` 필수. 못 찾은 항목은 넣지 않는다. 공연장에 늘 있는 시설만 두고 `events`는 비우며 `eventSpecific: true` 시설은 넣지 않는다(PRD v15.0). 공연 정보는 포스터에서 읽은 공연으로 공지 에이전트와 공식 계정 글이 가져온다 |
 | 노선 데이터 | `data/lines/*.json` | 12/11 B가 입력. 노선 이름·색과 폴백용 계통 (ADR-015) |
 | 서울 열린데이터의 역 정보·시간표 | 서버 메모리 | 처음 부를 때. 저장소에 넣지 않는다 |
 | `Subscription`, `AppState`, 본 알림 id | 클라이언트 `localStorage` | 앱 사용 중 |

@@ -70,8 +70,10 @@ describe("공연장 데이터", () => {
     for (const x of a) for (const y of b) expect(x.includes(y) || y.includes(x)).toBe(false);
   });
 
-  it("시연 공연이 KSPO DOME에 있다", () => {
-    const e = getVenue("kspo-dome")!.events.find((e) => e.artist === "BOYNEXTDOOR");
-    expect(e?.dates).toEqual(["2026-07-17", "2026-07-18", "2026-07-19"]);
+  it("공연장 데이터에는 공연마다 바뀌는 정보가 없다 (다른 공연 주소에 그 공연 정보가 섞이지 않게)", () => {
+    for (const v of VENUES) {
+      expect(v.events).toEqual([]);
+      expect(v.facilities.filter((f) => f.eventSpecific).map((f) => f.id)).toEqual([]);
+    }
   });
 });

@@ -94,38 +94,6 @@
       }
     },
     {
-      "id": "kspo-entry-id-check",
-      "kind": "entrance",
-      "name": { "ko": "입장 본인 확인", "en": "Entry ID check" },
-      "where": {
-        "ko": "공연장 현장 (정확한 위치는 공지에 없음)",
-        "en": "At the venue (the exact spot is not in the notice)"
-      },
-      "notesEn": "BOYNEXTDOOR 'KNOCK ON Vol.2': identity is checked on site with Face Pass or IN-PASS. You must get and wear an entry wristband after the check. Bring a valid ID matching the ticket buyer's name. Entry times differ by ticket and section, so check the time for your seat.",
-      "eventSpecific": true,
-      "source": {
-        "label": "NOL 티켓 공연 상세 (입장 안내)",
-        "url": "https://nol.yanolja.com/ticket/products/26007138",
-        "checkedAt": "2026-12-10"
-      }
-    },
-    {
-      "id": "kspo-ticket-mobile-only",
-      "kind": "ticket_box",
-      "name": { "ko": "티켓 수령", "en": "Ticket pickup" },
-      "where": {
-        "ko": "현장 수령 없음 (모바일 티켓 전용, 휠체어석만 현장 수령)",
-        "en": "No on-site pickup (mobile tickets only; wheelchair seats are picked up on site)"
-      },
-      "notesEn": "BOYNEXTDOOR 'KNOCK ON Vol.2' uses mobile tickets only. No paper tickets, no delivery, no on-site pickup. Open your mobile ticket before you leave because mobile data can be slow at the venue. Wheelchair-seat tickets are picked up on site by the buyer with a disability card and a physical ID.",
-      "eventSpecific": true,
-      "source": {
-        "label": "NOL 티켓 공연 상세 (공지사항·휠체어석 안내)",
-        "url": "https://nol.yanolja.com/ticket/products/26007138",
-        "checkedAt": "2026-12-10"
-      }
-    },
-    {
       "id": "kspo-dome-store-2f",
       "kind": "other",
       "name": { "ko": "올림픽공원 매점 KSPO 1·2·5·6호점", "en": "Olympic Park snack shops (KSPO branches 1, 2, 5, 6)" },
@@ -168,23 +136,7 @@
       }
     }
   ],
-  "events": [
-    {
-      "id": "boynextdoor-2026-seoul",
-      "artist": "BOYNEXTDOOR",
-      "title": {
-        "ko": "BOYNEXTDOOR TOUR ‘KNOCK ON Vol.2’ IN SEOUL",
-        "en": "BOYNEXTDOOR TOUR 'KNOCK ON Vol.2' IN SEOUL"
-      },
-      "dates": ["2026-07-17", "2026-07-18", "2026-07-19"],
-      "goods": [],
-      "source": {
-        "label": "NOL 티켓 공연 상세",
-        "url": "https://nol.yanolja.com/ticket/products/26007138",
-        "checkedAt": "2026-12-10"
-      }
-    }
-  ],
+  "events": [],
   "sources": [
     { "label": "KSPO DOME 시설 안내 (KSPO&CO)", "url": "https://www.ksponco.or.kr/menu.es?mid=a10405060100", "checkedAt": "2026-12-10" },
     { "label": "오시는 길 (KSPO&CO)", "url": "https://www.ksponco.or.kr/menu.es?mid=a10605000000", "checkedAt": "2026-12-10" },
