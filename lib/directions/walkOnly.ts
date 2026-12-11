@@ -47,11 +47,11 @@ export function buildWalkRoute(input: {
   const steps: RouteStep[] = drafts.map((d, index) => ({ id: `s${String(index).padStart(2, "0")}`, index, ...d }));
 
   return {
-    id: `route-${venue.id}-${now}`,
+    id: `route-${venue.id}-walk-${now}`,
     venueId: venue.id,
     origin,
     createdAt: now,
-    summary: { totalMinutes: minutes, transfers: 0, walkMeters: walk.distanceM, lines: [] },
+    summary: { totalMinutes: minutes, transfers: 0, walkMeters: walk.distanceM, lines: [], mode: "walk" },
     path: pb.path,
     steps,
     provider: { name: providerName, fetchedAt: now },

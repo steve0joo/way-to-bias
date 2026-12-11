@@ -35,6 +35,18 @@ describe("readSign", () => {
     expect(r.readTexts).toEqual([{ text: "하남검단산", role: "destination", arrow: null, match: "avoid" }]);
   });
 
+  it("네 방향 밖의 화살표 값은 null로 읽는다", async () => {
+    const { callJson } = fakeCall({
+      legible: true,
+      texts: [
+        { text: "마천", role: "destination", arrow: "north" },
+        { text: "방화", role: "destination", arrow: "left" },
+      ],
+    });
+    const r = await readSign(image, board, callJson);
+    expect(r.readTexts.map((t) => t.arrow)).toEqual([null, "left"]);
+  });
+
   it("legible: false → UNREADABLE", async () => {
     const { callJson } = fakeCall({ legible: false, texts: [] });
     expect((await readSign(image, board, callJson)).verdict).toBe("UNREADABLE");

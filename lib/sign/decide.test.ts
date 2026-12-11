@@ -145,10 +145,59 @@ describe("decideSign BOTH_LISTED 방향", () => {
     expect(r.staffPhrase).toBeDefined();
   });
 
-  it("avoid 글자에 화살표가 없으면 방향을 말하지 않는다", () => {
+  it("follow에만 화살표가 있으면 그 방향을 말한다 (역명판: 다음 역에만 화살표)", () => {
+    const r = decide([
+      { text: "마천", role: "destination", arrow: "right" },
+      { text: "Macheon", role: "destination", arrow: "right" },
+      { text: "방화", role: "destination", arrow: null },
+      { text: "Banghwa", role: "destination", arrow: null },
+    ]);
+    expect(r.verdict).toBe("BOTH_LISTED");
+    expect(r.nextActionEn).toContain("right");
+    expect(r.nextActionEn).toContain("마천 Macheon");
+    expect(r.staffPhrase).toBeUndefined();
+  });
+
+  it("역명판: 방향 문장은 표지에서 화살표가 붙은 follow 이름을 말한다", () => {
+    const r = decide(
+      [
+        { text: "서대문", role: "destination", arrow: null },
+        { text: "광화문", role: "destination", arrow: null },
+        { text: "종로3가", role: "destination", arrow: "right" },
+      ],
+      platform,
+    );
+    expect(r.verdict).toBe("BOTH_LISTED");
+    expect(r.nextActionEn).toContain("right");
+    expect(r.nextActionEn).toContain("종로3가");
+    expect(r.nextActionEn).not.toContain("마천");
+    expect(r.staffPhrase).toBeUndefined();
+  });
+
+  it("avoid에만 화살표가 있으면 방향을 말하지 않는다", () => {
+    const r = decide([
+      { text: "마천", role: "destination" },
+      { text: "방화", role: "destination", arrow: "left" },
+    ]);
+    expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
+    expect(r.staffPhrase).toBeDefined();
+  });
+
+  it("follow 화살표가 두 방향이면 방향을 말하지 않는다", () => {
+    const r = decide([
+      { text: "마천", role: "destination", arrow: "right" },
+      { text: "Macheon", role: "destination", arrow: "left" },
+      { text: "방화", role: "destination" },
+    ]);
+    expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
+    expect(r.staffPhrase).toBeDefined();
+  });
+
+  it("화살표 없는 avoid가 있어도 follow와 같은 화살표의 avoid가 있으면 방향을 말하지 않는다", () => {
     const r = decide([
       { text: "마천", role: "destination", arrow: "right" },
       { text: "방화", role: "destination" },
+      { text: "하남검단산", role: "destination", arrow: "right" },
     ]);
     expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
     expect(r.staffPhrase).toBeDefined();
