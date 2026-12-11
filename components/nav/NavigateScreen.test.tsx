@@ -3,14 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import routeJson from "@/mocks/route.gwanghwamun-kspo.json";
 import walkRouteJson from "@/mocks/route.walk.json";
+import busRouteJson from "@/mocks/route.bus.json";
 import type { KoText, MoveMode, Route, SignCheckResult, SignCheckTarget } from "@/types/contracts";
 import type { MapMe } from "@/components/map/KakaoMap";
 import { NavigateScreen } from "./NavigateScreen";
 
-const mapProps = vi.hoisted(() => ({ last: null as null | { anchors: unknown[]; currentAnchor: number; me: MapMe | null } }));
+type MapProps = { anchors: unknown[]; currentAnchor: number; me: MapMe | null; fit?: "route" };
+
+const mapProps = vi.hoisted(() => ({ last: null as null | MapProps }));
 
 vi.mock("@/components/map/KakaoMap", () => ({
-  KakaoMap: (props: { anchors: unknown[]; currentAnchor: number; me: MapMe | null }) => {
+  KakaoMap: (props: MapProps) => {
     mapProps.last = props;
     return <div data-testid="kakao-map" />;
   },
@@ -75,13 +78,25 @@ function sendDenied() {
   });
 }
 
-function setup(stepIndex: number, mode: MoveMode = "gps", followed: Route = route) {
+type View = "overview" | "guide";
+
+function setup(
+  stepIndex: number,
+  mode: MoveMode = "gps",
+  { view = "guide", followed = route }: { view?: View; followed?: Route } = {},
+) {
   const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
-  const screenAt = (i: number) => (
-    <NavigateScreen route={followed} stepIndex={i} mode={mode} simSegmentSec={6} {...handlers} />
+  const screenWith = (shown: Route, i: number) => (
+    <NavigateScreen route={shown} stepIndex={i} mode={mode} simSegmentSec={6} {...handlers} />
   );
-  const utils = render(screenAt(stepIndex));
-  return { ...handlers, root: utils.container.firstElementChild, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
+  const utils = render(screenWith(followed, stepIndex));
+  if (stepIndex === 0 && view === "guide") fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+  return {
+    ...handlers,
+    root: utils.container.firstElementChild,
+    rerenderAt: (i: number) => utils.rerender(screenWith(followed, i)),
+    rerenderWith: (shown: Route, i: number) => utils.rerender(screenWith(shown, i)),
+  };
 }
 
 function setupWalk(initialStep: number, mode: MoveMode) {
@@ -103,6 +118,7 @@ function setupWalk(initialStep: number, mode: MoveMode) {
     );
   }
   render(<Walk />);
+  if (initialStep === 0) fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
   return handlers;
 }
 
@@ -113,7 +129,8 @@ function wait(ms: number) {
 }
 
 function currentStepText() {
-  return screen.getByText(/^Step \d+ of 10$/).textContent;
+  const count = screen.getByRole("button", { name: "All steps" }).textContent?.match(/(\d+) \/ (\d+)/);
+  return count ? `Step ${count[1]} of ${count[2]}` : null;
 }
 
 beforeEach(() => {
@@ -140,7 +157,9 @@ describe("NavigateScreen", () => {
   it("pins Back and Next at the bottom outside the scrolling step panel", () => {
     const { root } = setup(0);
     const controls = screen.getByRole("navigation", { name: "Steps" });
-    expect(root?.lastElementChild).toBe(controls);
+    const bottomChain: Element[] = [];
+    for (let el = root?.lastElementChild; el; el = el.lastElementChild) bottomChain.push(el);
+    expect(bottomChain).toContain(controls);
     expect(controls.closest(".overflow-y-auto")).toBeNull();
     expect(screen.getByRole("button", { name: "Back" }).closest("nav")).toBe(controls);
     expect(screen.getByRole("button", { name: "Next" }).closest("nav")).toBe(controls);
@@ -218,48 +237,145 @@ describe("NavigateScreen", () => {
     expect(screen.getByRole("button", { name: "Try Simulated walk" })).toBeTruthy();
   });
 
-  it("calls onChangeOrigin from Change start", () => {
-    const { onChangeOrigin } = setup(0);
-    fireEvent.click(screen.getByRole("button", { name: "Change start" }));
+  it("calls onChangeOrigin from Change in the overview", () => {
+    const { onChangeOrigin } = setup(0, "gps", { view: "overview" });
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(onChangeOrigin).toHaveBeenCalledExactlyOnceWith();
   });
 
   describe("Other routes", () => {
-    it("shows Other routes on every step when the route has alternatives", () => {
-      const { rerenderAt } = setup(0);
-      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
-      rerenderAt(5);
-      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
-      rerenderAt(9);
-      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
+    it("shows the alternative routes in the overview and not in the guide", () => {
+      setup(0, "gps", { view: "overview" });
+      expect(screen.getByRole("button", { name: /Bus/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      expect(screen.queryByRole("button", { name: /Bus/ })).toBeNull();
+      expect(screen.queryByRole("list", { name: "Routes" })).toBeNull();
     });
 
-    it("hides Other routes when the route has no alternatives", () => {
-      setup(0, "gps", walkRouteJson as Route);
-      expect(screen.queryByRole("button", { name: "Other routes" })).toBeNull();
+    it("shows only the current route row when the route has no alternatives", () => {
+      setup(0, "gps", { view: "overview", followed: walkRouteJson as Route });
+      const routes = screen.getByRole("list", { name: "Routes" });
+      expect(within(routes).getAllByRole("listitem")).toHaveLength(1);
+      expect(within(routes).queryByRole("button")).toBeNull();
     });
 
-    it("hides Other routes when the alternatives are empty", () => {
-      setup(0, "gps", { ...route, alternatives: [] });
-      expect(screen.queryByRole("button", { name: "Other routes" })).toBeNull();
+    it("shows only the current route row when the alternatives are empty", () => {
+      setup(0, "gps", { view: "overview", followed: { ...route, alternatives: [] } });
+      const routes = screen.getByRole("list", { name: "Routes" });
+      expect(within(routes).getAllByRole("listitem")).toHaveLength(1);
+      expect(within(routes).queryByRole("button")).toBeNull();
     });
 
-    it("opens the Other routes sheet and switches to the bus route once, closing the sheet", () => {
-      const { onSwitchRoute } = setup(3);
-      fireEvent.click(screen.getByRole("button", { name: "Other routes" }));
-      const sheet = screen.getByRole("dialog", { name: "Other routes" });
-      fireEvent.click(within(sheet).getByRole("button", { name: /Bus/ }));
+    it("switches to the bus route once from its row and stays in the overview", () => {
+      const { onSwitchRoute } = setup(0, "gps", { view: "overview" });
+      fireEvent.click(screen.getByRole("button", { name: /Bus/ }));
       expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
-      expect(screen.queryByRole("dialog", { name: "Other routes" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Guide me" })).toBeTruthy();
+      expect(screen.queryByRole("navigation", { name: "Steps" })).toBeNull();
     });
 
-    it("closes the sheet with Close without switching the route", () => {
-      const { onSwitchRoute } = setup(3);
-      fireEvent.click(screen.getByRole("button", { name: "Other routes" }));
-      const sheet = screen.getByRole("dialog", { name: "Other routes" });
-      fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
-      expect(screen.queryByRole("dialog", { name: "Other routes" })).toBeNull();
+    it("does not switch the route from the current route row", () => {
+      const { onSwitchRoute } = setup(0, "gps", { view: "overview" });
+      const current = within(screen.getByRole("list", { name: "Routes" })).getAllByRole("listitem")[0];
+      expect(within(current).queryByRole("button")).toBeNull();
+      fireEvent.click(current);
       expect(onSwitchRoute).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("overview and guide views", () => {
+    it("opens the overview on step 0 and the guide on step 3", () => {
+      setup(0, "gps", { view: "overview" });
+      expect(screen.getByRole("button", { name: "Guide me" })).toBeTruthy();
+      expect(screen.queryByRole("navigation", { name: "Steps" })).toBeNull();
+      cleanup();
+      setup(3, "gps", { view: "overview" });
+      expect(screen.getByRole("navigation", { name: "Steps" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Guide me" })).toBeNull();
+    });
+
+    it("does not advance on a GPS fix at s00 in the overview, and advances after Guide me", () => {
+      const { onStep } = setup(0, "gps", { view: "overview" });
+      sendFix(s00.lat, s00.lng, 10);
+      expect(onStep).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      sendFix(s00.lat, s00.lng, 10);
+      expect(onStep).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it("does not watch the position in the overview", () => {
+      const geolocation = installGeolocation();
+      setup(0, "gps", { view: "overview" });
+      expect(geolocation.watchPosition).not.toHaveBeenCalled();
+    });
+
+    it("does not run the simulated walk in the overview", () => {
+      vi.useFakeTimers();
+      const { onStep } = setup(0, "sim", { view: "overview" });
+      wait(30000);
+      expect(onStep).not.toHaveBeenCalled();
+    });
+
+    it("passes the current time to the overview arrival estimate and keeps it fresh", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-12T09:00:00+09:00"));
+      setup(0, "gps", { view: "overview" });
+      expect(route.summary.totalMinutes).toBe(48);
+      expect(screen.getByText("Arrive about 09:48 if you leave now")).toBeTruthy();
+      wait(10 * 60_000);
+      expect(screen.getByText("Arrive about 09:58 if you leave now")).toBeTruthy();
+    });
+
+    it("returns to the overview with Close guide and back to the same step with Guide me", () => {
+      setup(3);
+      fireEvent.click(screen.getByRole("button", { name: "Close guide" }));
+      expect(screen.getByRole("button", { name: "Guide me" })).toBeTruthy();
+      expect(screen.queryByRole("navigation", { name: "Steps" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      expect(screen.getByRole("heading", { level: 2, name: route.steps[3].titleEn })).toBeTruthy();
+    });
+
+    it("picks the sixth step from All steps", () => {
+      const { onStep } = setup(2);
+      fireEvent.click(screen.getByRole("button", { name: "All steps" }));
+      const sheet = screen.getByRole("dialog", { name: "All steps" });
+      fireEvent.click(within(sheet).getByRole("button", { name: /Board a train bound for/ }));
+      expect(onStep).toHaveBeenCalledExactlyOnceWith(5);
+    });
+
+    it("fits the whole route on the overview map and follows the step on the guide map", () => {
+      setup(0, "gps", { view: "overview" });
+      expect(mapProps.last?.fit).toBe("route");
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      expect(mapProps.last?.fit).toBeUndefined();
+    });
+
+    it("keeps Step progress and the Steps navigation in the guide sheet, outside its scroll area", () => {
+      setup(3);
+      const sheet = screen.getByTestId("guide-sheet");
+      const progress = within(sheet).getByRole("progressbar", { name: "Step progress" });
+      const steps = within(sheet).getByRole("navigation", { name: "Steps" });
+      expect(within(steps).getByRole("button", { name: "Back" })).toBeTruthy();
+      expect(within(steps).getByRole("button", { name: "Next" })).toBeTruthy();
+      expect(steps.closest(".overflow-y-auto")).toBeNull();
+      expect(progress.closest(".overflow-y-auto")).toBeNull();
+      expect(within(sheet).getByText(route.steps[3].instructionEn).closest(".overflow-y-auto")).toBeTruthy();
+    });
+
+    it("shows 1 / 7 and seven progress cells after switching to the bus route", () => {
+      const { rerenderWith } = setup(3);
+      rerenderWith(busRouteJson as Route, 0);
+      expect(screen.getByRole("button", { name: "All steps" }).textContent).toContain("1 / 7");
+      expect(screen.getByRole("progressbar", { name: "Step progress" }).getAttribute("aria-valuemax")).toBe("7");
+    });
+
+    it("announces the current step in one polite status region in the guide", () => {
+      const { rerenderAt } = setup(3);
+      const status = screen.getByRole("status");
+      expect(status.getAttribute("aria-live")).toBe("polite");
+      rerenderAt(4);
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(screen.getByRole("status").textContent).toBe(`Step 5 of 10: ${route.steps[4].titleEn}`);
     });
   });
 

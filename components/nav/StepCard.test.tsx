@@ -6,7 +6,6 @@ import type { Route, RouteStep } from "@/types/contracts";
 import { StepCard } from "./StepCard";
 
 const route = mockRoute as Route;
-const total = route.steps.length;
 const busRoute = mockBusRoute as Route;
 
 function busStepById(id: string): RouteStep {
@@ -32,15 +31,16 @@ afterEach(cleanup);
 
 describe("StepCard", () => {
   describe("board step (s05)", () => {
-    it("shows the step count and title", () => {
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={() => {}} />);
+    it("does not draw the step banner", () => {
+      render(<StepCard step={stepById("s05")} onCheckSign={() => {}} />);
 
-      expect(screen.getByText("Step 6 of 10")).toBeTruthy();
-      expect(screen.getByText("Board a train bound for 마천 Macheon")).toBeTruthy();
+      expect(screen.queryByText(/^Step \d+ of \d+$/)).toBeNull();
+      expect(screen.queryByText("Board a train bound for 마천 Macheon")).toBeNull();
+      expect(screen.queryByRole("heading")).toBeNull();
     });
 
     it("shows the follow chip with 마천행 and the avoid chip with 하남검단산행", () => {
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={() => {}} />);
+      render(<StepCard step={stepById("s05")} onCheckSign={() => {}} />);
 
       const follow = signChipWith("마천행");
       expect(follow.textContent).toMatch(/^✓/);
@@ -52,14 +52,14 @@ describe("StepCard", () => {
     });
 
     it("shows the next stop fact", () => {
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={() => {}} />);
+      render(<StepCard step={stepById("s05")} onCheckSign={() => {}} />);
 
       expect(screen.getByText(/^Next stop:/).textContent).toBe("Next stop: 종로3가 Jongno 3-ga");
     });
 
     it("calls onCheckSign when Check a sign is pressed", () => {
       const onCheckSign = vi.fn();
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={onCheckSign} />);
+      render(<StepCard step={stepById("s05")} onCheckSign={onCheckSign} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
 
@@ -68,14 +68,14 @@ describe("StepCard", () => {
   });
 
   it("shows the number of stops and no Check a sign button on a ride step (s06)", () => {
-    render(<StepCard step={stepById("s06")} total={total} onCheckSign={() => {}} />);
+    render(<StepCard step={stepById("s06")} onCheckSign={() => {}} />);
 
     expect(screen.getByText("17 stops")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check a sign" })).toBeNull();
   });
 
   it("shows the exit number on an exit step (s07)", () => {
-    render(<StepCard step={stepById("s07")} total={total} onCheckSign={() => {}} />);
+    render(<StepCard step={stepById("s07")} onCheckSign={() => {}} />);
 
     expect(screen.getByText("Exit 3", { selector: "p" })).toBeTruthy();
     expect(screen.queryByText(/not available/)).toBeNull();
@@ -83,7 +83,7 @@ describe("StepCard", () => {
 
   it("hides the exit number and asks staff when exitNo is a data gap", () => {
     const step: RouteStep = { ...stepById("s07"), dataGaps: ["exitNo"] };
-    render(<StepCard step={step} total={total} onCheckSign={() => {}} />);
+    render(<StepCard step={step} onCheckSign={() => {}} />);
 
     expect(screen.queryByText("Exit 3", { selector: "p" })).toBeNull();
     const prompt = screen.getByText("Exit number not available. Ask staff:");
@@ -93,24 +93,23 @@ describe("StepCard", () => {
 
   it("names every missing fact in the data gap prompt", () => {
     const step: RouteStep = { ...stepById("s05"), dataGaps: ["trainDestination", "firstStop"] };
-    render(<StepCard step={step} total={total} onCheckSign={() => {}} />);
+    render(<StepCard step={step} onCheckSign={() => {}} />);
 
     expect(screen.getByText("Train destination, Next stop not available. Ask staff:")).toBeTruthy();
     expect(screen.queryByText(/^Next stop:/)).toBeNull();
   });
 
   it("shows the staff phrase on a walk step (s00)", () => {
-    render(<StepCard step={stepById("s00")} total={total} onCheckSign={() => {}} />);
+    render(<StepCard step={stepById("s00")} onCheckSign={() => {}} />);
 
     expect(screen.getByText("광화문역 2번 출구가 어디예요?")).toBeTruthy();
   });
 
-  it("puts the parts in order: banner, instruction, facts, chips, staff phrase, check a sign", () => {
+  it("puts the parts in order: instruction, facts, chips, staff phrase, check a sign", () => {
     const step: RouteStep = { ...stepById("s05"), dataGaps: ["toward"] };
-    render(<StepCard step={step} total={total} onCheckSign={() => {}} />);
+    render(<StepCard step={step} onCheckSign={() => {}} />);
 
     const ordered = [
-      screen.getByText("Step 6 of 10"),
       screen.getByText(step.instructionEn),
       screen.getByText(/^Next stop:/),
       screen.getByText("마천행"),
@@ -125,10 +124,8 @@ describe("StepCard", () => {
   });
 
   describe("bus steps", () => {
-    const busTotal = busRoute.steps.length;
-
     it("shows each bus number once on the bus_board card (s03) when lookFor en equals ko", () => {
-      render(<StepCard step={busStepById("s03")} total={busTotal} onCheckSign={() => {}} />);
+      render(<StepCard step={busStepById("s03")} onCheckSign={() => {}} />);
 
       expect(screen.getAllByText("301")).toHaveLength(1);
       expect(screen.getAllByText("3412")).toHaveLength(1);
@@ -136,21 +133,21 @@ describe("StepCard", () => {
 
     it("hides the number of stops on the bus_stop (s01) and bus_board (s03) cards", () => {
       for (const id of ["s01", "s03"]) {
-        render(<StepCard step={busStepById(id)} total={busTotal} onCheckSign={() => {}} />);
+        render(<StepCard step={busStepById(id)} onCheckSign={() => {}} />);
         expect(screen.queryByText("24 stops")).toBeNull();
         cleanup();
       }
     });
 
     it("shows the number of stops on the bus_ride card (s04)", () => {
-      render(<StepCard step={busStepById("s04")} total={busTotal} onCheckSign={() => {}} />);
+      render(<StepCard step={busStepById("s04")} onCheckSign={() => {}} />);
 
       expect(screen.getByText("24 stops")).toBeTruthy();
     });
 
     it("does not show the Kakao bus type on bus cards", () => {
       for (const id of ["s03", "s04"]) {
-        render(<StepCard step={busStepById(id)} total={busTotal} onCheckSign={() => {}} />);
+        render(<StepCard step={busStepById(id)} onCheckSign={() => {}} />);
         expect(screen.queryByText(/간선|지선/)).toBeNull();
         cleanup();
       }

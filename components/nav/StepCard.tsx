@@ -3,7 +3,6 @@ import type { RouteStep } from "@/types/contracts";
 import { Button } from "@/components/ui/Button";
 import { KoSignChip } from "@/components/ui/KoSignChip";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
-import { StepBanner } from "@/components/ui/StepBanner";
 
 const DATA_GAP_LABELS: Record<string, string> = {
   exitNo: "Exit number",
@@ -48,11 +47,9 @@ function stepFacts(step: RouteStep): { key: string; content: ReactNode }[] {
 
 export function StepCard({
   step,
-  total,
   onCheckSign,
 }: {
   step: RouteStep;
-  total: number;
   onCheckSign(): void;
 }) {
   const facts = stepFacts(step);
@@ -60,7 +57,6 @@ export function StepCard({
 
   return (
     <section className="flex flex-col gap-gutter-md">
-      <StepBanner current={step.index + 1} total={total} title={step.titleEn} lineColor={step.line?.color} />
       <p className="text-body-md text-on-surface">{step.instructionEn}</p>
       {facts.map((fact) => (
         <p key={fact.key} className="text-title-md font-bold text-on-surface">
