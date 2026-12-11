@@ -98,6 +98,7 @@ export function NavigateScreen({
 
   function closeGuide() {
     setNowMs(Date.now());
+    setSim(null);
     setView("overview");
   }
 
@@ -138,84 +139,86 @@ export function NavigateScreen({
     />
   );
 
-  if (!guiding) {
-    return (
-      <div className="flex h-full flex-col">
-        <div className="min-h-0 flex-1">{map}</div>
-        <div className="max-h-3/5 shrink-0 overflow-y-auto rounded-t-xl bg-surface-container p-gutter-lg">
-          <RouteOverview
-            route={route}
-            nowMs={nowMs}
-            onGuide={() => setView("guide")}
-            onChangeOrigin={onChangeOrigin}
-            onSwitchRoute={onSwitchRoute}
-          />
-        </div>
-      </div>
-    );
-  }
+  const statusText = guiding ? `Step ${stepIndex + 1} of ${route.steps.length}: ${step.titleEn}` : "";
 
   return (
     <div className="flex h-full flex-col">
-      <p role="status" aria-live="polite" className="sr-only">{`Step ${stepIndex + 1} of ${route.steps.length}: ${step.titleEn}`}</p>
-      <div className="shrink-0 px-gutter-md pt-gutter-sm">
-        <GuideBanner steps={route.steps} stepIndex={stepIndex} onClose={closeGuide} onPickStep={onStep} />
-      </div>
-      <div className="relative min-h-0 flex-1">
-        {map}
-        <div className="pointer-events-none absolute inset-x-gutter-md top-gutter-md flex flex-wrap items-start gap-gutter-sm">
-          <div className="pointer-events-auto rounded-lg border border-outline-variant">
-            <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
+      <p role="status" aria-live="polite" className="sr-only">{statusText}</p>
+      {guiding ? (
+        <>
+          <div className="shrink-0 px-gutter-md pt-gutter-sm">
+            <GuideBanner steps={route.steps} stepIndex={stepIndex} onClose={closeGuide} onPickStep={onStep} />
           </div>
-          {needsPermission && (
-            <Button variant="secondary" className="pointer-events-auto" onClick={() => void requestPermission()}>
-              Enable compass
-            </Button>
-          )}
-        </div>
-      </div>
-      {step.signCheck && (
-        <SignCheckSheet
-          key={stepIndex}
-          target={step.signCheck}
-          staffPhrase={step.staffPhrase}
-          open={sheetStep === stepIndex}
-          onClose={closeSignCheck}
-          onResult={(result) => {
-            lastSignResultRef.current = result;
-          }}
-        />
-      )}
-      <div data-testid="guide-sheet" className="flex max-h-1/2 shrink-0 flex-col rounded-t-xl bg-surface-container">
-        <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto p-gutter-lg">
-          {mode === "gps" && error && (
-            <div className="flex flex-col gap-gutter-sm">
-              <Alert title="Location is off" />
-              <Button variant="secondary" onClick={() => onMode("sim")}>
-                Try Simulated walk
-              </Button>
+          <div className="relative min-h-0 flex-1">
+            {map}
+            <div className="pointer-events-none absolute inset-x-gutter-md top-gutter-md flex flex-wrap items-start gap-gutter-sm">
+              <div className="pointer-events-auto rounded-lg border border-outline-variant">
+                <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
+              </div>
+              {needsPermission && (
+                <Button variant="secondary" className="pointer-events-auto" onClick={() => void requestPermission()}>
+                  Enable compass
+                </Button>
+              )}
             </div>
+          </div>
+          {step.signCheck && (
+            <SignCheckSheet
+              key={stepIndex}
+              target={step.signCheck}
+              staffPhrase={step.staffPhrase}
+              open={sheetStep === stepIndex}
+              onClose={closeSignCheck}
+              onResult={(result) => {
+                lastSignResultRef.current = result;
+              }}
+            />
           )}
-          <StepCard step={step} onCheckSign={openSignCheck} />
-        </div>
-        <div className="flex shrink-0 flex-col gap-gutter-md border-t border-outline-variant p-gutter-lg">
-          <StepProgress steps={route.steps} stepIndex={stepIndex} />
-          <nav aria-label="Steps" className="flex gap-gutter-sm">
-            <Button
-              variant="secondary"
-              aria-label="Back"
-              className="min-w-touch px-gutter-md text-title-lg"
-              disabled={isFirstStep}
-              onClick={() => onStep(stepIndex - 1)}
-            >
-              <span aria-hidden="true">‹</span>
-            </Button>
-            <Button className="flex-1" disabled={isLastStep} onClick={() => onStep(stepIndex + 1)}>
-              Next <span aria-hidden="true">›</span>
-            </Button>
-          </nav>
-        </div>
-      </div>
+          <div data-testid="guide-sheet" className="flex max-h-2/5 shrink-0 flex-col rounded-t-xl bg-surface-container">
+            <div className="flex min-h-0 flex-auto flex-col gap-gutter-md overflow-y-auto overscroll-contain px-gutter-lg pt-gutter-lg pb-gutter-md">
+              <StepCard step={step} onCheckSign={openSignCheck} />
+              {mode === "gps" && error && (
+                <div className="flex flex-col gap-gutter-sm">
+                  <Alert title="Location is off" />
+                  <Button variant="secondary" onClick={() => onMode("sim")}>
+                    Try Simulated walk
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="flex shrink-0 flex-col gap-gutter-md border-t border-outline-variant px-gutter-lg py-gutter-md">
+              <StepProgress steps={route.steps} stepIndex={stepIndex} />
+              <nav aria-label="Steps" className="flex gap-gutter-md">
+                <Button
+                  variant="secondary"
+                  aria-label="Back"
+                  className="min-w-touch px-gutter-md text-title-lg"
+                  disabled={isFirstStep}
+                  onClick={() => onStep(stepIndex - 1)}
+                >
+                  <span aria-hidden="true">‹</span>
+                </Button>
+                <Button className="flex-1" disabled={isLastStep} onClick={() => onStep(stepIndex + 1)}>
+                  Next <span aria-hidden="true">›</span>
+                </Button>
+              </nav>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="min-h-0 flex-1">{map}</div>
+          <div className="max-h-3/5 shrink-0 overflow-y-auto overscroll-contain rounded-t-xl bg-surface-container p-gutter-lg">
+            <RouteOverview
+              route={route}
+              nowMs={nowMs}
+              onGuide={() => setView("guide")}
+              onChangeOrigin={onChangeOrigin}
+              onSwitchRoute={onSwitchRoute}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

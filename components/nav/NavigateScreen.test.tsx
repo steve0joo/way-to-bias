@@ -167,7 +167,7 @@ describe("NavigateScreen", () => {
 
   it("shows the current step out of the total with Back disabled on the first step", () => {
     setup(0);
-    expect(screen.getByText("Step 1 of 10")).toBeTruthy();
+    expect(currentStepText()).toBe("Step 1 of 10");
     expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -376,6 +376,43 @@ describe("NavigateScreen", () => {
       rerenderAt(4);
       expect(screen.getAllByRole("status")).toHaveLength(1);
       expect(screen.getByRole("status").textContent).toBe(`Step 5 of 10: ${route.steps[4].titleEn}`);
+    });
+
+    it("keeps one status region across views so Guide me announces the step", () => {
+      setup(0, "gps", { view: "overview" });
+      const status = screen.getByRole("status");
+      expect(status.textContent).toBe("");
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      expect(screen.getByRole("status")).toBe(status);
+      expect(status.textContent).toBe(`Step 1 of 10: ${route.steps[0].titleEn}`);
+      fireEvent.click(screen.getByRole("button", { name: "Close guide" }));
+      expect(screen.getByRole("status")).toBe(status);
+      expect(status.textContent).toBe("");
+    });
+
+    it("contains overscroll in the guide sheet scroll area", () => {
+      setup(3);
+      const scroller = within(screen.getByTestId("guide-sheet")).getByText(route.steps[3].instructionEn).closest(".overflow-y-auto");
+      expect(scroller?.classList.contains("overscroll-contain")).toBe(true);
+    });
+
+    it("puts the step instruction before the Location is off notice", () => {
+      setup(0);
+      sendDenied();
+      const instruction = screen.getByText(route.steps[0].instructionEn);
+      const notice = screen.getByText("Location is off");
+      expect(instruction.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("restarts the simulated walk at the step start after Close guide and Guide me", () => {
+      vi.useFakeTimers();
+      setup(0, "sim");
+      const start = mapProps.last?.me?.position;
+      wait(2000);
+      expect(mapProps.last?.me?.position).not.toEqual(start);
+      fireEvent.click(screen.getByRole("button", { name: "Close guide" }));
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      expect(mapProps.last?.me?.position).toEqual(start);
     });
   });
 

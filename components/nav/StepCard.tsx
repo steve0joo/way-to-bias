@@ -57,9 +57,9 @@ export function StepCard({
 
   return (
     <section className="flex flex-col gap-gutter-md">
-      <p className="text-body-md text-on-surface">{step.instructionEn}</p>
+      <p className="text-body-md text-pretty text-on-surface">{step.instructionEn}</p>
       {facts.map((fact) => (
-        <p key={fact.key} className="text-title-md font-bold text-on-surface">
+        <p key={fact.key} className="text-title-md font-bold break-words text-on-surface">
           {fact.content}
         </p>
       ))}
@@ -79,7 +79,7 @@ export function StepCard({
       )}
       <div className="flex flex-col gap-gutter-sm">
         {gapLabels.length > 0 && (
-          <p className="text-body-sm text-on-surface-variant">
+          <p className="text-body-sm text-pretty text-on-surface-variant">
             {gapLabels.join(", ")} not available. Ask staff:
           </p>
         )}
