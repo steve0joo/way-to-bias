@@ -310,9 +310,9 @@ export type VenueEvent = {
 export type StationAccess = {
   station: KoText;              // { ko: "올림픽공원", en: "Olympic Park" }
   lines: string[];              // ["5호선", "9호선"]
-  exitNo: string;               // "3"
-  exitLocation: LatLng;
-  walkMinutes: number;
+  exitNo: string;               // "3". 공식 안내가 여러 출구면 "3·4"처럼 그대로
+  exitLocation: LatLng;         // 도착 도보 경로의 출발점. 출구 좌표가 공식 자료에 없으면 역 좌표
+  walkMinutes?: number;         // 공식 자료에 있을 때만. 카카오 응답 값을 저장하지 않는다
 };
 
 export type Venue = {
