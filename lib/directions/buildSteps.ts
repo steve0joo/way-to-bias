@@ -74,8 +74,7 @@ const toward = (t: KoText): KoText => ({ ko: `${t.ko} 방면`, en: `Toward ${t.e
 const bound = (t: KoText): KoText => ({ ko: `${t.ko}행`, en: `Bound for ${t.en}` });
 const exitSign = (no: string): KoText => ({ ko: `${no}번 출구`, en: `Exit ${no}` });
 
-/** 이어지는 같은 점을 합치며 path를 만든다. 각 구간이 시작한 위치를 돌려준다 */
-class PathBuilder {
+export class PathBuilder {
   readonly path: LatLng[] = [];
   append(points: LatLng[]): { start: number; end: number } {
     let start = -1;
@@ -200,6 +199,39 @@ function rideSteps(
 function findAccess(venue: Venue, stationName: string): StationAccess | undefined {
   const key = normalizeName(stationName);
   return venue.access.find((a) => normalizeName(a.station.ko) === key);
+}
+
+export type StepDraft = Omit<RouteStep, "id" | "index" | "signCheck">;
+
+export function venueWalkStep(venue: Venue, pathIndex: number, instructionEn: string): StepDraft {
+  return {
+    kind: "walk",
+    titleEn: `Walk to ${venue.name.en}`,
+    instructionEn,
+    lookFor: [venue.name],
+    avoid: [],
+    staffPhrase: { ko: `${venue.name.ko}에 어떻게 가요?`, en: `How do I get to ${venue.name.en}?` },
+    anchor: venue.location,
+    pathIndex,
+    advance: "geofence",
+    radiusM: venue.arrivalRadiusM,
+    dataGaps: [],
+  };
+}
+
+export function arriveStep(venue: Venue, pathIndex: number): StepDraft {
+  return {
+    kind: "arrive",
+    titleEn: `You're at ${venue.name.en}`,
+    instructionEn: "Ask about restrooms, the fan club booth, or MD.",
+    lookFor: [],
+    avoid: [],
+    staffPhrase: { ko: `${venue.name.ko} 입구가 어디예요?`, en: `Where is the ${venue.name.en} entrance?` },
+    anchor: venue.location,
+    pathIndex,
+    advance: "manual",
+    dataGaps: [],
+  };
 }
 
 export function buildRoute(input: BuildRouteInput): Route {
@@ -359,34 +391,16 @@ export function buildRoute(input: BuildRouteInput): Route {
     dataGaps: exitNo ? [] : ["exitNo"],
   });
 
-  drafts.push({
-    kind: "walk",
-    titleEn: `Walk to ${venue.name.en}`,
-    instructionEn: arrivalWalk
-      ? `Walk about ${Math.max(1, Math.round(arrivalWalk.durationSec / 60))} minutes to ${venue.name.en}.`
-      : `Walk to ${venue.name.en}.`,
-    lookFor: [venue.name],
-    avoid: [],
-    staffPhrase: { ko: `${venue.name.ko}에 어떻게 가요?`, en: `How do I get to ${venue.name.en}?` },
-    anchor: venue.location,
-    pathIndex: lastIndex,
-    advance: "geofence",
-    radiusM: venue.arrivalRadiusM,
-    dataGaps: [],
-  });
-
-  drafts.push({
-    kind: "arrive",
-    titleEn: `You're at ${venue.name.en}`,
-    instructionEn: "Ask about restrooms, the fan club booth, or MD.",
-    lookFor: [],
-    avoid: [],
-    staffPhrase: { ko: `${venue.name.ko} 입구가 어디예요?`, en: `Where is the ${venue.name.en} entrance?` },
-    anchor: venue.location,
-    pathIndex: lastIndex,
-    advance: "manual",
-    dataGaps: [],
-  });
+  drafts.push(
+    venueWalkStep(
+      venue,
+      lastIndex,
+      arrivalWalk
+        ? `Walk about ${Math.max(1, Math.round(arrivalWalk.durationSec / 60))} minutes to ${venue.name.en}.`
+        : `Walk to ${venue.name.en}.`,
+    ),
+  );
+  drafts.push(arriveStep(venue, lastIndex));
 
   const steps: RouteStep[] = drafts.map(({ targets, ...d }, index) => {
     const id = `s${String(index).padStart(2, "0")}`;
