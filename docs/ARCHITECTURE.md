@@ -67,8 +67,9 @@ lib/
 ├── llm/                      # A. claude.ts (공용 호출 함수). B도 쓴다
 ├── poster/ x/ alerts/ qa/ venues/        # A
 ├── directions/ lines/ sign/ places/      # B
-├── state/ geo/ sim/ heading/ image/ mock/ # C
+├── state/ geo/ sim/ heading/ image/ mock/ http/ # C. http는 apiErrorResponse(서버)·fetchApi(클라이언트)
 types/contracts.ts            # 고정 계약. 이 문서 `데이터 모델`의 TypeScript 블록과 같아야 한다
+types/kakao-maps.d.ts         # C. 카카오맵 SDK에서 쓰는 클래스·메서드만 선언한 최소 타입
 mocks/*.json                  # 고정 목업. 개발·테스트 전용
 data/
 ├── venues/*.json             # A. 공연장 2곳
@@ -119,7 +120,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 |---|---|---|---|---|
 | A | `lib/llm/claude.ts` + 테스트 (PR #2). PRD v3.0 (PR #6) | 브랜치에 있음(A만 씀): `lib/poster` matchVenue·prompt·readPoster(`A/poster`), `lib/x` client·verify·signals(`A/x-client`). 공유 대상이라 PR 예정: `data/venues/kspo-dome.json`·`gocheok-sky-dome.json` + `lib/venues`(`A/venues`). 다음: `lib/alerts` → `lib/qa` → 화면 4개 → route 5개(C의 `serveMock` 뒤) | ① 공연장 데이터는 공식 자료(KSPO&CO, 서울시설공단, NOL 공연 상세)에 있는 값만 넣는다. 카카오 응답 값은 저장하지 않는다(PRD 전제, ADR-010). ② KSPO 출구는 `exitNo: "3·4"`(공식 안내 그대로), `exitLocation`은 올림픽공원역 좌표. 고척은 구일역 2번, 좌표는 구일역 좌표. 지금 `buildSteps`는 데이터 값을 우선해 "Exit 3·4"가 나온다. ③ `StationAccess.walkMinutes`를 선택 필드로 바꿈(PR #16). KSPO는 비어 있다. ④ 굿즈·팬클럽 부스와 공연장 입장 게이트 위치는 근거가 없어 넣지 않았다. 질의응답은 `grounded: false`로 답한다. ⑤ `officialXHandle`은 데모용 X 계정이 정해지면 넣는다. ⑥ `lib/llm/claude.ts`의 eslint `any`·테스트 strict 오류는 A가 고친다 | 2026-12-11 |
 | B | 스캐폴드 1~2번. 카카오 응답 픽스처 9개(`tests/fixtures/kakao/`). 순수 로직 전부(테스트 124건): `lib/sign/normalize`·`decide`·`prompt`·`readSign`, `data/lines/seoul.json` + `lib/lines/direction`, `lib/directions/exitFromGuidance`·`parseKakao`·`buildSteps`. 카카오 클라이언트 `lib/directions/client`(테스트 10건, 실제 호출 1회 확인). 출발지 검색 `lib/places/client`·`parsePlaces`(테스트 7건, 실제 검색어 9개 확인) | 다음은 API: `/api/directions` → `/api/sign-check` → `/api/places`. C의 `lib/mock/serveMock`·API 스텁과 A의 `data/venues`가 main에 올라오면 시작한다 | ① 실제 `Route`는 `mocks/route.gwanghwamun-kspo.json`과 모양은 같고 내용이 조금 다르다. 승강장 단계의 `lookFor`/`avoid` 칩이 더 많다(같은 방향 행선지 전부와 다음 역: 마천·하남검단산·종로3가 / 방화·서대문). 마지막 도보의 `lookFor`는 공연장 이름 칩 하나다. ② 행선지를 모르는 노선(2·3·4·6·7·8호선)의 탑승 단계는 `trainDestination`이 없고 `lookFor`가 "○○ 방면"(다음 역)이며 `dataGaps`에 `trainDestination`이 있다. ③ 영문 역명은 156역에 있다: 5·9호선과 1호선 일부(138역), 그리고 프리셋 5곳에서 두 공연장까지 가는 경로 10개에 나오는 2·4호선 역 18개. 그 밖의 역은 영문 자리에 한국어가 나온다. 신분당선은 노선 데이터에 없어 노선 이름이 한국어로, 색이 회색으로 나온다(Gangnam → KSPO DOME 경로). ④ 표지판 판독 스키마(`lib/sign/prompt`)에 `additionalProperties: false`가 없다. Anthropic 구조화 출력이 이를 요구하는지 실제 호출로 확인하지 못했다. 통합 때 확인한다. ⑤ A의 공연장 JSON에 `access[].exitLocation`이 꼭 있어야 한다(`/api/directions`가 도착 도보를 거기서부터 부른다). ⑥ 노선 데이터의 역 목록과 영문 표기는 사람이 대조하지 않았다. 카카오 응답과 대조한 구간은 5호선 광화문~올림픽공원, 9호선 당산~올림픽공원, 1호선 신도림~구일이다. ⑦ 출발지 검색 결과의 `label`은 영문이 아니라 한국어 이름이다(`labelKo`와 같다). 화면은 두 값이 같으면 한 번만 보이면 된다. ⑧ `npx eslint .`는 A 파일 때문에 실패하므로 B는 자기 폴더만 린트한다 | 2026-12-11 22:10 |
-| C | 없음. 스캐폴드 3~6번(`lib/mock/serveMock`, API 스텁 7개, 화면 스텁 4개, `.env.example`, Vercel 배포)이 남아 있다 | | | 2026-12-11 21:25 (B가 main을 보고 적음) |
+| C | 디자인 토큰(`app/globals.css`), 공용 부품 `components/ui`(테스트 포함), `/dev/ui`, Storybook, `DESIGN.md` (ADR-013·014) | 작업 계획 `docs/plans/2026-12-11-c-shell-map-nav.md`(Task 0~16, 웨이브 W0~W4). 다음에 올릴 것: PR ②a `serveMock`·`apiErrorResponse`·API 스텁 7개·`.env.example`(B가 기다림) → PR ②b 화면 스텁 6개·`resizeImage`(A가 기다림) → PR ③ 상태·GPS·나침반·`fetchApi`·단계 카드·지도 → PR ④ 앱 셸 → 배포 URL → PR ⑤ GPS 모드 이동 화면 → PR ⑥ 시뮬레이션·출발지·판정 시트·숨은 메뉴. 합치는 순서는 PR ①(#14) → ②a → ②b → ③ | ① A 화면 props를 더했다: `ArrivalScreen`에 `onSubscribed`(A1에서 구독하면 셸 상태를 바꾼다), `AlertBanner`에 `pollSeconds?`(기본 60). A 확인 필요. ② Reset은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운다. A는 키 이름에 지킬 규칙이 없다(`상태 관리`). ③ `serveMock`은 route가 목업 JSON을 정적 import로 넘기는 모양이다(`목업`). ④ `apiErrorResponse`(서버)와 `fetchApi`(클라이언트)를 `lib/http`에 둔다. A·B가 쓰는 것은 선택이다. 계약은 그대로 "본문은 `ApiError`, 상태는 4xx/5xx"다(`패턴`). ⑤ 출발지 프리셋 좌표 5곳을 `화면 컴포넌트` 아래 표에 고정했다. 명동·강남·서울역 좌표는 B가 실제 경로로 확인해 준다. ⑥ PRD 일정표의 C 시각(09:50 스캐폴드, 15:00 GPS 배포)은 지났다. 계획은 시각 대신 의존 순서를 따른다 | 2026-12-11 22:10 |
 
 ## 패턴 (required)
 
@@ -130,6 +131,12 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 순수 로직 (`lib/*`의 나머지) | 파싱, 단계 만들기, 판정, 근거 검증. 입력→출력 함수 | 네트워크, 시간 읽기(시각은 인자로 받는다) |
 | 모델 호출 (`lib/llm/claude.ts` + 각 영역의 `prompt.ts`) | 이미지·글을 읽어 스키마에 맞는 JSON을 낸다 | 최종 판정. 모델 출력은 코드가 검증한 뒤에만 쓴다 |
 | 화면 컴포넌트 | 계약의 props만 받고 자기 API만 부른다 | 다른 사람 API 호출, 전역 상태 직접 수정(콜백으로만) |
+
+**공용 HTTP 도우미 (C, `lib/http`)** — A·B는 필요하면 가져다 쓴다. 쓰지 않아도 된다.
+- 서버 `apiErrorResponse(code, messageEn, opts?: { staffPhrase?: KoText; retryable?: boolean }): Response`. 본문은 `ApiError`다. Route Handler가 `ApiError`로 바꿀 때 써도 된다. 쓰지 않아도 본문이 `ApiError`이고 HTTP 상태가 4xx/5xx이면 계약을 지킨 것이다. C의 `fetchApi`는 상태 코드가 아니라 본문을 읽는다.
+  - 이 함수가 쓰는 HTTP 상태(권장): `BAD_INPUT` 400, `NOT_FOUND` 404, `RATE_LIMITED` 429, `INTERNAL` 500, `UPSTREAM_ERROR` 502, `UPSTREAM_TIMEOUT` 504.
+  - `retryable` 기본값: `UPSTREAM_ERROR`·`UPSTREAM_TIMEOUT`·`RATE_LIMITED`는 true, 나머지는 false. `opts.retryable`이 있으면 그 값을 쓴다 (예: 카카오 4xx의 `UPSTREAM_ERROR`는 false).
+- 클라이언트 `fetchApi<T>(path, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T>`. 실패하면 `ApiRequestError`(`.error: ApiError["error"]`, `.status`)를 던진다. 네트워크 오류나 본문이 `ApiError`가 아닌 4xx/5xx도 `ApiRequestError`(`INTERNAL`, retryable true)로 바꾼다. 화면은 `.error.messageEn`과 `.error.staffPhrase`를 `ErrorState`에 그대로 넘긴다.
 
 ### 외부 연동 규칙
 
@@ -617,15 +624,33 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 |---|---|---|
 | `components/prep/PosterScreen.tsx` | A | `{ onConfirmed(venueId: VenueId, poster: PosterReadResult): void }` |
 | `components/prep/AccountScreen.tsx` | A | `{ venueId: VenueId; query: string \| null; onSubscribed(sub: Subscription): void; onSkip(): void }` |
-| `components/arrival/ArrivalScreen.tsx` | A | `{ venueId: VenueId; subscription?: Subscription }` |
-| `components/alerts/AlertBanner.tsx` | A | `{ subscription?: Subscription }` (화면 맨 위에 늘 붙는다. 스스로 폴링한다) |
+| `components/arrival/ArrivalScreen.tsx` | A | `{ venueId: VenueId; subscription?: Subscription; onSubscribed(sub: Subscription): void }` (A1에서 구독하면 `onSubscribed`로 셸의 `AppState.subscription`을 바꾼다. 그래야 알림 폴링이 시작된다) |
+| `components/alerts/AlertBanner.tsx` | A | `{ subscription?: Subscription; pollSeconds?: number }` (화면 맨 위에 늘 붙는다. 스스로 폴링한다. `pollSeconds` 기본값 60, 숨은 메뉴에서 30/60을 고른다) |
 | `components/nav/OriginScreen.tsx` | C | `{ venueId: VenueId; onRoute(origin: Origin, route: Route): void }` |
-| `components/nav/NavigateScreen.tsx` | C | `{ route: Route; stepIndex: number; mode: MoveMode; onStep(i: number): void; onMode(m: MoveMode): void; onArrived(): void; onChangeOrigin(): void }` |
+| `components/nav/NavigateScreen.tsx` | C | `{ route: Route; stepIndex: number; mode: MoveMode; simSegmentSec: number; onStep(i: number): void; onMode(m: MoveMode): void; onArrived(): void; onChangeOrigin(): void }` |
+| `components/nav/SignCheckSheet.tsx` | C | `{ target: SignCheckTarget; staffPhrase: KoText; open: boolean; onClose(): void; onResult(r: SignCheckResult): void }` (NavigateScreen 안에서 연다) |
+| `components/nav/DemoMenu.tsx` | C | `{ open: boolean; onClose(): void; settings: DemoSettings; onChange(s: DemoSettings): void; onReset(): void }` (`DemoSettings`는 아래 `상태 관리`) |
 | `components/ui/*` | C | 공통 부품: `Button`, `Card`, `KoSignChip`(✓/✕ 표지 글자), `StaffPhraseCard`(전체 화면 한국어 문장), `ErrorState`. 색·글꼴·간격은 토큰 파일(ADR-013)만 쓰고, 부품 목록은 `/dev/ui`에서 확인한다 |
+
+**출발지 프리셋 (N1).** 칩은 이름으로 검색하지 않고 아래 고정 좌표를 `Origin{ source: "preset" }`으로 보낸다. 지역 이름으로 검색하면 역이 아닌 주변 명소가 나오기 때문이다(`외부 연동 규칙 > 카카오 장소 검색`). 앞의 두 곳은 B의 카카오 픽스처 좌표이고, 나머지 세 곳은 C가 고른 역 좌표다. B가 이 좌표로 실제 경로가 나오는지 확인한다.
+
+| 칩 | 위도, 경도 | 출처 |
+|---|---|---|
+| Myeongdong | 37.5609, 126.9863 | 명동역 (B 확인 필요) |
+| Hongdae | 37.5563, 126.9236 | 카카오 픽스처 `transit.hongdae-*` |
+| Gangnam | 37.4979, 127.0276 | 강남역 (B 확인 필요) |
+| Seoul Station | 37.5547, 126.9707 | 서울역 (B 확인 필요) |
+| Gwanghwamun | 37.5726, 126.9769 | 카카오 픽스처 `transit.gwanghwamun-kspo` |
 
 ### 목업
 
 - 스캐폴드는 API 전부를 목업을 돌려주는 상태로 먼저 만든다. 서버 환경변수 `MOCK_MODE=1`이면 모든 API가 `mocks/`의 JSON을 돌려준다. 쿼리 `?mock=<variant>`를 붙이면 `mocks/<이름>.<variant>.json`을 돌려준다. `?mock=error`는 `ApiError`(retryable: true)를 돌려준다.
+- 분기는 C의 `lib/mock/serveMock.ts` 하나가 한다: `serveMock(req: Request, variants: { default: unknown } & Record<string, unknown>): Response | null`.
+  - 목업 JSON은 각 route가 정적 import로 넘긴다 (예: `serveMock(req, { default: posterMatched, unsupported_venue: posterUnsupported })`). 그래서 Vercel 번들에 파일이 함께 들어가고, 쿼리 값으로 파일 경로를 고를 수 없다. A가 `poster.needs_confirmation`을 만들면 `app/api/poster/route.ts`에 import만 더하고 `lib/mock`은 고치지 않는다.
+  - `MOCK_MODE !== "1"`이면 `null`을 돌려준다. route는 `return serveMock(req, {...}) ?? <실제 구현>` 모양으로 쓴다.
+  - `?mock=error`는 502 `UPSTREAM_ERROR`(retryable: true)다. 없는 variant 이름은 `default`를 준다. 그래서 페이지 주소에 `?mock=not_this_way`를 붙이면 판정 API만 바뀌고 다른 API는 기본 목업을 준다.
+  - `serveMock`은 `req.url`을 가장 먼저 읽는다. 그래야 GET 핸들러가 빌드 때 정적으로 굳지 않는다 (`cacheComponents`).
+  - 클라이언트 `fetchApi`(아래 `패턴`)는 페이지 주소의 `?mock=` 값을 API 호출에 그대로 붙인다.
 - 소유자는 실제 구현을 넣은 뒤에도 `MOCK_MODE=1` 분기를 지우지 않는다. 시연은 `MOCK_MODE`를 끄고 한다. 목업은 시연 중 실제 응답을 대신하는 폴백으로 쓰지 않는다 (ADR-006).
 - 목업의 아티스트는 가상 아티스트 `NOVA9`(핸들 `NOVA9_official`)다. 좌표·출구·시설 값은 목업 값이고 `source.label`이 "목업"이다.
 - 아래 표의 파일 14개는 `mocks/`에 이미 있다. `poster.needs_confirmation`과 `poster.unreadable`만 없고, A가 같은 모양으로 만든다.
@@ -644,6 +669,9 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 ## 상태 관리
 
 - `AppState`는 C의 `lib/state`가 reducer로 관리하고, 바뀔 때마다 `localStorage`의 `choiae.state.v1`에 쓴다. 새로고침하면 그대로 이어 간다. 숨은 메뉴의 Reset이 지운다.
+- Reset은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운 뒤 P1로 돌아간다. A의 알림 목록처럼 다른 화면이 쓰는 값도 함께 지워지므로, 키 이름에는 규칙을 두지 않는다. 배포 주소는 이 앱만 쓰므로 다 지워도 된다. 발표자 설정은 Reset 뒤에도 남는다.
+- `choiae.demo.v1`에는 숨은 메뉴의 설정 `DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 }`을 둔다. 기본값은 6, 60이다. 타입은 `lib/state/storage.ts`에 있다 (화면과 API 사이 계약이 아니므로 `types/contracts.ts`에 넣지 않는다).
+- 저장된 값이 깨졌거나 모르는 `phase`이면 P1부터 시작한다. `phase`가 `navigate`인데 `route`가 없으면 `venueId`가 있을 때 N1로, 없을 때 P1로 간다.
 - 화면 컴포넌트는 상태를 직접 바꾸지 않고 콜백(`onConfirmed`, `onSubscribed` 등)을 부른다.
 - 구독은 서버에 저장하지 않는다. 서버는 요청 사이에 상태를 남기지 않는다.
 
@@ -676,15 +704,21 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | B | `lib/sign/decide.test.ts` | 판정 표의 다섯 줄 각각 · `role: instruction`인 글자는 follow 이름을 담고 있어도 세지 않고 `ignored`에 들어감 · BOTH_LISTED + follow `arrow: right`, avoid `arrow: left` → nextAction에 "right" · BOTH_LISTED인데 화살표가 없거나 같으면 nextAction에 방향 단어가 없고 `staffPhrase`가 있음 · 영어만 읽혀도("Macheon") 매칭 |
 | B | `lib/sign/readSign.test.ts` | 목 모델 응답 → `ReadText[]`, `match`는 모델 값이 아니라 decide가 채움 · 모델이 `legible: false` → UNREADABLE |
 | B | `app/api/directions/route.test.ts` | 목 `fetch`로 카카오 3번 호출 순서 · 카카오 code -10 → `RATE_LIMITED` · 5초 시간 초과 → `UPSTREAM_TIMEOUT` · `MOCK_MODE=1`이면 목업 반환 |
-| C | `lib/state/reducer.test.ts` | poster→account · account→origin(구독, 건너뛰기) · origin→navigate(stepIndex 0) · navigate→origin(경로 지움) · arrive→arrived · Reset · localStorage 직렬화/복원 |
-| C | `lib/geo/geo.test.ts` | 하버사인 거리((37.5710, 126.9768)↔(37.5162, 127.1309) = 14.89km, 오차 1% 이내) · 방위각 · 경로 위 거리 비율로 점 구하기 |
-| C | `lib/geo/advance.test.ts` | 반경 안 → 다음 단계 · 정확도 > 100m면 넘기지 않음 · manual 단계는 위치로 넘기지 않음 · 뒤 단계 geofence 안이면 건너뜀 · 앞 단계로 되돌아가지 않음 |
-| C | `lib/sim/simulate.test.ts` | 시각 t에서 점이 path 위 · 서로 다른 anchor 사이 구간은 같은 시간(기본 6초) · `pathIndex`를 지나면 단계 증가 · 같은 anchor의 지하 단계는 2초 간격 · `signCheck` 단계에서 멈추고 resume 전까지 그대로 · 진행 방향 heading |
-| C | `lib/heading/heading.test.ts` | iOS `webkitCompassHeading` 그대로 · Android absolute `alpha` → `360 - alpha` · 값 없음 → null |
-| C | `components/nav/StepCard.test.tsx` | ✓/✕ 칩에 한국어와 영어 · `dataGaps`의 필드 숨김 · `signCheck` 있을 때만 Check a sign 버튼 |
-| C | `components/ui/StaffPhraseCard.test.tsx` | 누르면 전체 화면에 한국어 문장, 아래에 영어 |
+| C | `lib/state/reducer.test.ts`, `lib/state/storage.test.ts`, `lib/state/useAppState.test.ts` | poster→account · account→origin(구독, 건너뛰기) · arrived에서 구독하면 `phase`는 그대로 · origin→navigate(stepIndex 0) · navigate→origin(경로 지움) · arrive→arrived · Reset · localStorage 직렬화/복원 · 깨진 JSON이나 모르는 `phase`면 P1 · `navigate`인데 `route`가 없으면 N1 · Reset은 `choiae.demo.v1`만 남기고 나머지 키를 모두 지움 |
+| C | `lib/geo/geo.test.ts`, `lib/geo/segments.test.ts` | 하버사인 거리((37.5710, 126.9768)↔(37.5162, 127.1309) = 14.89km, 오차 1% 이내) · 방위각 · 경로 위 거리 비율로 점 구하기 · 경로를 구간으로 나누면 열차 구간은 그 노선 색, 걷는 구간은 색 없음, 같은 지점의 단계는 구간을 만들지 않음, 환승 경로는 노선마다 다른 색 |
+| C | `lib/geo/advance.test.ts` | 반경 안에 들어온 geofence 단계는 끝난 것으로 보고 그다음 단계로 간다. 현재 단계와 뒤 단계에 똑같이 적용한다 · 정확도 > 100m면 넘기지 않음 · manual 단계는 위치로 넘기지 않음 · 앞 단계로 되돌아가지 않음 · 마지막 단계를 넘지 않음 |
+| C | `lib/geo/position.test.ts` | `navigator.geolocation`이 없으면 "unavailable" · 권한 거부면 "denied" · 꺼져 있으면 `watchPosition`을 부르지 않음 · 언마운트하면 `clearWatch` |
+| C | `lib/sim/simulate.test.ts` | 시각 t에서 점이 path 위 · `pathIndex`가 다른 두 단계 사이 구간은 거리와 상관없이 같은 시간(기본 6초) · 구간 끝에 닿으면 단계 증가 · `pathIndex`가 같은 지하 단계는 2초씩 · `signCheck` 단계에서 멈추고 단계가 바뀔 때까지 그대로 · 진행 방향 heading · 마지막 단계를 넘지 않음 |
+| C | `lib/heading/heading.test.ts` | iOS `webkitCompassHeading` 그대로 · Android absolute `alpha` → `360 - alpha` · 값 없음 → null · iOS 권한은 누른 동작 안에서만 요청하고 거부되면 null |
+| C | `lib/http/apiError.test.ts`, `lib/http/fetchApi.test.ts` | 코드별 HTTP 상태와 `retryable` 기본값 · `staffPhrase` 포함 · 실패 응답을 `ApiRequestError`로 · 네트워크 오류도 `ApiRequestError` · 페이지의 `?mock=`을 API 호출에 붙임 |
+| C | `lib/image/resize.test.ts`, `lib/mock/serveMock.test.ts` | 긴 변 1600px 초과면 줄이고 이하면 그대로 · 작은 사진도 다시 인코딩해 EXIF 제거 · `MOCK_MODE=1`이면 정적 import한 목업, 없는 variant는 `default`, `?mock=error`면 502 `ApiError` · `MOCK_MODE`가 꺼져 있으면 `null` |
+| C | `components/nav/StepCard.test.tsx` | ✓/✕ 칩에 한국어와 영어 · `dataGaps`의 필드 숨김과 직원용 문장 강조 · `signCheck` 있을 때만 Check a sign 버튼 |
+| C | `components/ui/ui.test.tsx` | `StaffPhraseCard`: 누르면 전체 화면에 한국어 문장, 아래에 영어 (main에 있음) |
+| C | `components/map/loadKakaoSdk.test.ts`, `BlueDot.test.tsx`, `KakaoMap.test.tsx` | SDK script를 한 번만 닮 · 실패하면 "Map unavailable" · 구간마다 폴리라인(열차는 노선 색 실선, 걷기는 토큰 색 점선) · 정확도 > 50m면 원 · 방향 값이 없으면 부채꼴 숨김 |
+| C | `components/nav/OriginScreen.test.tsx` | 프리셋 5곳 고정 좌표로 경로 요청 · 장소 검색과 0건 문구 · 경로 없음이면 직원용 문장과 Retry · 위치 거부면 검색 안내 |
+| C | `components/nav/NavigateScreen.test.tsx` | GPS fix로 단계 넘김(정확도 > 100m면 안 넘김) · `arrive`에서 `onArrived` 한 번 · 위치 거부면 "Location is off" · Simulated walk가 갈림길에서 멈추고 `FOLLOW`면 이어 감 · 토글을 끄면 단계 번호 유지 |
 | C | `components/nav/SignCheckSheet.test.tsx` | 목업 다섯 판정 각각의 문구·색 · Ignored 배지 · 오류 시 직원용 문장 |
-| C | `lib/image/resize.test.ts`, `lib/mock/serveMock.test.ts` | 긴 변 1600px 초과면 줄이고 이하면 그대로 · `MOCK_MODE=1`이면 `mocks/<이름>[.<variant>].json`, `?mock=error`면 `ApiError` |
+| C | `components/nav/DemoMenu.test.tsx`, `app/page.test.tsx` | `phase`별 화면 · 새로고침 뒤 같은 화면 · 구독 뒤에만 AlertBanner · 로고를 길게 누르면 숨은 메뉴 · Reset · 목업 전환 스위치 없음 |
 
 ## 에러 처리·보안 (required)
 
