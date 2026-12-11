@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-버전: v11.0 (2026-12-12)
+버전: v12.0 (2026-12-12)
 
 ## 철학
 시연에서는 실제 응답만 보여 준다. 모델은 글자를 읽고 분류만 하며, 공연장·표지판 판정과 근거 검증은 코드가 한다. 근거가 없으면 지어내지 않고 직원에게 보여 줄 한국어 문장을 준다. 범위는 의도 문서에서 고정했고, 세 명이 서로 기다리지 않도록 폴더 소유와 계약을 먼저 고정한다.
@@ -1087,12 +1087,12 @@ PRD `디자인`은 어두운 테마만 쓰고 `DEMO` 뱃지·샘플 같은 데�
 ### 결정 (required)
 선택지 B (사용자 결정, 2026-12-12).
 - 앱 상태가 `poster`이거나 공연장이 없을 때 셸은 밝은 화면(`data-theme="light"`, `light-*` 토큰)과 시작 헤더(`components/nav/StartHeader`)를 쓴다. 헤더에는 앱 이름, **Demo** 버튼(누르면 숨은 메뉴 Presenter menu가 열린다), 언어 선택(English 하나뿐)이 있다. 공연장이 정해지면 지금의 어두운 헤더와 테마로 돌아간다.
-- 시작 화면: 겹친 포스터 카드 그림과 칩 3개("KSPO DOME", "Sat, Dec 12", "NOVA9"), 두 줄 제목 "Your concert, from hotel to gate.", 설명 한 줄, **Scan your poster**(뒤 카메라), **Choose a photo**(앨범), **Sample poster**, "Have a ticket link?"(누르면 링크 입력이 열린다), "No sign-up. Photos are read and not stored."
-- 시작 화면의 칩은 예시이고 공연 정보가 아니다. 샘플 포스터와 같은 공연장·날짜·아티스트를 보인다. 판독이 끝나면 칩이 포스터에서 읽은 공연장·날짜·아티스트로 바뀐다.
+- 시작 화면: 겹친 포스터 카드(맨 앞 카드가 "Add your poster" 빈 입력칸이다. 눌러서 앨범에서 고르거나 사진을 끌어다 놓는다), 제목 "Find your venue", 설명 한 줄, **Scan your poster**(뒤 카메라), 처음부터 보이는 **Paste a ticket link** 입력칸과 Use this link 버튼, "No sign-up. Photos are read and not stored." 데모용 칩과 문구는 두지 않는다.
+- 칩은 판독이 끝난 뒤에만 보이고 포스터에서 읽은 공연장·날짜·아티스트다. 판독 전에는 칩을 두지 않는다.
 - 포스터 그림은 올린 사진의 미리보기 자리이고, 사진 파일이나 예매처 링크를 끌어다 놓아도 같은 길로 판독한다. 판독하는 동안 그림 아래에 진행 문장("Reading your poster…" 또는 "Opening the ticket page…")을 보인다. 미리보기는 브라우저 안의 임시 주소이고 서버로 보내지 않는다.
 - 밝은 화면은 `[data-theme="light"]` 범위에서 표준 토큰(`background`, `surface-*`, `on-surface`, `primary` 등)을 밝은 값으로 다시 정한다. `light-surface`·`light-on-surface` 같은 별도 이름은 두지 않고, 배경 번짐과 그림용 `light-glow-*`·`light-card-*`·`light-poster-*`만 남긴다. 그래서 `Button`·`PhotoButton`의 `soft`와 `Input`은 어두운 화면과 같은 부품이고 `Input`에 `tone`이 없다.
 - 티켓 링크는 `components/prep/ticketLink.ts`의 `checkTicketLink`가 검사한다. 주소 모양이 아니면 "Paste the whole ticket page link.", 지원하지 않는 예매처면 "This ticket site isn't supported yet."를 보이고, 지원하는 예매처(NOL Ticket·Interpark·Melon Ticket)는 `https://`를 붙여 읽는다.
-- **Sample poster**는 `public/sample-poster.png`(가상의 아티스트 NOVA9, KSPO DOME, 2026-12-12)를 불러 사진을 올린 것과 똑같이 `/api/poster`로 실제 판독한다. 응답을 대신하는 목업이 아니다.
+- Choose a photo와 Sample poster 버튼은 두지 않는다. 앨범 선택은 포스터 카드가 맡고, 샘플 포스터 파일(`public/sample-poster.png`)은 지웠다 (사용자 결정, 2026-12-12). 링크 입력은 숨기지 않고 바로 쓰게 한다.
 - 하단 링크(Location terms·Privacy policy·Data sources)와 포스터 넘기기 점(캐러셀)은 넣지 않는다.
 
 ### 근거 (required)
@@ -1152,6 +1152,7 @@ Iris에서 옮긴 바탕·글자·브랜드·오류 색 값을 서비스 목적�
 
 | 버전 | 날짜 | 변경한 섹션 | 구분 | 요약 |
 |---|---|---|---|---|
+| v12.0 | 2026-12-12 | ADR-027 `결정` | 수정 | 시작 화면에서 데모용 칩·두 줄 제목·Choose a photo·Sample poster를 빼고, 포스터 카드를 빈 입력칸으로, 티켓 링크 입력칸을 처음부터 보이게 바꾼다. Demo 버튼 예외만 남는다 (사용자 결정, 2026-12-12) |
 | v11.0 | 2026-12-12 | ADR-028 | 추가 | 바탕은 중립 회색, 브랜드는 파랑 하나, 오류 색은 `NOT_THIS_WAY`와 떨어뜨린다. 토큰 이름과 판정 색 3가지는 그대로, 라이트 모드는 시연 뒤로 미룬다 (사용자 결정, 2026-12-12) |
 | v11.0 | 2026-12-12 | ADR-013 `결정` | 수정 | 결정 문장 끝에 "바탕·글자·브랜드·오류 색 값은 ADR-028로 대체됨" 표시만 추가 |
 | v10.0 | 2026-12-12 | ADR-027 | 추가 | P1 시작 화면은 밝은 화면에 Demo 버튼·언어 표시·샘플 포스터를 둔다. ADR-006의 데모 표시 금지와 ADR-013의 어두운 테마만 쓰기를 시작 화면에서 대체 (사용자 결정, 2026-12-12) |

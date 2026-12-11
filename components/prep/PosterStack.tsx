@@ -3,7 +3,7 @@ import { PhotoIcon } from "@/components/ui/icons";
 
 type PosterStackProps = {
   chips: string[];
-  chipsLabel?: string;
+  chipsLabel: string;
   previewSrc?: string;
   status?: string;
   onFile(file: File): void;
@@ -14,7 +14,7 @@ function droppedLink(e: DragEvent): string {
   return (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")).split("\n")[0]?.trim() ?? "";
 }
 
-export function PosterStack({ chips, chipsLabel = "Example of what we read", previewSrc, status, onFile, onLink }: PosterStackProps) {
+export function PosterStack({ chips, chipsLabel, previewSrc, status, onFile, onLink }: PosterStackProps) {
   const inputId = useId();
   const [dragging, setDragging] = useState(false);
   const busy = Boolean(status);
@@ -54,20 +54,18 @@ export function PosterStack({ chips, chipsLabel = "Example of what we read", pre
       <div aria-hidden className="absolute left-8 top-6 h-64 w-44 -rotate-3 rounded-lg bg-light-card-bottom shadow-xl" />
       <label
         htmlFor={busy ? undefined : inputId}
-        className={`absolute left-12 top-2 block h-64 w-44 overflow-hidden rounded-lg bg-linear-to-b from-light-card-top to-light-card-bottom shadow-2xl ring-1 transition-[box-shadow,transform] duration-120 ease-out ${
-          dragging ? "scale-105 ring-4 ring-primary-container" : "ring-outline-variant"
+        className={`absolute left-12 top-2 block h-64 w-44 overflow-hidden rounded-lg bg-surface shadow-2xl ring-1 transition-[box-shadow,transform] duration-120 ease-out ${
+          dragging ? "scale-105 ring-4 ring-primary-container" : previewSrc || busy ? "ring-outline-variant" : "ring-2 ring-primary/60"
         } ${busy ? "" : "cursor-pointer focus-within:ring-4 focus-within:ring-primary-container"}`}
       >
         {previewSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- the preview is a local blob URL, which next/image can't optimize
           <img src={previewSrc} alt="Your poster" className="size-full object-cover" />
         ) : (
-          <span aria-hidden className="block size-full">
-            <span className="block h-5 bg-light-poster-ink" />
-            <span className="relative block h-16 overflow-hidden">
-              <span className="absolute left-1/2 top-4 size-32 -translate-x-1/2 rounded-full bg-light-poster-sun" />
-            </span>
-            <span className="block h-full bg-linear-to-b from-surface to-light-card-bottom" />
+          <span className="flex size-full flex-col items-center justify-center gap-gutter-sm px-gutter-md text-center">
+            <PhotoIcon className="size-10 text-primary" />
+            <span className="text-title-md font-semibold text-on-surface">Add your poster</span>
+            <span className="text-body-sm text-on-surface-variant">Tap to pick a photo, or drop one here</span>
           </span>
         )}
         {busy && <span aria-hidden className="absolute inset-0 animate-pulse bg-surface/40" />}

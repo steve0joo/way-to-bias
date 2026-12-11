@@ -89,7 +89,7 @@ npx eslint . && npx vitest run && npm run build
 - 어두운 테마만 쓴다. 예외는 P1 시작 화면 하나이고 그 화면만 `[data-theme="light"]`로 표준 토큰을 밝은 값으로 다시 정한다. `light-*` 이름의 색 토큰은 배경 번짐과 그림용 장식에만 둔다 (ADR-027).
 - 색·글꼴·간격·모서리·모션은 토큰 이름으로만 쓴다. `bg-green-500`, `#hex`, 임의 `px` 값을 금지한다. 예외는 노선 색뿐이고, 노선 데이터의 값을 인라인 스타일로 쓴다.
 - 판정 색은 `verdict-*` 4가지(follow, not-this-way, both, neutral)로 고정한다. `FOLLOW`/`NOT_THIS_WAY`는 Iris의 `direction-follow-*`/`direction-avoid-*` 값을 쓴다.
-- `DEMO` 뱃지, 샘플 공지, 시계 뱃지 같은 데모 표시 요소는 만들지 않는다 (ADR-006). 예외는 P1 시작 화면의 Demo 버튼과 Sample poster다 (ADR-027).
+- `DEMO` 뱃지, 샘플 공지, 시계 뱃지 같은 데모 표시 요소는 만들지 않는다 (ADR-006). 예외는 P1 시작 화면의 Demo 버튼이다 (ADR-027).
 - 공용 부품은 `components/ui/`에만 둔다. A와 B는 가져다 쓰고, 새 부품이나 토큰이 필요하면 소유자(C)에게 요청한다.
 - 채팅 UI, 캐러셀, 회차 선택, 3D Map 토글, 공유 카드는 PRD 범위 밖이지만 부품은 만들어 두었다 (ADR-014). 화면에서 쓰려면 PRD를 먼저 바꾼다.
 - 토큰이나 `components/ui`의 props를 바꾸면 `app/dev/ui/page.tsx`(`/dev/ui`)와 해당 `*.stories.tsx`도 함께 고친다.

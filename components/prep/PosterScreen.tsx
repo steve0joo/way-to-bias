@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { PhotoButton } from "@/components/ui/PhotoButton";
-import { ShieldIcon, SparkleIcon } from "@/components/ui/icons";
+import { ShieldIcon } from "@/components/ui/icons";
 import { saveProfile } from "@/components/arrival/fanProfile";
 import { requestNotices } from "@/components/arrival/officialNotices";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
@@ -28,8 +28,6 @@ type View =
   | { kind: "read"; poster: PosterReadResult }
   | { kind: "error"; error: ApiError["error"]; request: PosterReadRequest };
 
-const SAMPLE_POSTER_URL = "/sample-poster.png";
-const SAMPLE_CHIPS = ["KSPO DOME", "Sat, Dec 12", "NOVA9"];
 const UNREADABLE_MESSAGE = {
   link: "Couldn't find the venue on this page.",
   photo: "Couldn't read the poster. Try a clearer photo.",
@@ -54,7 +52,6 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [preview, setPreview] = useState<string>();
   const [noticeUrl, setNoticeUrl] = useState("");
   const [link, setLink] = useState("");
-  const [linkOpen, setLinkOpen] = useState(false);
   const [profile, setProfile] = useState<FanProfile>({ seat: "unknown", goodsPreordered: null });
 
   useEffect(() => {
@@ -102,7 +99,6 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
     const check = checkTicketLink(text);
     if (check.kind === "ok") return readLink(check.url);
     setLink(text);
-    setLinkOpen(true);
   }
 
   async function onFile(file: File) {
@@ -117,18 +113,6 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
       return;
     }
     await send(image);
-  }
-
-  async function readSamplePoster() {
-    setView({ kind: "reading", from: "photo" });
-    try {
-      const res = await fetch(SAMPLE_POSTER_URL);
-      if (!res.ok) throw new Error(String(res.status));
-      const blob = await res.blob();
-      await onFile(new File([blob], "sample-poster.png", { type: blob.type || "image/png" }));
-    } catch {
-      setView({ kind: "idle", message: "Couldn't load the sample poster." });
-    }
   }
 
   function restart() {
@@ -153,8 +137,8 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   return (
     <section className="flex flex-col gap-section pb-section">
       <PosterStack
-        chips={view.kind === "read" ? readChips(view.poster) : SAMPLE_CHIPS}
-        chipsLabel={view.kind === "read" ? "Read from the poster" : undefined}
+        chips={view.kind === "read" ? readChips(view.poster) : []}
+        chipsLabel="Read from the poster"
         previewSrc={view.kind === "idle" ? undefined : preview}
         status={view.kind === "reading" ? READING_STATUS[view.from] : undefined}
         onFile={(file) => void onFile(file)}
@@ -163,13 +147,10 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
 
       {view.kind === "idle" && (
         <>
-          <div className="flex flex-col gap-gutter-md">
-            <h1 className="font-display text-display-lg-mobile font-bold">
-              <span className="block">Your concert, </span>
-              <span className="block">from hotel to gate.</span>
-            </h1>
+          <div className="flex flex-col gap-gutter-sm">
+            <h1 className="font-display text-display-lg-mobile font-bold">Find your venue</h1>
             <p className="text-title-md font-normal text-on-surface-variant">
-              Snap your Korean poster once. We keep your venue and show, and use them at every step.
+              Add your concert poster or paste a ticket link. We read the venue and show for you.
             </p>
           </div>
           {view.message && (
@@ -177,66 +158,36 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
               {view.message}
             </p>
           )}
-          <div className="flex flex-col gap-gutter-md">
-            <PhotoButton
-              source="camera"
-              label="Scan your poster"
-              onFile={(file) => void onFile(file)}
-              className="rounded-lg py-gutter-md text-title-md shadow-lg shadow-primary-container/30"
+          <PhotoButton
+            source="camera"
+            label="Scan your poster"
+            onFile={(file) => void onFile(file)}
+            className="rounded-lg py-gutter-md text-title-md shadow-lg shadow-primary-container/30"
+          />
+          <form
+            className="flex flex-col gap-gutter-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitLink();
+            }}
+          >
+            <Input
+              label="Paste a ticket link"
+              value={link}
+              onChange={setLink}
+              inputMode="url"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              placeholder="nol.yanolja.com/ticket/products/…"
             />
-            <div className="grid grid-cols-2 gap-gutter-md">
-              <PhotoButton
-                source="library"
-                variant="soft"
-                label="Choose a photo"
-                onFile={(file) => void onFile(file)}
-                className="whitespace-nowrap rounded-lg px-gutter-md py-gutter-sm"
-              />
-              <Button
-                variant="soft"
-                onClick={() => void readSamplePoster()}
-                className="flex items-center justify-center gap-gutter-sm whitespace-nowrap rounded-lg px-gutter-md py-gutter-sm"
-              >
-                <SparkleIcon className="size-5 shrink-0" />
-                Sample poster
-              </Button>
-            </div>
-          </div>
-          {linkOpen ? (
-            <form
-              className="flex flex-col gap-gutter-sm"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitLink();
-              }}
-            >
-              <Input
-                label="Or paste a ticket link"
-                value={link}
-                onChange={setLink}
-                inputMode="url"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                enterKeyHint="go"
-                autoFocus
-                placeholder="nol.yanolja.com/ticket/products/…"
-              />
-              <p className="text-body-sm text-on-surface-variant">{SITES_SENTENCE}</p>
-              {linkProblem && <p className="text-body-sm font-semibold text-error">{linkProblem}</p>}
-              <Button type="submit" disabled={linkCheck.kind !== "ok"}>
-                Use this link
-              </Button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setLinkOpen(true)}
-              className="min-h-touch self-center text-body-md font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              Have a ticket link?
-            </button>
-          )}
+            <p className="text-body-sm text-on-surface-variant">{SITES_SENTENCE}</p>
+            {linkProblem && <p className="text-body-sm font-semibold text-error">{linkProblem}</p>}
+            <Button type="submit" variant="secondary" disabled={linkCheck.kind !== "ok"}>
+              Use this link
+            </Button>
+          </form>
           <p className="flex items-center justify-center gap-gutter-xs text-body-sm text-on-surface-variant">
             <ShieldIcon className="size-4 shrink-0" />
             No sign-up. Photos are read and not stored.

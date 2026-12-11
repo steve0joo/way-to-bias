@@ -59,8 +59,20 @@ describe("PosterStack", () => {
     expect(onFile).not.toHaveBeenCalled();
   });
 
+  it("shows no list without chips and asks for a poster on the empty card", () => {
+    render(<PosterStack chips={[]} onFile={vi.fn()} onLink={vi.fn()} />);
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.getByText("Add your poster")).toBeTruthy();
+    expect(screen.getByText("Tap to pick a photo, or drop one here")).toBeTruthy();
+  });
+
+  it("hides the empty-card prompt once a preview is shown", () => {
+    render(<PosterStack chips={[]} previewSrc="blob:poster" onFile={vi.fn()} onLink={vi.fn()} />);
+    expect(screen.queryByText("Add your poster")).toBeNull();
+  });
+
   it("puts the chips beside the stack", () => {
-    render(<PosterStack chips={["KSPO DOME", "Sat, Dec 12"]} onFile={vi.fn()} onLink={vi.fn()} />);
+    render(<PosterStack chips={["KSPO DOME", "Sat, Dec 12"]} chipsLabel="Read from the poster" onFile={vi.fn()} onLink={vi.fn()} />);
     expect(screen.getByText("KSPO DOME")).toBeTruthy();
     expect(screen.getByText("Sat, Dec 12")).toBeTruthy();
   });
