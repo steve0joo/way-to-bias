@@ -6,6 +6,7 @@ export type AppAction =
   | { type: "accountSkipped" }
   | { type: "routeReady"; origin: Origin; route: Route }
   | { type: "stepChanged"; index: number }
+  | { type: "routeSwitched"; index: number }
   | { type: "modeChanged"; mode: MoveMode }
   | { type: "originChangeRequested" }
   | { type: "arrived" }
@@ -16,6 +17,16 @@ export const initialState: AppState = { phase: "poster", stepIndex: 0, mode: "gp
 function clampStep(index: number, route: Route | undefined): number {
   const last = Math.max(0, (route?.steps.length ?? 0) - 1);
   return Math.min(Math.max(0, Math.trunc(index)), last);
+}
+
+function switchRoute(route: Route | undefined, index: number): Route | undefined {
+  const alternatives = route?.alternatives;
+  if (!route || !alternatives || !Number.isInteger(index) || index < 0 || index >= alternatives.length) {
+    return undefined;
+  }
+  const previous: Route = { ...route };
+  delete previous.alternatives;
+  return { ...alternatives[index], alternatives: alternatives.map((alternative, i) => (i === index ? previous : alternative)) };
 }
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -34,6 +45,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, phase: "navigate", origin: action.origin, route: action.route, stepIndex: 0 };
     case "stepChanged":
       return { ...state, stepIndex: clampStep(action.index, state.route) };
+    case "routeSwitched": {
+      const route = switchRoute(state.route, action.index);
+      return route ? { ...state, route, stepIndex: 0 } : state;
+    }
     case "modeChanged":
       return { ...state, mode: action.mode };
     case "originChangeRequested":
