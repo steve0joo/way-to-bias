@@ -16,8 +16,9 @@ import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { ArrivalGuideCard } from "./ArrivalGuideCard";
 import { Evidence } from "./Evidence";
 import { NOTICE_CATEGORY_LABEL, requestNotices, savedNotices } from "./officialNotices";
+import { loadState } from "@/lib/state/storage";
 import { getVenue } from "@/lib/venues";
-import type { ApiError, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
+import type { ApiError, KoText, OfficialNotice, PosterReadResult, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
 
 export type ArrivalScreenProps = {
   venueId: VenueId;
@@ -36,6 +37,11 @@ export const SUGGESTED_QUESTIONS = [
 
 const HELP_PHRASE: KoText = { ko: "도움이 필요해요. 안내 데스크가 어디예요?", en: "I need help. Where is the information desk?" };
 
+function savedPoster(venueId: VenueId): PosterReadResult | undefined {
+  const state = loadState(localStorage);
+  return state.venueId === venueId ? state.poster : undefined;
+}
+
 type View =
   | { kind: "idle" }
   | { kind: "asking" }
@@ -47,6 +53,7 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
   const [text, setText] = useState("");
   const [view, setView] = useState<View>({ kind: "idle" });
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [poster] = useState(() => savedPoster(venueId));
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
   const [alertPosts] = useState(() => alerts.map((a) => a.post));
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(venueId));
@@ -54,10 +61,12 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
 
   function refreshNotices() {
     setNoticesLoading(true);
-    const event = venue?.events[0];
+    const read = poster?.extracted;
     requestNotices({
       venueId,
-      ...(event && { artist: event.artist, eventTitle: event.title.en, dates: event.dates }),
+      ...(read?.artist && { artist: read.artist }),
+      ...(read?.eventTitle && { eventTitle: read.eventTitle }),
+      ...(read && read.dates.length > 0 && { dates: read.dates }),
       ...(noticeUrl && { noticeUrl }),
     })
       .then(setNotices, () => undefined)
@@ -151,7 +160,7 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Official account">
         <AccountScreen
           venueId={venueId}
-          query={venue?.events[0]?.artist ?? null}
+          query={poster?.suggestedAccountQuery ?? poster?.extracted.artist ?? null}
           onSubscribed={(s) => {
             setSheetOpen(false);
             onSubscribed(s);

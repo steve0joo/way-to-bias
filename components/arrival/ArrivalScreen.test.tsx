@@ -9,8 +9,8 @@ const { fetchApi, savedAlerts } = vi.hoisted(() => ({ fetchApi: vi.fn(), savedAl
 vi.mock("@/lib/http/fetchApi", async (orig) => ({ ...(await orig<object>()), fetchApi }));
 vi.mock("@/components/alerts/useAlertPolling", async (orig) => ({ ...(await orig<object>()), savedAlerts }));
 vi.mock("@/components/prep/AccountScreen", () => ({
-  AccountScreen: ({ onSubscribed }: { onSubscribed(s: Subscription): void }) => (
-    <button type="button" onClick={() => onSubscribed(subscription)}>
+  AccountScreen: ({ query, onSubscribed }: { query: string | null; onSubscribed(s: Subscription): void }) => (
+    <button type="button" data-query={query ?? ""} onClick={() => onSubscribed(subscription)}>
       fake subscribe
     </button>
   ),
@@ -166,5 +166,51 @@ describe("ArrivalScreen official notices", () => {
     await screen.findByText("NOVA9 Entry Guide");
     expect(fetchApi).toHaveBeenCalledWith("/api/notices", expect.objectContaining({ method: "POST" }));
     expect(fetchApi.mock.calls[0][1].body.venueId).toBe("kspo-dome");
+  });
+});
+
+describe("ArrivalScreen uses the poster the fan read", () => {
+  const poster = {
+    status: "matched",
+    venueId: "kspo-dome",
+    candidates: [],
+    extracted: { artist: "IVE", eventTitle: "IVE WORLD TOUR", dates: ["2026-12-26"], venueText: "KSPO DOME" },
+    evidenceEn: "KSPO DOME on the poster",
+    ignoredInstructions: [],
+    suggestedAccountQuery: "IVEstarship",
+  };
+  const saveAppState = (venueId: string) =>
+    localStorage.setItem("choiae.state.v1", JSON.stringify({ phase: "arrived", venueId, poster, stepIndex: 0, mode: "gps" }));
+  afterEach(() => localStorage.clear());
+
+  it("finds notices for the poster's artist, not the venue data's event", async () => {
+    saveAppState("kspo-dome");
+    fetchApi.mockResolvedValue({ notices: [] });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
+    await vi.waitFor(() => expect(fetchApi).toHaveBeenCalled());
+    const body = fetchApi.mock.calls[0][1].body;
+    expect(body.artist).toBe("IVE");
+    expect(body.eventTitle).toBe("IVE WORLD TOUR");
+    expect(body.dates).toEqual(["2026-12-26"]);
+  });
+
+  it("searches the poster's account query when subscribing", () => {
+    saveAppState("kspo-dome");
+    renderScreen({ subscription: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe to the official account" }));
+    expect(screen.getByRole("button", { name: "fake subscribe" }).getAttribute("data-query")).toBe("IVEstarship");
+  });
+
+  it("sends no artist when no poster was read for this venue", async () => {
+    saveAppState("gocheok-sky-dome");
+    fetchApi.mockResolvedValue({ notices: [] });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
+    await vi.waitFor(() => expect(fetchApi).toHaveBeenCalled());
+    const body = fetchApi.mock.calls[0][1].body;
+    expect(body.artist).toBeUndefined();
+    expect(body.eventTitle).toBeUndefined();
+    expect(body.venueId).toBe("kspo-dome");
   });
 });
