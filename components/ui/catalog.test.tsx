@@ -78,13 +78,17 @@ describe("범위 안 부품", () => {
     fireEvent.change(screen.getByLabelText("Take or choose a photo"), { target: { files: [file] } });
     expect(onFile).toHaveBeenCalledWith(file);
   });
-});
-
-describe("범위 밖 부품 (사용자 요청)", () => {
+  it("UploadDropzone lets a phone pick a saved photo, not only open the camera", () => {
+    render(<UploadDropzone label="Take or choose a photo" onFile={() => {}} />);
+    expect(screen.getByLabelText("Take or choose a photo").hasAttribute("capture")).toBe(false);
+  });
   it("AppHeader", () => {
     render(<AppHeader title="Road to Bias" subtitle="Transit Guide" />);
     expect(screen.getByRole("banner").textContent).toContain("Transit Guide");
   });
+});
+
+describe("범위 밖 부품 (사용자 요청)", () => {
   it("ChatBubble roles", () => {
     render(<ChatBubble role="user">hi</ChatBubble>);
     expect(screen.getByText("hi").closest("[data-role]")?.getAttribute("data-role")).toBe("user");
