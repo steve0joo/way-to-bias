@@ -39,4 +39,26 @@ describe("requestNotices", () => {
     await expect(requestNotices({ venueId: "kspo-dome" }, fetcher)).rejects.toThrow("down");
     expect(savedNotices("kspo-dome")).toEqual(notices);
   });
+
+  it("does not save a reply that arrives after the app was reset", async () => {
+    let reply!: (v: unknown) => void;
+    const fetcher = vi.fn(() => new Promise((r) => (reply = r)));
+    const pending = requestNotices({ venueId: "kspo-dome" }, fetcher as never);
+    localStorage.clear();
+    reply({ notices });
+    await expect(pending).resolves.toEqual(notices);
+    expect(localStorage.getItem(noticesKey("kspo-dome"))).toBeNull();
+  });
+
+  it("keeps only the newest request's reply", async () => {
+    const replies: ((v: unknown) => void)[] = [];
+    const fetcher = vi.fn(() => new Promise((r) => replies.push(r)));
+    const first = requestNotices({ venueId: "kspo-dome" }, fetcher as never);
+    const second = requestNotices({ venueId: "kspo-dome" }, fetcher as never);
+    replies[1]({ notices: notices.slice(0, 1) });
+    await second;
+    replies[0]({ notices });
+    await first;
+    expect(savedNotices("kspo-dome")).toEqual(notices.slice(0, 1));
+  });
 });
