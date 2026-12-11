@@ -27,11 +27,30 @@ class FakeMap {
   static instances: FakeMap[] = [];
   panTo = vi.fn();
   setCenter = vi.fn();
+  setBounds = vi.fn();
+  relayout = vi.fn();
   constructor(
     public container: HTMLElement,
     public options: unknown,
   ) {
     FakeMap.instances.push(this);
+  }
+}
+
+class FakeLatLngBounds {
+  static instances: FakeLatLngBounds[] = [];
+  extend = vi.fn();
+  constructor() {
+    FakeLatLngBounds.instances.push(this);
+  }
+}
+
+class FakeResizeObserver {
+  static instances: FakeResizeObserver[] = [];
+  observe = vi.fn();
+  disconnect = vi.fn();
+  constructor(public callback: () => void) {
+    FakeResizeObserver.instances.push(this);
   }
 }
 
@@ -70,6 +89,7 @@ const fakeKakao = {
   maps: {
     load: (callback: () => void) => callback(),
     LatLng: FakeLatLng,
+    LatLngBounds: FakeLatLngBounds,
     Map: FakeMap,
     Polyline: FakePolyline,
     Circle: FakeCircle,
@@ -90,6 +110,8 @@ function me(lat: number, lng: number, accuracyM: number | null): MapMe {
 
 beforeEach(() => {
   FakeMap.instances = [];
+  FakeLatLngBounds.instances = [];
+  FakeResizeObserver.instances = [];
   FakePolyline.instances = [];
   FakeCircle.instances = [];
   FakeCustomOverlay.instances = [];
@@ -100,6 +122,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   document.documentElement.style.removeProperty("--color-outline");
   document.documentElement.style.removeProperty("--color-primary");
 });
@@ -185,5 +208,64 @@ describe("KakaoMap", () => {
       );
       expect(dot?.options.map).toBe(FakeMap.instances[0]);
     });
+  });
+
+  it("fits every segment point into view when fit is route", async () => {
+    render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={me(37.571, 126.976, null)} fit="route" />);
+    await waitFor(() => expect(FakeMap.instances[0]?.setBounds).toHaveBeenCalledOnce());
+    const map = FakeMap.instances[0];
+    const bounds = map.setBounds.mock.calls[0][0] as FakeLatLngBounds;
+    const pointCount = segments.reduce((sum, segment) => sum + segment.path.length, 0);
+    expect(bounds.extend).toHaveBeenCalledTimes(pointCount);
+    expect(map.panTo).not.toHaveBeenCalled();
+  });
+
+  it("follows the focus as before without fit", async () => {
+    render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={me(37.571, 126.976, null)} />);
+    await waitFor(() => expect(FakeMap.instances[0]?.panTo).toHaveBeenCalled());
+    expect(FakeMap.instances[0].setBounds).not.toHaveBeenCalled();
+  });
+
+  it("relayouts and fits again when the container resizes", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={null} fit="route" />);
+    await waitFor(() => expect(FakeResizeObserver.instances).toHaveLength(1));
+    const map = FakeMap.instances[0];
+    const observer = FakeResizeObserver.instances[0];
+    expect(observer.observe).toHaveBeenCalledWith(map.container);
+    expect(map.setBounds).toHaveBeenCalledOnce();
+
+    observer.callback();
+
+    expect(map.relayout).toHaveBeenCalledOnce();
+    expect(map.setBounds).toHaveBeenCalledTimes(2);
+  });
+
+  it("relayouts and pans to the focus again on resize without fit, and stops observing on unmount", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    const { unmount } = render(
+      <KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={me(37.571, 126.976, null)} />,
+    );
+    await waitFor(() => expect(FakeResizeObserver.instances).toHaveLength(1));
+    const map = FakeMap.instances[0];
+    const observer = FakeResizeObserver.instances[0];
+    map.panTo.mockClear();
+
+    observer.callback();
+
+    expect(map.relayout).toHaveBeenCalledOnce();
+    expect(map.panTo).toHaveBeenCalledOnce();
+    expect(map.setBounds).not.toHaveBeenCalled();
+
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("works where ResizeObserver is missing", async () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={null} fit="route" />);
+    await waitFor(() => expect(FakeMap.instances[0]?.setBounds).toHaveBeenCalledOnce());
+    expect(FakePolyline.instances).toHaveLength(3);
+    expect(screen.queryByText("Map unavailable")).toBeNull();
   });
 });
