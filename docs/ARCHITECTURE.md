@@ -104,7 +104,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 |---|---|---|
 | 09:50 | C → A, B | 스캐폴드와 배포 URL. 둘은 이 커밋 위에서 시작한다 |
 | 11:00 | A → B | `lib/llm/claude.ts`를 main에 올린다 |
-| 13:15 | A → B | `data/venues/kspo-dome.json`의 `access`(권장 출구 번호·좌표) 실제 값 |
+| 13:15 | A → B | `data/venues/kspo-dome.json`의 `access` 실제 값. 출구 번호는 공식 안내 그대로(KSPO "3·4"), `exitLocation`은 출구 좌표가 공식 자료에 없어 역 좌표. 어느 출구로 안내할지는 B가 정한다 |
 | 13:15 | A, B → C | 화면 스텁 4개가 A의 실제 화면으로 바뀌고, `/api/directions`가 실제 응답을 준다. 단계 문구가 카드에 너무 길면 C가 알리고 B가 템플릿을 고친다 |
 | 15:00 | C → B | GPS 모드 배포. B가 현장에서 역 출구 geofence를 대신 확인한다 |
 | 17:00 | B → C | 시연에 쓸 표지판 이미지 |
@@ -117,7 +117,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 
 | 역할 | main에 있는 것 | 하는 중 | 기획과 달라진 점, 다른 사람이 알아야 할 것 | 갱신 |
 |---|---|---|---|---|
-| A | `lib/llm/claude.ts` + 테스트 (PR #2) | | `npx eslint .`가 `lib/llm/claude.ts`와 그 테스트의 `any` 9곳에서 실패한다. `lib/llm/claude.test.ts` 49행은 strict 타입 오류(`err`가 `unknown`)다. B는 A의 파일을 고치지 않았다 | 2026-12-11 21:25 (B가 main을 보고 적음) |
+| A | `lib/llm/claude.ts` + 테스트 (PR #2). PRD v3.0 (PR #6) | 브랜치에 있음(A만 씀): `lib/poster` matchVenue·prompt·readPoster(`A/poster`), `lib/x` client·verify·signals(`A/x-client`). 공유 대상이라 PR 예정: `data/venues/kspo-dome.json`·`gocheok-sky-dome.json` + `lib/venues`(`A/venues`). 다음: `lib/alerts` → `lib/qa` → 화면 4개 → route 5개(C의 `serveMock` 뒤) | ① 공연장 데이터는 공식 자료(KSPO&CO, 서울시설공단, NOL 공연 상세)에 있는 값만 넣는다. 카카오 응답 값은 저장하지 않는다(PRD 전제, ADR-010). ② KSPO 출구는 `exitNo: "3·4"`(공식 안내 그대로), `exitLocation`은 올림픽공원역 좌표. 고척은 구일역 2번, 좌표는 구일역 좌표. 지금 `buildSteps`는 데이터 값을 우선해 "Exit 3·4"가 나온다. ③ `StationAccess.walkMinutes`를 선택 필드로 바꿈(PR #16). KSPO는 비어 있다. ④ 굿즈·팬클럽 부스와 공연장 입장 게이트 위치는 근거가 없어 넣지 않았다. 질의응답은 `grounded: false`로 답한다. ⑤ `officialXHandle`은 데모용 X 계정이 정해지면 넣는다. ⑥ `lib/llm/claude.ts`의 eslint `any`·테스트 strict 오류는 A가 고친다 | 2026-12-11 |
 | B | 스캐폴드 1~2번. 카카오 응답 픽스처 9개(`tests/fixtures/kakao/`). 순수 로직 전부(테스트 124건): `lib/sign/normalize`·`decide`·`prompt`·`readSign`, `data/lines/seoul.json` + `lib/lines/direction`, `lib/directions/exitFromGuidance`·`parseKakao`·`buildSteps`. 카카오 클라이언트 `lib/directions/client`(테스트 10건, 실제 호출 1회 확인). 출발지 검색 `lib/places/client`·`parsePlaces`(테스트 7건, 실제 검색어 9개 확인) | 다음은 API: `/api/directions` → `/api/sign-check` → `/api/places`. C의 `lib/mock/serveMock`·API 스텁과 A의 `data/venues`가 main에 올라오면 시작한다 | ① 실제 `Route`는 `mocks/route.gwanghwamun-kspo.json`과 모양은 같고 내용이 조금 다르다. 승강장 단계의 `lookFor`/`avoid` 칩이 더 많다(같은 방향 행선지 전부와 다음 역: 마천·하남검단산·종로3가 / 방화·서대문). 마지막 도보의 `lookFor`는 공연장 이름 칩 하나다. ② 행선지를 모르는 노선(2·3·4·6·7·8호선)의 탑승 단계는 `trainDestination`이 없고 `lookFor`가 "○○ 방면"(다음 역)이며 `dataGaps`에 `trainDestination`이 있다. ③ 영문 역명은 156역에 있다: 5·9호선과 1호선 일부(138역), 그리고 프리셋 5곳에서 두 공연장까지 가는 경로 10개에 나오는 2·4호선 역 18개. 그 밖의 역은 영문 자리에 한국어가 나온다. 신분당선은 노선 데이터에 없어 노선 이름이 한국어로, 색이 회색으로 나온다(Gangnam → KSPO DOME 경로). ④ 표지판 판독 스키마(`lib/sign/prompt`)에 `additionalProperties: false`가 없다. Anthropic 구조화 출력이 이를 요구하는지 실제 호출로 확인하지 못했다. 통합 때 확인한다. ⑤ A의 공연장 JSON에 `access[].exitLocation`이 꼭 있어야 한다(`/api/directions`가 도착 도보를 거기서부터 부른다). ⑥ 노선 데이터의 역 목록과 영문 표기는 사람이 대조하지 않았다. 카카오 응답과 대조한 구간은 5호선 광화문~올림픽공원, 9호선 당산~올림픽공원, 1호선 신도림~구일이다. ⑦ 출발지 검색 결과의 `label`은 영문이 아니라 한국어 이름이다(`labelKo`와 같다). 화면은 두 값이 같으면 한 번만 보이면 된다. ⑧ `npx eslint .`는 A 파일 때문에 실패하므로 B는 자기 폴더만 린트한다 | 2026-12-11 22:10 |
 | C | 없음. 스캐폴드 3~6번(`lib/mock/serveMock`, API 스텁 7개, 화면 스텁 4개, `.env.example`, Vercel 배포)이 남아 있다 | | | 2026-12-11 21:25 (B가 main을 보고 적음) |
 
@@ -668,7 +668,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | A | `lib/alerts/verifyAlerts.test.ts` | `quote`가 `post.text`의 부분 문자열이 아니면 버림 · 카테고리가 다섯 가지 밖이면 버림 · 글 시각이 `since` 이전이면 버림 |
 | A | `components/alerts/AlertBanner.test.tsx` | 가짜 타이머 폴링 · 첫 호출 `since` = `subscribedAt`, 다음은 직전 `checkedAt` · 탭이 숨으면 멈춤 · 같은 id는 다시 띄우지 않음 · 알림이 없으면 "Watching @handle" · 3번 연속 실패면 "Alerts paused" |
 | A | `lib/qa/verifyCitations.test.ts` | 없는 `refId` 인용 제거 · `x_post` 인용은 요청의 `officialPosts` 안의 id만 · `quote`가 데이터에 없으면 제거 · 남은 인용이 없으면 `grounded: false`와 `staffPhrase` 필수 |
-| A | `lib/venues/venues.test.ts` | 두 JSON이 `Venue` 필수 필드를 다 갖고, 모든 `Facility.source.label`이 비어 있지 않다 |
+| A | `lib/venues/venues.test.ts` | 두 공연장이 있고 `getVenue`로 찾음 · 좌표가 서울 범위 안 · `access[0]`에 출구 번호("3·4" 허용) · 모든 출처에 `checkedAt` · 공연별 정보와 공연에 출처 URL · 시설 id 중복 없음 · 두 공연장 별칭이 겹치지 않음 |
 | B | `lib/sign/normalize.test.ts` | "광화문(세종문화회관)" → "광화문" · "마천행" → "마천" · "하남검단산·마천 방면" → ["하남검단산", "마천"] · "Macheon" → "macheon" · "올림픽공원역" → "올림픽공원" |
 | B | `lib/lines/direction.test.ts` | `branchTargets(5호선, 광화문, 올림픽공원)` → follow [마천], avoid [하남검단산, 방화] · `(5호선, 광화문, 길동)` → follow [하남검단산], avoid [마천, 방화] · `(5호선, 광화문, 천호)` → follow [마천, 하남검단산] · `(1호선, 신도림, 구일)` → follow는 경인선 종착, avoid는 경부선 종착 · 데이터에 없는 노선 → follow [다음 역], avoid [], `dataGaps`에 "trainDestination" |
 | B | `lib/directions/exitFromGuidance.test.ts` | "올림픽공원역 4번 출구까지 역사 내 이동" → "4" · "2-1번 출구" → "2-1" · 출구 없는 문장 → null |
