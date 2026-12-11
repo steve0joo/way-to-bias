@@ -52,7 +52,8 @@ W1  α:T1 ─▶ PR ②a (리뷰를 통과하면 바로 올린다. 다른 에이
     β:T2→T3 ─▶ PR ②b
     γ:T4   δ:T5→T6   ε:T7→T8   ζ:T9 ─▶ PR ③ (넷 다 리뷰를 통과하면 한 PR로 올린다)
 W2  T10   T11   T14   T15 ─▶ PR ④ (넷 다 PASS하면 한 PR로 올린다) ─▶ H1 배포, B에 알림
-W3  T12→T13   T16 ─────────────────────────────────────────────▶ PR ⑤
+W3  T12→T13   T16   T17   T18 ─▶ (넷 다 PASS하면 전달 브랜치 C/w3에 합친다)
+W3b T19 (C/w3에서 딴다) ───────────────────────────────────────▶ PR ⑤ (W3와 W3b를 한 PR로 올린다)
 W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
 ```
 
@@ -75,6 +76,9 @@ W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
 | T15 표지판 시트 | W2 | 새 에이전트 | T3, T7 | `components/nav/SignCheckSheet.*` | ④ |
 | T13 이동 화면(Simulated walk·판정 연결) | W3 | T12 에이전트 | T11, T12, T15 | `components/nav/NavigateScreen.*` | ⑤ |
 | T16 숨은 메뉴 | W3 | 새 에이전트 | T4, T10 | `components/nav/DemoMenu.*`, `app/page.tsx`, `app/page.test.tsx` | ⑤ |
+| T17 버스 표시 다듬기 | W3 | 새 에이전트 | T8, T9 | `components/nav/StepCard.*`, `lib/geo/segments.*`, `components/map/KakaoMap.*` | ⑤ |
+| T18 경로 대안 시트 | W3 | 새 에이전트 | T4 | `components/nav/OtherRoutesSheet.*`, `lib/state/reducer.*` | ⑤ |
+| T19 경로 대안 연결 | W3b | 새 에이전트 | T13, T16, T18 | `components/nav/NavigateScreen.*`, `app/page.tsx`, `app/page.test.tsx` | ⑤ |
 | H1·H2 배포 | W2·W4 | 사람 | T10 / B 실제 API | Vercel, 카카오 콘솔 | – |
 | V1 전체 확인 | W4 | 메인 | 전부 | – | – |
 
@@ -87,7 +91,8 @@ W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
    - 동시에 도는 worker는 4개까지다. 웨이브의 모든 단위가 PASS해야 다음 웨이브를 시작한다.
    - W1은 `C/plan`에서 시작했다. 합치는 순서는 ① → ②a → ②b → ③이다. ②a·②b·③에는 PR ①의 커밋이 함께 들어 있어서, 먼저 합치면 PR ①이 리뷰 없이 main에 들어가기 때문이다.
    - W2는 통합 브랜치 `C/w1`에서 시작한다. `C/w1`은 `C/plan`에서 따서 W1 전달 브랜치 셋(`C/mock-api`, `C/screen-stubs`, `C/w1-core`)을 합친 브랜치다. W2가 쓰는 T2 스텁·T3 `resizeImage`(②b)와 T4~T9(③)가 모두 들어 있다. `C/w1`로는 PR을 열지 않는다. PR ③ 브랜치만으로는 ②b의 코드가 없어 W2가 빌드되지 않는다.
-   - W3는 W2 전달 브랜치 `C/w2`에서 시작한다.
+   - W3는 W2 전달 브랜치 `C/w2`에서 시작한다. `C/w2`는 W2 단위 4개를 합친 `C/w1`에 main을 합친 브랜치다. 합친 뒤 t15의 `@ts-expect-error` 한 줄을 지웠다(PR #30으로 `KoSignChip`의 `en`이 선택이 되어 지시문이 TS2578이 된다). W2 판정 뒤 `C/w1`에 더한 수정 4개도 들어 있다: 이동 화면을 헤더 아래 남은 높이에 맞춤(셸은 navigate일 때만 `h-dvh` 열과 `min-h-0 flex-1` `main`, 가로 여백 없음. 화면은 `h-full`), Back·Next를 스크롤 패널 아래에 고정, 폰용 글자 크기 키움, `/dev/ui`를 클라이언트에서 그림.
+   - W3b(T19)는 W3 단위 넷을 합친 `C/w3`에서 딴다. T19가 고치는 `NavigateScreen`·`app/page.tsx`는 W3의 T13·T16도 고치므로 같은 웨이브에 둘 수 없다.
    - PR ①은 docs만 담는다. 코드 브랜치를 `C/plan`에 합치지 않는다.
 2. 에이전트에게는 이 문서의 해당 Task 절과 `전역 제약`을 그대로 준다. 에이전트는 자기 Task의 파일만 고친다. `docs/`, `types/contracts.ts`, `mocks/`, `components/ui/`, A·B 폴더는 고치지 않는다. 계약과 다른 점을 찾으면 고치지 말고 결과 요약에 적는다. 메인 세션이 그 내용을 docs에 옮긴다.
 3. 웨이브의 단위가 모두 PASS하면 단위 브랜치를 PR마다 그 웨이브의 시작 브랜치에서 딴 전달 브랜치(`C/mock-api`(②a), `C/screen-stubs`(②b), `C/w1-core`(③), `C/w2`(④), `C/w3`(⑤))에 합치고, 전체 `npx vitest run`과 C 폴더 린트를 돌린 뒤 PR을 연다. 전달 브랜치는 PR이 합쳐지면 지운다. 다음 PR까지 묵혀 두지 않는다.
@@ -728,6 +733,47 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add presenter menu with reset and timing options"`
 
 ---
+
+### Task 17: 버스 표시 다듬기 (W3 · PR ⑤)
+
+B의 계약 변경(ADR-016, PR #35·#46)으로 버스 단계(`bus_stop`·`bus_board`·`bus_ride`)가 생겼다. `StepCard`는 단계 종류로 나누지 않고 공통 필드로 그리므로 버스 단계도 이미 보인다. 정류장, 버스 번호, 내릴 정류장이 각 카드의 칩으로 나온다(PRD 촬영 장면 8). 이 Task는 그때 남은 결함만 고친다.
+
+**파일:** 수정: `components/nav/StepCard.tsx`, `components/nav/StepCard.test.tsx`, `lib/geo/segments.ts`, `lib/geo/segments.test.ts`, `components/map/KakaoMap.tsx`, `components/map/KakaoMap.test.tsx`
+
+**인터페이스:**
+- 바꾸는 것: `type PathSegment = { path: LatLng[]; transit: boolean; lineColor: string | null }`. `routeSegments`는 `ride`와 `bus_ride` 단계까지의 구간을 `transit: true`로 낸다. `lineColor`는 지금처럼 `ride`의 노선 색이고 버스는 `null`이다.
+- 쓰는 것: 목업 `route.bus`, `route.gwanghwamun-kspo`
+
+- [ ] **1단계: 실패하는 테스트를 쓴다**
+  - StepCard:
+    - `bus_board`(목업 `route.bus` s03)에서 "301"과 "3412"가 한 번씩만 보인다. `lookFor`의 `en`이 `ko`와 같으면 칩에 `en`을 넘기지 않는다
+    - `bus_stop`·`bus_board` 카드에는 "24 stops"가 없고, `bus_ride` 카드에는 있다. 지하철 `ride` 카드의 "17 stops"는 그대로다
+    - `buses[].type`(카카오 원문 "간선"·"지선")은 보이지 않는다
+  - segments:
+    - `route.bus`에서 버스 구간(path 1~5)은 `transit: true, lineColor: null`이고, 앞뒤 도보는 `transit: false`다. 버스 구간이 도보와 한 구간으로 합쳐지지 않는다
+    - 지하철 목업은 지금 결과와 같고, `ride` 구간만 `transit: true`다
+  - KakaoMap:
+    - `transit`이고 `lineColor`가 없는 구간은 `--color-primary` 토큰 값의 실선, 굵기 6이다
+    - 도보 구간은 지금처럼 `--color-outline` 점선, 굵기 4다
+- [ ] **2단계:** `npx vitest run components/nav/StepCard.test.tsx lib/geo/segments.test.ts components/map/KakaoMap.test.tsx`를 돌려 FAIL을 확인한다.
+- [ ] **3단계: 구현한다.** `NavigateScreen`은 `routeSegments` 결과를 그대로 넘기므로 고치지 않는다.
+- [ ] **4단계:** 같은 명령으로 PASS를 확인한다.
+- [ ] **5단계:** 커밋한다: `git commit -m "fix: show bus steps without duplicate chips and draw bus rides on the map"`
+
+### Task 18: 경로 대안 시트 (W3 · PR ⑤)
+
+PRD `유저 플로우 > 4. N1 출발지`의 경로 대안: 기본 경로 밖의 다른 경로가 있으면 Other routes 버튼으로 시트를 연다. 경로마다 걸리는 시간, 환승 수, 걷는 거리, 탈것(노선 이름·버스 번호)을 보여 주고, 고르면 그 경로로 단계 0부터 다시 시작한다. 대안이 없으면 버튼을 숨긴다(T19). 시연에서 버스 단계 카드는 이 시트에서 버스 경로를 골라야 보인다. 광화문 목업의 기본 경로는 지하철이고, 버스 경로는 `alternatives[0]`에 있다.
+
+**파일:** 생성: `components/nav/OtherRoutesSheet.tsx`, `components/nav/OtherRoutesSheet.test.tsx`. 수정: `lib/state/reducer.ts`, `lib/state/reducer.test.ts`
+
+- 고른 뒤 원래 경로로 돌아갈 수 있게 할지(앱 상태를 바꾸는 방식)는 아직 정하지 않았다. 정하면 이 Task의 인터페이스와 테스트를 채운다.
+
+### Task 19: 경로 대안 연결 (W3b · PR ⑤)
+
+**파일:** 수정: `components/nav/NavigateScreen.tsx`, `components/nav/NavigateScreen.test.tsx`, `app/page.tsx`, `app/page.test.tsx`
+
+- `NavigateScreen`에 Other routes 버튼을 두고 T18 시트를 연다. `route.alternatives`가 없거나 비었으면 버튼을 숨긴다.
+- 셸은 고른 경로를 T18의 reducer 액션으로 앱 상태에 넣는다. `NavigateScreen` props가 바뀌므로 ARCHITECTURE `화면 컴포넌트` 표의 NavigateScreen 행도 함께 고친다.
 
 ### V1: 전체 확인 (W4 · 메인 세션)
 
