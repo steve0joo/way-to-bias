@@ -311,7 +311,7 @@ describe("KakaoMap", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={null} fit="route" />);
     await waitFor(() => expect(FakeMap.instances[0]?.setBounds).toHaveBeenCalledOnce());
-    expect(FakePolyline.instances).toHaveLength(3);
+    expect(FakePolyline.instances).toHaveLength(6);
     expect(screen.queryByText("Map unavailable")).toBeNull();
   });
 });
