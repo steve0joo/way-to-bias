@@ -242,7 +242,8 @@ describe("getRoute 경로 기준", () => {
   const all = (route: Route) => [route, ...(route.alternatives ?? [])];
   const rawRoutes = (raw: Json) => raw.routes as { properties: { totalTime: number }; steps: { path: { points: unknown[] } }[] }[];
   const pick = (raw: Json, indexes: number[]): Json => ({ ...raw, routes: indexes.map((i) => rawRoutes(raw)[i]) });
-  const subwayThenBusNoTransfer = () => pick(fixture("transit.gwanghwamun-kspo"), [2, 14]);
+  const subwayThenNightBus = () => pick(fixture("transit.gwanghwamun-kspo"), [2, 14]);
+  const subwayThenBusNoTransfer = (): Json => JSON.parse(JSON.stringify(subwayThenNightBus()).replaceAll("N31(심야)", "301"));
   const onlyKo = (raw: Json) => ({ transitKo: () => Promise.resolve(raw), transitEn: () => Promise.reject(new Error("down")) });
 
   it("먼 출발지: 모든 경로에 criteria가 있고 기본 경로에 fastest, 세 이름표가 각각 한 번", async () => {
@@ -375,5 +376,20 @@ describe("getRoute 경로 기준", () => {
     const route = await getRoute({ origin: NEAR, venue, now: NOW }, deps);
     expect(route.summary.mode).toBe("subway");
     expect(route.criteria).toContain("fastest");
+  });
+
+  it("낮에는 심야버스만 다니는 경로가 후보에서 빠진다", async () => {
+    const { deps } = makeDeps(FAR, onlyKo(subwayThenNightBus()));
+    const route = await getRoute({ origin: FAR, venue, now: "2026-12-12T15:00:00+09:00" }, deps);
+    expect(route.summary.mode).toBe("subway");
+    expect(route.criteria).toEqual(["fastest", "fewest_transfers", "least_walking"]);
+    expect(route).not.toHaveProperty("alternatives");
+  });
+
+  it("심야 시간에는 심야버스 경로가 대안으로 남는다", async () => {
+    const { deps } = makeDeps(FAR, onlyKo(subwayThenNightBus()));
+    const route = await getRoute({ origin: FAR, venue, now: "2026-12-13T01:00:00+09:00" }, deps);
+    expect(modes(route.alternatives)).toEqual(["bus"]);
+    expect(route.alternatives?.[0].steps.flatMap((s) => (s.buses ?? []).map((b) => b.name))).toContain("N31(심야)");
   });
 });

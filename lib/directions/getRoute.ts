@@ -2,6 +2,7 @@ import type { RideQuery, RideTargets, TargetResolver } from "@/lib/lines/resolve
 import type { LatLng, Origin, Route, Venue } from "@/types/contracts";
 import { buildRoute, findAccess } from "./buildSteps";
 import { labelRoutes, pickCandidates } from "./criteria";
+import { withoutNightBuses } from "./nightBus";
 import { pairTransitNames, type EnNames } from "./pairNames";
 import {
   parseTransitRoutes,
@@ -132,7 +133,7 @@ export async function getRoute(
     tryWalkOnly ? walk(origin.location, venue.location) : Promise.resolve(null),
   ]);
 
-  const [fastest, ...others] = pickCandidates(parseTransitRoutes(rawKo));
+  const [fastest, ...others] = pickCandidates(withoutNightBuses(parseTransitRoutes(rawKo), now));
   const enNames = rawEn === null ? null : pairTransitNames(rawKo, rawEn);
   const build = (transit: ParsedTransitRoute) => buildTransitRoute(input, transit, enNames, calls);
 
