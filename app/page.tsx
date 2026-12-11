@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { AlertBanner } from "@/components/alerts/AlertBanner";
 import { ArrivalScreen } from "@/components/arrival/ArrivalScreen";
+import { DemoMenu } from "@/components/nav/DemoMenu";
 import { NavigateScreen } from "@/components/nav/NavigateScreen";
 import { OriginScreen } from "@/components/nav/OriginScreen";
 import { AccountScreen } from "@/components/prep/AccountScreen";
@@ -67,6 +69,7 @@ function PhaseScreen({
         onMode={(mode) => dispatch({ type: "modeChanged", mode })}
         onArrived={() => dispatch({ type: "arrived" })}
         onChangeOrigin={() => dispatch({ type: "originChangeRequested" })}
+        onSwitchRoute={(index) => dispatch({ type: "routeSwitched", index })}
       />
     );
   }
@@ -78,8 +81,37 @@ function PhaseScreen({
   );
 }
 
+const LONG_PRESS_MS = 600;
+
+function useLongPress(onLongPress: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancel = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  };
+
+  useEffect(() => cancel, []);
+
+  return {
+    onPointerDown: () => {
+      cancel();
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        onLongPress();
+      }, LONG_PRESS_MS);
+    },
+    onPointerUp: cancel,
+    onPointerLeave: cancel,
+    onPointerCancel: cancel,
+    onContextMenu: (event: { preventDefault(): void }) => event.preventDefault(),
+  };
+}
+
 export default function Home() {
-  const { state, dispatch, demo } = useAppState();
+  const { state, dispatch, demo, setDemo, reset } = useAppState();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const longPress = useLongPress(() => setMenuOpen(true));
 
   if (state === null) return null;
 
@@ -87,11 +119,23 @@ export default function Home() {
 
   return (
     <div className={fillsViewport ? "flex h-dvh flex-col" : "flex flex-col gap-gutter-md"}>
-      <AppHeader title="Road to Bias" />
+      <div className="select-none" {...longPress}>
+        <AppHeader title="Road to Bias" />
+      </div>
       {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
       <main className={fillsViewport ? "min-h-0 flex-1" : "px-page-margin"}>
         <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>
+      <DemoMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        settings={demo}
+        onChange={setDemo}
+        onReset={() => {
+          reset();
+          setMenuOpen(false);
+        }}
+      />
     </div>
   );
 }

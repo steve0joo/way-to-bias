@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { AlertBannerProps } from "@/components/alerts/AlertBanner";
 import type { ArrivalScreenProps } from "@/components/arrival/ArrivalScreen";
 import type { NavigateScreenProps } from "@/components/nav/NavigateScreen";
@@ -9,6 +9,7 @@ import type { PosterScreenProps } from "@/components/prep/PosterScreen";
 import posterMock from "@/mocks/poster.matched.json";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
 import type { PosterReadResult, Route, Subscription } from "@/types/contracts";
+import { saveState } from "@/lib/state/storage";
 import Home from "./page";
 
 const poster = posterMock as PosterReadResult;
@@ -53,12 +54,16 @@ vi.mock("@/components/nav/OriginScreen", () => ({
 }));
 
 vi.mock("@/components/nav/NavigateScreen", () => ({
-  NavigateScreen: ({ simSegmentSec, onArrived, onChangeOrigin }: NavigateScreenProps) => (
+  NavigateScreen: ({ route: followed, stepIndex, simSegmentSec, onArrived, onChangeOrigin, onSwitchRoute }: NavigateScreenProps) => (
     <section>
       <h1>Navigate</h1>
       <p>simSegmentSec {simSegmentSec}</p>
+      <p>
+        Step {stepIndex + 1} of {followed.steps.length}
+      </p>
       <button onClick={() => onArrived()}>arrived</button>
       <button onClick={() => onChangeOrigin()}>change origin</button>
+      <button onClick={() => onSwitchRoute(0)}>switch route 0</button>
     </section>
   ),
 }));
@@ -156,6 +161,16 @@ describe("Home app shell", () => {
     expect(screen.getByText("AlertBanner @NOVA9_official pollSeconds 60")).toBeTruthy();
   });
 
+  it("switch route 0 follows the bus route from its first step and switching again returns to the subway route", async () => {
+    saveState(localStorage, { phase: "navigate", venueId: "kspo-dome", origin: route.origin, route, stepIndex: 2, mode: "gps" });
+    render(<Home />);
+    expect(await screen.findByText("Step 3 of 10")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "switch route 0" }));
+    expect(screen.getByText("Step 1 of 7")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "switch route 0" }));
+    expect(screen.getByText("Step 1 of 10")).toBeTruthy();
+  });
+
   it("change origin goes back to the origin screen", async () => {
     await goTo("confirm", "skip", "route", "change origin");
     expect(screen.getByRole("heading", { name: "Origin" })).toBeTruthy();
@@ -175,5 +190,67 @@ describe("Home app shell", () => {
     const main = screen.getByRole("main");
     expect(main.parentElement?.classList.contains("h-dvh")).toBe(false);
     expect(main.classList.contains("px-page-margin")).toBe(true);
+  });
+});
+
+describe("Home presenter menu", () => {
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  function pressLogo(ms: number, end: "pointerUp" | "pointerCancel" = "pointerUp") {
+    const logo = screen.getByText("Road to Bias");
+    fireEvent.pointerDown(logo);
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+    fireEvent[end](logo);
+  }
+
+  it("opens the presenter menu after pressing the logo for 600ms", async () => {
+    await goTo();
+    pressLogo(600);
+    expect(screen.getByRole("dialog", { name: "Presenter menu" })).toBeTruthy();
+  });
+
+  it("does not open the presenter menu when the logo is released after 200ms", async () => {
+    await goTo();
+    pressLogo(200);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByRole("dialog", { name: "Presenter menu" })).toBeNull();
+  });
+
+  it("does not open the presenter menu when pointercancel arrives while pressing", async () => {
+    await goTo();
+    const logo = screen.getByText("Road to Bias");
+    fireEvent.pointerDown(logo);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    fireEvent.pointerCancel(logo);
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.queryByRole("dialog", { name: "Presenter menu" })).toBeNull();
+  });
+
+  it("Reset goes back to the poster screen and clears the saved app state", async () => {
+    await goTo("confirm", "skip");
+    expect(JSON.parse(localStorage.getItem("choiae.state.v1") ?? "{}").venueId).toBe("kspo-dome");
+    localStorage.setItem("choiae.alerts.seen", "[\"1\"]");
+    pressLogo(600);
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.getByRole("heading", { name: "Poster" })).toBeTruthy();
+    expect(localStorage.getItem("choiae.alerts.seen")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("choiae.state.v1") ?? "{}")).toEqual({ phase: "poster", stepIndex: 0, mode: "gps" });
+  });
+
+  it("choosing 30 s sets the AlertBanner pollSeconds to 30", async () => {
+    await goTo("confirm", "subscribe");
+    expect(screen.getByText("AlertBanner @NOVA9_official pollSeconds 60")).toBeTruthy();
+    pressLogo(600);
+    fireEvent.click(screen.getByRole("button", { name: "30 s" }));
+    expect(screen.getByText("AlertBanner @NOVA9_official pollSeconds 30")).toBeTruthy();
   });
 });

@@ -8,6 +8,7 @@ import { KakaoMap, type MapMe } from "./KakaoMap";
 vi.mock("./loadKakaoSdk", () => ({ loadKakaoSdk: vi.fn() }));
 
 const OUTLINE = "#928ea1";
+const PRIMARY = "#5b8cff";
 
 class FakeLatLng {
   constructor(
@@ -77,9 +78,9 @@ const fakeKakao = {
 } as unknown as KakaoNamespace;
 
 const segments: PathSegment[] = [
-  { lineColor: null, path: [{ lat: 37.571, lng: 126.976 }, { lat: 37.5715, lng: 126.9765 }] },
-  { lineColor: "#996CAC", path: [{ lat: 37.5715, lng: 126.9765 }, { lat: 37.52, lng: 127.12 }] },
-  { lineColor: null, path: [{ lat: 37.52, lng: 127.12 }, { lat: 37.5194, lng: 127.1271 }] },
+  { transit: false, lineColor: null, path: [{ lat: 37.571, lng: 126.976 }, { lat: 37.5715, lng: 126.9765 }] },
+  { transit: true, lineColor: "#996CAC", path: [{ lat: 37.5715, lng: 126.9765 }, { lat: 37.52, lng: 127.12 }] },
+  { transit: false, lineColor: null, path: [{ lat: 37.52, lng: 127.12 }, { lat: 37.5194, lng: 127.1271 }] },
 ];
 const anchors = [segments[0].path[0], segments[1].path[0], segments[2].path[0]];
 
@@ -93,12 +94,14 @@ beforeEach(() => {
   FakeCircle.instances = [];
   FakeCustomOverlay.instances = [];
   document.documentElement.style.setProperty("--color-outline", OUTLINE);
+  document.documentElement.style.setProperty("--color-primary", PRIMARY);
   vi.mocked(loadKakaoSdk).mockResolvedValue(fakeKakao);
 });
 
 afterEach(() => {
   cleanup();
   document.documentElement.style.removeProperty("--color-outline");
+  document.documentElement.style.removeProperty("--color-primary");
 });
 
 describe("KakaoMap", () => {
@@ -120,6 +123,22 @@ describe("KakaoMap", () => {
       expect(walk.strokeStyle).toBe("shortdash");
     }
     expect(FakeMap.instances[0].options).toMatchObject({ level: 4 });
+  });
+
+  it("draws a bus ride as a solid primary line of weight 6 and keeps walks as dashed outline of weight 4", async () => {
+    const busSegments: PathSegment[] = [
+      { ...segments[0] },
+      { transit: true, lineColor: null, path: segments[1].path },
+      { ...segments[2] },
+    ];
+    render(<KakaoMap segments={busSegments} anchors={anchors} currentAnchor={0} me={null} />);
+    await waitFor(() => expect(FakePolyline.instances).toHaveLength(3));
+
+    const [walkIn, bus, walkOut] = FakePolyline.instances.map((polyline) => polyline.options);
+    expect(bus).toMatchObject({ strokeColor: PRIMARY, strokeStyle: "solid", strokeWeight: 6 });
+    for (const walk of [walkIn, walkOut]) {
+      expect(walk).toMatchObject({ strokeColor: OUTLINE, strokeStyle: "shortdash", strokeWeight: 4 });
+    }
   });
 
   it("draws one point per step and marks the current one", async () => {

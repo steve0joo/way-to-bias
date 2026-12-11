@@ -14,6 +14,12 @@ const DATA_GAP_LABELS: Record<string, string> = {
   station: "Station",
 };
 
+const STOP_COUNT_KINDS = new Set<RouteStep["kind"]>(["ride", "bus_ride"]);
+
+function signMeaning(sign: { ko: string; en: string }): string | undefined {
+  return sign.en === sign.ko ? undefined : sign.en;
+}
+
 function dataGapLabels(dataGaps: string[]): string[] {
   return [...new Set(dataGaps.map((field) => DATA_GAP_LABELS[field] ?? "Some details"))];
 }
@@ -24,7 +30,7 @@ function stepFacts(step: RouteStep): { key: string; content: ReactNode }[] {
   if (step.exitNo !== undefined && known("exitNo")) {
     facts.push({ key: "exitNo", content: `Exit ${step.exitNo}` });
   }
-  if (step.stopsTotal !== undefined && known("stopsTotal")) {
+  if (step.stopsTotal !== undefined && known("stopsTotal") && STOP_COUNT_KINDS.has(step.kind)) {
     facts.push({ key: "stopsTotal", content: `${step.stopsTotal} stops` });
   }
   if (step.firstStop !== undefined && known("firstStop")) {
@@ -64,14 +70,14 @@ export function StepCard({
       {step.lookFor.length > 0 && (
         <div className="flex flex-wrap gap-gutter-sm">
           {step.lookFor.map((sign) => (
-            <KoSignChip key={sign.ko} kind="follow" ko={sign.ko} en={sign.en} />
+            <KoSignChip key={sign.ko} kind="follow" ko={sign.ko} en={signMeaning(sign)} />
           ))}
         </div>
       )}
       {step.avoid.length > 0 && (
         <div className="flex flex-wrap gap-gutter-sm">
           {step.avoid.map((sign) => (
-            <KoSignChip key={sign.ko} kind="avoid" ko={sign.ko} en={sign.en} />
+            <KoSignChip key={sign.ko} kind="avoid" ko={sign.ko} en={signMeaning(sign)} />
           ))}
         </div>
       )}

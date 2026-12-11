@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import posterMock from "@/mocks/poster.matched.json";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
+import busRouteMock from "@/mocks/route.bus.json";
+import walkRouteMock from "@/mocks/route.walk.json";
 import type { AppState, PosterReadResult, Route, Subscription } from "@/types/contracts";
 import { appReducer, initialState } from "./reducer";
 
@@ -101,5 +103,49 @@ describe("appReducer", () => {
 
   it("reset returns the initial state", () => {
     expect(appReducer(navigating, { type: "reset" })).toEqual(initialState);
+  });
+
+  describe("routeSwitched", () => {
+    const subway = route;
+    const bus = route.alternatives![0];
+    const walkRoute = walkRouteMock as Route;
+    const busRoute = busRouteMock as Route;
+    const subwayWithoutAlternatives: Route = { ...subway };
+    delete subwayWithoutAlternatives.alternatives;
+
+    it("swaps the followed route with the picked alternative", () => {
+      const next = appReducer(navigating, { type: "routeSwitched", index: 0 });
+      expect(next.route?.summary.mode).toBe("bus");
+      expect(next.route?.alternatives?.[0]).toEqual(subwayWithoutAlternatives);
+      expect(next.route?.alternatives?.[0]).not.toHaveProperty("alternatives");
+      expect(next.stepIndex).toBe(0);
+      expect(next.mode).toBe("sim");
+      expect(next.phase).toBe("navigate");
+      expect(next.origin).toBe(navigating.origin);
+    });
+
+    it("keeps the order of the other alternatives", () => {
+      const state: AppState = { ...navigating, route: { ...subway, alternatives: [walkRoute, bus, busRoute] } };
+      const next = appReducer(state, { type: "routeSwitched", index: 1 });
+      expect(next.route?.id).toBe(bus.id);
+      expect(next.route?.alternatives).toEqual([walkRoute, subwayWithoutAlternatives, busRoute]);
+    });
+
+    it("picking the same index again returns to the original route", () => {
+      const once = appReducer(navigating, { type: "routeSwitched", index: 0 });
+      const twice = appReducer(once, { type: "routeSwitched", index: 0 });
+      expect(twice.route).toEqual(subway);
+      expect(twice.stepIndex).toBe(0);
+    });
+
+    it("keeps the state when there is no route, no alternatives, or the index is out of range", () => {
+      const noRoute: AppState = { ...navigating, route: undefined };
+      expect(appReducer(noRoute, { type: "routeSwitched", index: 0 })).toBe(noRoute);
+      const noAlternatives: AppState = { ...navigating, route: walkRoute };
+      expect(appReducer(noAlternatives, { type: "routeSwitched", index: 0 })).toBe(noAlternatives);
+      expect(appReducer(navigating, { type: "routeSwitched", index: 1 })).toBe(navigating);
+      expect(appReducer(navigating, { type: "routeSwitched", index: -1 })).toBe(navigating);
+      expect(appReducer(navigating, { type: "routeSwitched", index: 0.5 })).toBe(navigating);
+    });
   });
 });
