@@ -75,13 +75,28 @@ function splitDirection(items: Classified[]): NonNullable<ReadText["arrow"]> | n
   return avoids.some((c) => c.readText.arrow === arrow) ? null : arrow;
 }
 
-function markedName(items: Classified[], arrow: NonNullable<ReadText["arrow"]>, follow: KoText[]): KoText {
+function oppositeArrow(items: Classified[]): NonNullable<ReadText["arrow"]> | null {
+  if (items.some((c) => c.readText.match === "follow" && c.readText.arrow)) return null;
+  const avoidArrows = new Set(
+    items.filter((c) => c.readText.match === "avoid" && c.readText.arrow).map((c) => c.readText.arrow!),
+  );
+  if (avoidArrows.size !== 1) return null;
+  const [arrow] = avoidArrows;
+  return arrow;
+}
+
+function nameOnSign(
+  items: Classified[],
+  match: "follow" | "avoid",
+  names: KoText[],
+  arrow?: NonNullable<ReadText["arrow"]>,
+): KoText {
   const keys = new Set(
     items
-      .filter((c) => c.readText.match === "follow" && !c.fromSplitLine && c.readText.arrow === arrow)
+      .filter((c) => c.readText.match === match && !c.fromSplitLine && (!arrow || c.readText.arrow === arrow))
       .flatMap((c) => splitNames(c.readText.text)),
   );
-  return follow.find((n) => keys.has(normalizeName(n.ko)) || keys.has(normalizeName(n.en))) ?? follow[0];
+  return names.find((n) => keys.has(normalizeName(n.ko)) || keys.has(normalizeName(n.en))) ?? names[0];
 }
 
 function directionSentence(arrow: NonNullable<ReadText["arrow"]>, name: string): string {
@@ -143,8 +158,14 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
       break;
     case "BOTH_LISTED": {
       const arrow = splitDirection(items);
+      const opposite = oppositeArrow(items);
       if (arrow) {
-        nextActionEn = directionSentence(arrow, label(markedName(items, arrow, target.follow)));
+        nextActionEn = directionSentence(arrow, label(nameOnSign(items, "follow", target.follow, arrow)));
+      } else if (opposite) {
+        const pointed = label(nameOnSign(items, "avoid", target.avoid, opposite));
+        const wanted = label(nameOnSign(items, "follow", target.follow));
+        nextActionEn = `Not this side. The arrow points to ${pointed}. Go the opposite way, toward ${wanted}.`;
+        needsStaff = true;
       } else {
         nextActionEn =
           target.kind === "board"
