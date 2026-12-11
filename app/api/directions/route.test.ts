@@ -17,6 +17,7 @@ afterEach(() => {
 it.each([
   ["bus", "route.bus"],
   ["walk", "route.walk"],
+  ["transfer", "route.transfer"],
 ])("serves the %s variant mock", async (variant, file) => {
   const expected = JSON.parse(readFileSync(join(process.cwd(), "mocks", `${file}.json`), "utf8"));
   const res = await POST(new Request(`http://localhost/api/directions?mock=${variant}`, { method: "POST" }));
