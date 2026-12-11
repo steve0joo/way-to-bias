@@ -37,8 +37,8 @@
 | P0-3 | A | 화면 스텁 4개(확정 props), `resizeImage` | A는 스텁을 실제 화면으로 바꿔 끼운다. 포스터 업로드가 `resizeImage`를 쓴다 | T2, T3 | PR ②b |
 | P1-1 | A, B | 앱 셸(`app/page.tsx`) | 통합 1은 P1→A1이 한 화면에서 이어져야 할 수 있다 | T4, T10 | PR ③(T4) + PR ④(T10) |
 | P1-2 | A, B | 배포 URL | 폰 확인(위치·나침반)은 HTTPS 배포 주소에서만 된다 | H1 | 채팅 + 진행 상황 표 |
-| P1-3 | B | GPS 모드 배포 | B가 역 출구에서 geofence를 대신 확인한다 | T5, T6, T8, T9, T11 | PR ③(T5·T6·T8·T9) + PR ⑤(T11) + 재배포 |
-| P2 | C | 시뮬레이션, 출발지 화면, 표지판 시트, 숨은 메뉴 | 시연 촬영 장면 3~5, 7 | T12~T16 | PR ⑥ |
+| P1-3 | B | GPS 모드 배포 | B가 역 출구에서 geofence를 대신 확인한다 | T5, T6, T8, T9, T11 | PR ③(T5·T6·T8·T9) + PR ④(T11) + H1 배포 |
+| P2 | C | 출발지 화면, 표지판 시트, Simulated walk, 숨은 메뉴 | 시연 촬영 장면 3~5, 7 | T12~T16 | PR ④(T14·T15) + PR ⑤(T12·T13·T16) |
 
 C가 받을 것은 A의 실제 화면 4개, B의 실제 `/api/directions`·`/api/places`·`/api/sign-check`, B가 고른 시연용 표지판 이미지다. 표지판 이미지는 저장소에 넣지 않는다. 받기 전까지는 기다리지 않고 `MOCK_MODE=1`과 `mocks/`로 개발한다.
 
@@ -51,10 +51,8 @@ W0  T0 (메인 세션, docs) ─────────────────
 W1  α:T1 ─▶ PR ②a (리뷰를 통과하면 바로 올린다. 다른 에이전트를 기다리지 않는다)
     β:T2→T3 ─▶ PR ②b
     γ:T4   δ:T5→T6   ε:T7→T8   ζ:T9 ─▶ PR ③ (넷 다 리뷰를 통과하면 한 PR로 올린다)
-W2  T10 ─▶ PR ④ ─▶ H1 배포
-    T11 ─▶ PR ⑤ ─▶ 재배포, B에 알림
-    T12   T14   T15
-W3  T13   T16 ──────────────────────────────────────────────────▶ PR ⑥
+W2  T10   T11   T14   T15 ─▶ PR ④ (넷 다 PASS하면 한 PR로 올린다) ─▶ H1 배포, B에 알림
+W3  T12→T13   T16 ─────────────────────────────────────────────▶ PR ⑤
 W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
 ```
 
@@ -70,23 +68,31 @@ W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
 | T7 API 호출 도우미 | W1 | ε | T0 | `lib/http/fetchApi.*` | ③ |
 | T8 단계 카드 | W1 | ε | – | `components/nav/StepCard.*` | ③ |
 | T9 지도 | W1 | ζ | – | `components/map/*`, `lib/geo/segments.*`, `types/kakao-maps.d.ts` | ③ |
-| T10 앱 셸 | W2 | 새 에이전트 | T2, T4 | `app/page.tsx`, `app/page.test.tsx`, `app/layout.tsx` | ④ |
-| T11 이동 화면(GPS) | W2 | 새 에이전트 | T2, T5, T6, T8, T9 | `components/nav/NavigateScreen.*` | ⑤ |
-| T12 시뮬레이션 | W2 | 새 에이전트 | T5 | `lib/sim/*` | ⑥ |
-| T14 출발지 화면 | W2 | 새 에이전트 | T2, T5, T7 | `components/nav/OriginScreen.*` | ⑥ |
-| T15 표지판 시트 | W2 | 새 에이전트 | T3, T7 | `components/nav/SignCheckSheet.*` | ⑥ |
-| T13 이동 화면(시뮬레이션·판정 연결) | W3 | 새 에이전트 | T11, T12, T15 | `components/nav/NavigateScreen.*` | ⑥ |
-| T16 숨은 메뉴 | W3 | 새 에이전트 | T4, T10 | `components/nav/DemoMenu.*`, `app/page.tsx`, `app/page.test.tsx` | ⑥ |
+| T10 앱 셸 | W2 | 새 에이전트 | T2, T4 | `app/page.tsx`, `app/page.test.tsx` | ④ |
+| T11 이동 화면(GPS) | W2 | 새 에이전트 | T2, T5, T6, T8, T9 | `components/nav/NavigateScreen.*` | ④ |
+| T12 Simulated walk 위치 계산 | W3 | 새 에이전트(T13까지 이어서 한다) | T5 | `lib/sim/*` | ⑤ |
+| T14 출발지 화면 | W2 | 새 에이전트 | T2, T5, T7 | `components/nav/OriginScreen.*` | ④ |
+| T15 표지판 시트 | W2 | 새 에이전트 | T3, T7 | `components/nav/SignCheckSheet.*` | ④ |
+| T13 이동 화면(Simulated walk·판정 연결) | W3 | T12 에이전트 | T11, T12, T15 | `components/nav/NavigateScreen.*` | ⑤ |
+| T16 숨은 메뉴 | W3 | 새 에이전트 | T4, T10 | `components/nav/DemoMenu.*`, `app/page.tsx`, `app/page.test.tsx` | ⑤ |
 | H1·H2 배포 | W2·W4 | 사람 | T10 / B 실제 API | Vercel, 카카오 콘솔 | – |
 | V1 전체 확인 | W4 | 메인 | 전부 | – | – |
 
 ### 실행 규칙
 
-1. 한 웨이브 안의 에이전트끼리는 파일이 겹치지 않는다(위 표). 에이전트마다 `isolation: "worktree"`로 돌고 브랜치 `C/<task>`(예: `C/t1-mock-api`)에서 일한다. W1 에이전트는 `C/plan`에서 시작한다. PR ①이 합쳐지기 전에 시작해도 된다. 그 대신 합치는 순서는 ① → ②a → ②b → ③으로 지킨다. ②a·②b·③에는 PR ①의 커밋이 함께 들어 있어서, 먼저 합치면 PR ①이 리뷰 없이 main에 들어가기 때문이다. W2 에이전트는 PR ③이 합쳐진 main에서 시작하고, 아직 합쳐지지 않았으면 PR ③ 브랜치에서 시작한다.
+1. 웨이브 하나를 배치 하나로 돌린다. 한 웨이브 안의 단위끼리는 고치는 파일이 겹치지 않는다(위 표).
+   - 단위마다 저장소 밖 worktree(`../way-to-my-bias.worktrees/<unit>`, 브랜치 `C/<unit>`, 예: `C/t1-mock-api`)를 만든다. 저장소 안에 두면 루트에서 돌린 vitest와 eslint가 사본까지 읽는다.
+   - 단위마다 구현 worker가 구현하고, 끝나면 같은 worktree에서 검증 worker가 CLAUDE.md `Verification` 명령을 돌린다. 모든 단위의 검증이 끝나면 supervisor가 합격 기준·보고서·diff로 단위마다 PASS/FAIL을 판정한다.
+   - FAIL 단위만 미달 항목을 붙여 같은 worktree에서 다시 돌린다. 3회차에도 FAIL이면 멈추고 사용자에게 알린다.
+   - 동시에 도는 worker는 4개까지다. 웨이브의 모든 단위가 PASS해야 다음 웨이브를 시작한다.
+   - W1은 `C/plan`에서 시작했다. 합치는 순서는 ① → ②a → ②b → ③이다. ②a·②b·③에는 PR ①의 커밋이 함께 들어 있어서, 먼저 합치면 PR ①이 리뷰 없이 main에 들어가기 때문이다.
+   - W2는 통합 브랜치 `C/w1`에서 시작한다. `C/w1`은 `C/plan`에서 따서 W1 전달 브랜치 셋(`C/mock-api`, `C/screen-stubs`, `C/w1-core`)을 합친 브랜치다. W2가 쓰는 T2 스텁·T3 `resizeImage`(②b)와 T4~T9(③)가 모두 들어 있다. `C/w1`로는 PR을 열지 않는다. PR ③ 브랜치만으로는 ②b의 코드가 없어 W2가 빌드되지 않는다.
+   - W3는 W2 전달 브랜치 `C/w2`에서 시작한다.
+   - PR ①은 docs만 담는다. 코드 브랜치를 `C/plan`에 합치지 않는다.
 2. 에이전트에게는 이 문서의 해당 Task 절과 `전역 제약`을 그대로 준다. 에이전트는 자기 Task의 파일만 고친다. `docs/`, `types/contracts.ts`, `mocks/`, `components/ui/`, A·B 폴더는 고치지 않는다. 계약과 다른 점을 찾으면 고치지 말고 결과 요약에 적는다. 메인 세션이 그 내용을 docs에 옮긴다.
-3. 에이전트가 끝나면 메인 세션이 스펙과 규칙에 맞는지 리뷰한다. 통과하면 PR마다 main에서 딴 전달 브랜치(`C/mock-api`(②a), `C/screen-stubs`(②b), `C/w1-core`(③), `C/shell`(④), `C/gps`(⑤), `C/nav`(⑥))에 합치고, 전체 `npx vitest run`과 C 폴더 린트를 돌린 뒤 PR을 연다. 전달 브랜치는 PR이 합쳐지면 지운다. 다음 PR까지 묵혀 두지 않는다.
+3. 웨이브의 단위가 모두 PASS하면 단위 브랜치를 PR마다 그 웨이브의 시작 브랜치에서 딴 전달 브랜치(`C/mock-api`(②a), `C/screen-stubs`(②b), `C/w1-core`(③), `C/w2`(④), `C/w3`(⑤))에 합치고, 전체 `npx vitest run`과 C 폴더 린트를 돌린 뒤 PR을 연다. 전달 브랜치는 PR이 합쳐지면 지운다. 다음 PR까지 묵혀 두지 않는다.
 4. 전달 PR이 main에 합쳐지면 ARCHITECTURE `진행 상황`의 C 행을 고쳐 바로 올리고, 받는 사람에게 알린다(T0의 알림 문안 참고).
-5. 웨이브 안에서 먼저 끝난 PR은 다른 에이전트를 기다리지 않고 올린다. PR ②a(α)는 B가 기다리므로 가장 먼저 올리고, ②b(β)를 기다리지 않는다. PR ③은 W1 나머지(γ·δ·ε·ζ)가 모두 리뷰를 통과하면 바로 올린다. 화면에 아직 연결되지 않은 코드도 main에 둔다.
+5. W1은 받는 사람이 달라 PR 셋으로 나눠 올린다. PR ②a(α)는 B가, ②b(β)는 A가 기다리고, ③은 W1 나머지(γ·δ·ε·ζ)다. W2와 W3는 웨이브 하나를 PR 하나로 올린다(④, ⑤). 배치로 판정하므로 단위들이 같은 때에 함께 PASS해서, 나눠도 더 일찍 넘기는 것이 없고 리뷰와 재배포만 늘기 때문이다. 화면에 아직 연결되지 않은 코드도 main에 둔다.
 
 ## 리뷰 초점
 
@@ -503,7 +509,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 
 ### Task 10: 앱 셸 (W2 · PR ④ → H1)
 
-**파일:** 수정: `app/page.tsx`, `app/layout.tsx`. 생성: `app/page.test.tsx`
+**파일:** 수정: `app/page.tsx`. 생성: `app/page.test.tsx`. `app/layout.tsx`는 고치지 않는다(3단계 참고)
 
 **인터페이스:**
 - 쓰는 것: T4 `useAppState`, T2 스텁 6개의 props
@@ -516,16 +522,17 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - arrived → Arrival
   - 다시 렌더해도(같은 `localStorage`) Arrival이 그대로 보인다
   - 구독한 뒤에는 AlertBanner가 `pollSeconds` 60으로 맨 위에 붙는다. 구독하기 전에는 없다
+  - P2에서 건너뛰고 A1까지 온 뒤 가짜 Arrival의 구독 버튼(`onSubscribed`)을 누르면, 화면은 Arrival 그대로이고 AlertBanner가 붙는다
   - change origin → Origin
 - [ ] **2단계:** `npx vitest run app/page.test.tsx`를 돌려 FAIL을 확인한다.
 - [ ] **3단계:** 구현한다.
   - `app/page.tsx`는 `"use client"`다. `state`가 null인 동안은 빈 화면이다.
   - 맨 위에 `AppHeader title="Road to Bias"`를 두고, 그 아래 `AlertBanner`(구독했을 때만), 그 아래 `phase`별 화면을 둔다.
-  - `layout.tsx`는 `body`에 `bg-background text-on-surface font-sans`를 쓰고, `export const viewport = { width: "device-width", initialScale: 1 }`을 둔다.
+  - `layout.tsx`는 그대로 둔다. `body`의 바탕색·글자색·글꼴은 `app/globals.css`의 `body` 규칙이 이미 토큰(`--color-background`, `--color-on-surface`, `--font-sans`)으로 주고, `width=device-width, initial-scale=1` viewport 메타는 Next.js가 기본으로 넣는다(`node_modules/next/dist/docs/app/getting-started/metadata-and-og-images.md`). 같은 값을 클래스로 또 쓰지 않는다.
 - [ ] **4단계:** PASS와 `npm run build` 성공을 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add app shell routing screens by phase"`. PR ④를 올린 뒤 H1을 한다.
 
-### H1: 배포 (사람 · T10 뒤)
+### H1: 배포 (사람 · PR ④ 뒤)
 
 - [ ] Vercel에서 저장소를 가져와 Next.js 프로젝트를 만든다.
 - [ ] Production 환경변수에 `.env.example`의 키 6개를 넣는다. 값은 팀의 안전한 경로로 받는다. `MOCK_MODE=1`은 개발 기간에만 넣는다(A·B 실제 API가 나오기 전에 폰으로 흐름을 보기 위해서다).
@@ -534,7 +541,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 
 ---
 
-### Task 11: 이동 화면, GPS 모드 (W2 · PR ⑤ → 재배포 → B)
+### Task 11: 이동 화면, GPS 모드 (W2 · PR ④ → H1 → B)
 
 **파일:** 수정: `components/nav/NavigateScreen.tsx`, `components/nav/NavigateScreen.test.tsx` (T2 스텁을 바꾼다)
 
@@ -546,6 +553,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - "Step 1 of 10"이 보이고 Back은 비활성이다
   - Next → `onStep(1)`
   - GPS fix가 s00 anchor에 정확도 10으로 오면 `onStep(1)`. 정확도 150이면 부르지 않는다
+  - s00 anchor의 fix(정확도 10)를 둔 채 `stepIndex`를 1에서 0으로 바꿔 다시 그리면(Back) 새 fix 없이 곧바로 `onStep(1)`을 부른다
   - `stepIndex` 9(`arrive`)이면 `onArrived`를 한 번 부른다. StrictMode에서 다시 렌더해도 한 번이다(리뷰 초점 3)
   - 권한이 거부되면 "Location is off"와 "Try Simulated walk"가 보인다(리뷰 초점 2)
   - "Change start" → `onChangeOrigin()`
@@ -554,16 +562,17 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **2단계:** `npx vitest run components/nav/NavigateScreen.test.tsx`를 돌려 FAIL을 확인한다.
 - [ ] **3단계:** 구현한다.
   - 배치: 화면 전체 높이의 flex 열이다. 지도 `basis-2/5`, 그 아래 `StepCard`, Back/Next, `Toggle`("Simulated walk"), "Change start" 순이다.
-  - GPS 모드에서만 `useGeolocation(mode === "gps")`를 켜고, 바뀐 fix마다 `advanceByFix`를 부른다.
+  - GPS 모드에서만 `useGeolocation(mode === "gps")`를 켜고, fix나 `stepIndex`가 바뀔 때마다 `advanceByFix`를 부른다. 결과가 `stepIndex`와 다를 때만 `onStep`을 부른다.
+  - `StepCard`의 `onCheckSign`에는 아무 일도 하지 않는 함수를 넘긴다. 시트는 T13(PR ⑤)이 연결한다. 그때까지 개발용 배포에서는 "Check a sign"을 눌러도 아무 일이 없다.
   - 지도 `segments`는 `useMemo(() => routeSegments(route), [route])`, `anchors`는 `route.steps.map(s => s.anchor)`, `currentAnchor`는 `stepIndex`다.
   - 지도 `me`는 fix 위치, 정확도, `headingDeg`다.
   - `onArrived`는 ref로 한 번만 부르게 막는다.
 - [ ] **4단계:** PASS를 확인하고 린트를 돌린다.
-- [ ] **5단계:** 커밋한다: `git commit -m "feat: add NavigateScreen with map and GPS step advance"`. PR ⑤가 합쳐지면 재배포하고, Chrome DevTools Sensors와 폰으로 파란 점과 부채꼴을 확인한 뒤 B에게 "GPS 모드 배포됨, 역 출구 geofence 확인 부탁"을 알린다.
+- [ ] **5단계:** 커밋한다: `git commit -m "feat: add NavigateScreen with map and GPS step advance"`. PR ④가 합쳐져 H1으로 배포되면 Chrome DevTools Sensors와 폰으로 파란 점과 부채꼴을 확인한 뒤 B에게 "GPS 모드 배포됨, 역 출구 geofence 확인 부탁"을 알린다.
 
 ---
 
-### Task 12: 시뮬레이션 (W2 · PR ⑥)
+### Task 12: Simulated walk 위치 계산 (W3 · PR ⑤, T13과 같은 에이전트)
 
 **파일:** 생성: `lib/sim/simulate.ts`, `lib/sim/simulate.test.ts`
 
@@ -576,6 +585,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - `(0, 3000)` → `pointAlong(path, 0, 2, 0.5)`의 위치, step 0, `headingDeg`는 null이 아님
   - `(0, 6000)` → step 1
   - `(0, 8000)` → 2, `(0, 10000)` → 3
+  - `(1, 0)` → step 1, `headingDeg` null. 같은 지점에 머무는 단계는 방향이 없다
   - `(0, 12000)` → step 4이고 `paused`(signCheck)
   - `(0, 999999)` → 여전히 step 4, `paused`, 위치는 `path[2]`
   - `(5, 0)` → step 5, `paused`(board도 갈림길)
@@ -589,13 +599,13 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - `start === end`이면 `dwellMs` 동안 머문다. 아니면 `segmentMs` 동안 `pointAlong`으로 움직인다.
   - 구간 끝에 닿으면 `i + 1`로 간다.
   - 들어간 단계(`fromStep` 포함)에 `signCheck`가 있으면 그 자리에서 `paused`로 멈춘다.
-  - 머무는 동안 `headingDeg`는 직전 값을 쓴다.
+  - 머무는 동안(`start === end`) `headingDeg`는 null이다. 지도는 방향 값이 없으면 부채꼴을 숨긴다(PRD N3).
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add simulated walk timeline along route path"`
 
 ---
 
-### Task 14: 출발지 화면 (W2 · PR ⑥)
+### Task 14: 출발지 화면 (W2 · PR ④)
 
 **파일:** 수정: `components/nav/OriginScreen.tsx`, `components/nav/OriginScreen.test.tsx` (T2 스텁을 바꾼다)
 
@@ -608,6 +618,8 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - "Gwanghwamun"을 누르면 `/api/directions`에 `{ origin: { label: "Gwanghwamun", location: { lat: 37.5726, lng: 126.9769 }, source: "preset" }, venueId: "kspo-dome" }`를 POST하고 `onRoute(origin, route)`를 부른다
   - 기다리는 동안 "Finding a subway route…"가 보인다
   - 검색 "Gwanghwamun" → `/api/places?q=Gwanghwamun` → "Gwanghwamun Square"와 "광화문광장"이 보인다. 고르면 `source` "search"로 POST한다
+  - 검색창에 글자를 치기만 하면 `/api/places`를 부르지 않는다. Enter나 Search 버튼으로 제출할 때 한 번 부른다
+  - `/api/places`가 실패하면 `ErrorState`와 Retry가 보이고, Retry는 같은 검색어로 다시 부른다
   - 검색 결과가 0개이면 "No places found. Try another name."
   - 실제 카카오 응답은 `label`과 `labelKo`가 같은 한국어 이름이다(ARCHITECTURE `카카오 장소 검색`). 둘이 같으면 이름을 한 번만 보인다
   - 경로 API가 404 `NOT_FOUND`에 `messageEn` "No subway route from here. Try another start."와 `staffPhrase`를 주면 그 문장과 직원용 문장, Retry가 보인다. Retry하면 같은 출발지로 다시 POST한다
@@ -620,7 +632,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 
 ---
 
-### Task 15: 표지판 판정 시트 (W2 · PR ⑥)
+### Task 15: 표지판 판정 시트 (W2 · PR ④)
 
 **파일:** 생성: `components/nav/SignCheckSheet.tsx`, `components/nav/SignCheckSheet.test.tsx`
 
@@ -652,7 +664,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 
 ---
 
-### Task 13: 이동 화면, 시뮬레이션과 판정 연결 (W3 · PR ⑥)
+### Task 13: 이동 화면, Simulated walk와 판정 연결 (W3 · PR ⑤)
 
 **파일:** 수정: `components/nav/NavigateScreen.tsx`, `components/nav/NavigateScreen.test.tsx`
 
@@ -662,7 +674,8 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **1단계: 실패하는 테스트를 쓴다.** 가짜 타이머를 쓰고, 상태를 쥔 감싸개 컴포넌트로 `stepIndex`를 실제로 바꾼다.
   - `mode` "sim", `simSegmentSec` 6, step 0에서 6000ms 지나면 step 1. 12000ms 지나면 step 4에서 멈추고, 더 지나도 4다
   - step 4에서 Next → 5(갈림길이라 다시 멈춤)
-  - sim 중 step 4에서 시트가 `FOLLOW`를 주면(`SignCheckSheet`는 `vi.mock`) `onStep(5)`를 부르고 시트를 닫는다
+  - sim 중 step 4에서 시트가 `FOLLOW`를 주면(`SignCheckSheet`는 `vi.mock`) 시트는 열린 채로 있고 `onStep`을 부르지 않는다. 시트를 닫으면 `onStep(5)`를 부른다
+  - sim 중 마지막 결과가 `FOLLOW`가 아니면(예: `NOT_THIS_WAY`) 시트를 닫아도 `onStep`을 부르지 않는다
   - `mode` "gps"에서 `FOLLOW`를 받으면 `onStep`을 부르지 않는다
   - "Check a sign"을 누르면 시트에 `step.signCheck`와 `step.staffPhrase`를 넘긴다
   - 토글을 끄면 `onMode("gps")`를 부르고 `stepIndex`는 그대로다
@@ -671,13 +684,14 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **3단계:** 구현한다.
   - `mode` 또는 `stepIndex`가 바뀌면 `startStep = stepIndex`, `t0 = Date.now()`로 다시 시작한다.
   - `setInterval(100)`마다 `simulate(route, startStep, now - t0, simSegmentSec * 1000)`을 부른다. `frame.stepIndex !== stepIndex`이면 `onStep`을 부른다.
+  - 시트가 준 마지막 결과를 기억한다. 시트를 닫을 때 `mode`가 "sim"이고 그 결과가 `FOLLOW`이면 `onStep(stepIndex + 1)`을 부른다. 결과를 받자마자 넘기지 않는 이유는 "From the photo"와 "Ignored"(PRD 성공 기준 7)를 시트에서 끝까지 보여 주기 위해서다.
   - 지도 `me`는 `{ position: frame.position, accuracyM: null, headingDeg: frame.headingDeg }`다.
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: wire simulated walk and sign check into NavigateScreen"`
 
 ---
 
-### Task 16: 숨은 메뉴 (W3 · PR ⑥)
+### Task 16: 숨은 메뉴 (W3 · PR ⑤)
 
 **파일:** 생성: `components/nav/DemoMenu.tsx`, `components/nav/DemoMenu.test.tsx`. 수정: `app/page.tsx`, `app/page.test.tsx`
 
