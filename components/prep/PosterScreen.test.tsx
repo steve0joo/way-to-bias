@@ -45,6 +45,15 @@ describe("PosterScreen", () => {
     expect(screen.getByText(/424 Olympic-ro/)).toBeTruthy();
   });
 
+  it("titles the screen with the question once a venue is matched", async () => {
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Find your venue" })).toBeTruthy();
+    upload();
+    expect(await screen.findByRole("heading", { level: 1, name: "Is this your venue?" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Find your venue" })).toBeNull();
+  });
+
   it("confirms a matched venue with the notice URL when one is given", async () => {
     fetchApi.mockResolvedValue(matched);
     const onConfirmed = vi.fn();

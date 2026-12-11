@@ -60,6 +60,14 @@ describe("ArrivalScreen", () => {
     expect(screen.getByText("guide card")).toBeTruthy();
   });
 
+  it("leaves the screen title to the band above it and puts the questions before the venue map", () => {
+    renderScreen();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const ask = screen.getByLabelText("Ask about the venue");
+    const map = screen.getByRole("heading", { name: "Venue map" });
+    expect(Boolean(ask.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
   it("asks a suggested question with the posts and notice URL", async () => {
     fetchApi.mockResolvedValue(grounded);
     renderScreen({ noticeUrl: "https://nol.yanolja.com/ticket/products/1" });

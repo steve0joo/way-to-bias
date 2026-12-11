@@ -131,15 +131,16 @@ export default function Home() {
   if (state === null) return null;
 
   const fillsViewport = showsNavigate(state);
+  const screenPadsItself = state.phase !== "origin" || !state.venueId;
 
   return (
-    <div className={fillsViewport ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col gap-gutter-md"}>
+    <div className={fillsViewport ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col"}>
       <div className="select-none" {...longPress}>
         <AppHeader title="Road to Bias" />
       </div>
       {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
       {state.phase === "arrived" && state.venueId && <ArrivalBand state={state} />}
-      <main className={fillsViewport ? "min-h-0 flex-1" : "px-page-margin"}>
+      <main className={fillsViewport ? "min-h-0 flex-1" : screenPadsItself ? "flex flex-1 flex-col" : "px-page-margin py-gutter-md"}>
         <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>
       <DemoMenu

@@ -111,7 +111,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   }
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md p-page-margin">
       {(concert.artist || concert.eventTitle) && (
         <div>
           <p className="text-title-md">{concert.eventTitle || concert.artist}</p>
@@ -121,16 +121,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
         </div>
       )}
       <ArrivalGuideCard venueId={venueId} poster={poster} notices={notices} posts={alertPosts} noticeUrl={concert.noticeUrl} onShowOnMap={showOnMap} />
-      <VenueMapCard venueId={venueId} eventId={eventId} focus={mapFocus} />
       <Card className="flex flex-col gap-gutter-md">
-        <h1 className="text-title-lg">You&apos;ve arrived{venue ? ` at ${venue.name.en}` : ""}</h1>
-        <div className="flex flex-wrap gap-gutter-xs">
-          {SUGGESTED_QUESTIONS.map((q) => (
-            <Button key={q} variant="secondary" onClick={() => void ask(q)}>
-              {q}
-            </Button>
-          ))}
-        </div>
         <form
           className="flex flex-col gap-gutter-sm"
           onSubmit={(e) => {
@@ -141,6 +132,13 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
           <Input label="Ask about the venue" value={text} onChange={setText} />
           <Button type="submit" disabled={!text.trim()}>Ask</Button>
         </form>
+        <div className="flex flex-wrap gap-gutter-sm">
+          {SUGGESTED_QUESTIONS.map((q) => (
+            <Button key={q} variant="secondary" onClick={() => void ask(q)}>
+              {q}
+            </Button>
+          ))}
+        </div>
         {view.kind === "asking" && <Skeleton lines={3} />}
         {view.kind === "error" && (
           <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase ?? HELP_PHRASE} onRetry={() => void ask(view.question)} />
@@ -148,6 +146,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
         {view.kind === "answered" && <Answer answer={view.answer} venue={venue} onShowOnMap={showOnMap} />}
       </Card>
 
+      <VenueMapCard venueId={venueId} eventId={eventId} focus={mapFocus} />
       <Card className="flex flex-col gap-gutter-sm">
         <h2 className="text-title-md">Official notices</h2>
         {noticesLoading && <Skeleton lines={2} />}
