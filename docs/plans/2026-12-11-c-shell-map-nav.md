@@ -24,8 +24,7 @@
 - 업로드 사진, 실제 포스터, 인터넷에서 가져온 표지판 이미지는 저장소·목업·테스트에 넣지 않는다.
 - 테스트는 구현 파일 옆 `foo.test.ts(x)`에 둔다. 네트워크를 쓰지 않는다. 새 구현 파일보다 짝 테스트를 먼저 만든다(TDD 가드).
 - Next.js 16 API를 쓰기 전에 `node_modules/next/dist/docs/`의 해당 문서를 읽는다(AGENTS.md). Route Handler는 `app/getting-started/route-handlers.md`를 본다.
-- 린트는 C 폴더만 돌린다. `npx eslint .`는 A 파일 때문에 실패한다(진행 상황 A 행).
-  `npx eslint app/page.tsx app/layout.tsx app/api components/nav components/map components/prep components/arrival components/alerts lib/state lib/geo lib/sim lib/heading lib/image lib/mock lib/http`
+- 린트는 CLAUDE.md `Verification`대로 `npx eslint .`를 돌린다. 2026-12-12 `C/w2`에서 0건이다. 이전 판의 C 폴더 린트 명령은 아직 없는 `lib/sim`을 넣어 ESLint가 exit 2로 끝났으므로 쓰지 않는다.
 - 커밋은 conventional commits 형식으로, Task 하나에 1개를 만든다. `Co-Authored-By` 줄과 "Generated with" 문구는 넣지 않는다(CLAUDE.md).
 
 ## 우선순위: 팀에 넘길 것 먼저
@@ -766,18 +765,43 @@ PRD `유저 플로우 > 4. N1 출발지`의 경로 대안: 기본 경로 밖의 
 
 **파일:** 생성: `components/nav/OtherRoutesSheet.tsx`, `components/nav/OtherRoutesSheet.test.tsx`. 수정: `lib/state/reducer.ts`, `lib/state/reducer.test.ts`
 
-- 고른 뒤 원래 경로로 돌아갈 수 있게 할지(앱 상태를 바꾸는 방식)는 아직 정하지 않았다. 정하면 이 Task의 인터페이스와 테스트를 채운다.
+- 만드는 것:
+  - `AppAction`에 `{ type: "routeSwitched"; index: number }`. 대안을 고르면 맞바꾼다: `route.alternatives[index]`가 새 `route`가 되고, 그 자리에는 이전 경로(`alternatives`를 뺀 것)가 들어간다. 그래서 같은 `index`를 다시 고르면 원래 경로로 돌아온다. `stepIndex`는 0, `mode`와 `phase`는 그대로다 (사용자 결정 2026-12-12. 덮어쓰면 고른 경로에 `alternatives`가 없어 버튼이 사라지고 원래 경로로 돌아갈 수 없다).
+  - `OtherRoutesSheet(props: { route: Route; open: boolean; onClose(): void; onPick(index: number): void })`. `BottomSheet` 제목은 "Other routes"다. 맨 위에 따라가는 경로를 "Current" 표시와 함께 두고 고를 수 없게 한다. 그 아래 `route.alternatives`를 순서대로 둔다.
+  - 경로 한 줄: 탈것 종류(`summary.mode`: subway "Subway", bus_and_subway "Bus + Subway", bus "Bus", walk "Walk"), 걸리는 시간("70 min"), 환승 수("0 transfers"), 걷는 거리("750 m walk"), 탈것 이름. 노선은 `summary.lines`의 `name.en`(노선 색은 인라인 스타일), 버스 번호는 `bus_board` 단계의 `buses[].name`을 처음 나온 순서대로 중복 없이 모은다.
+- 쓰는 것: 공용 `BottomSheet`, `Button`, `Badge`. 목업 `route.gwanghwamun-kspo`(대안 4개), `route.bus`, `route.walk`
+- [ ] **1단계: 실패하는 테스트를 쓴다**
+  - reducer:
+    - 광화문 목업에서 `routeSwitched(0)`이면 `route.summary.mode`가 "bus"이고, `route.alternatives[0]`이 이전 지하철 경로이며 그 안에 `alternatives`가 없다. 나머지 대안의 순서는 그대로다. `stepIndex`는 0이고 `mode`는 그대로다
+    - 이어서 `routeSwitched(0)`을 한 번 더 하면 처음 경로와 같아진다(`alternatives` 포함)
+    - `route`가 없거나, `alternatives`가 없거나, `index`가 범위 밖이면 상태가 그대로다
+  - OtherRoutesSheet:
+    - "Current" 줄은 따라가는 경로이고 누를 수 없다. 대안 줄은 `alternatives` 수만큼 있다
+    - 버스 대안 줄에 "Bus", "70 min", "301", "3412"가 보이고, 지하철 줄에 "Line 5"가 보인다
+    - 대안 줄을 누르면 `onPick(index)`를 부른다. `open`이 false면 아무것도 그리지 않는다
+- [ ] **2단계:** `npx vitest run lib/state components/nav/OtherRoutesSheet.test.tsx`를 돌려 FAIL을 확인한다.
+- [ ] **3단계: 구현한다.** 시트는 `onPick`만 부르고 닫는 것은 연결하는 쪽(T19)이 정한다.
+- [ ] **4단계:** 같은 명령으로 PASS를 확인한다.
+- [ ] **5단계:** 커밋한다: `git commit -m "feat: add OtherRoutesSheet and swap the followed route with an alternative"`
 
 ### Task 19: 경로 대안 연결 (W3b · PR ⑤)
 
 **파일:** 수정: `components/nav/NavigateScreen.tsx`, `components/nav/NavigateScreen.test.tsx`, `app/page.tsx`, `app/page.test.tsx`
 
-- `NavigateScreen`에 Other routes 버튼을 두고 T18 시트를 연다. `route.alternatives`가 없거나 비었으면 버튼을 숨긴다.
-- 셸은 고른 경로를 T18의 reducer 액션으로 앱 상태에 넣는다. `NavigateScreen` props가 바뀌므로 ARCHITECTURE `화면 컴포넌트` 표의 NavigateScreen 행도 함께 고친다.
+- 바꾸는 것: `NavigateScreen` props에 `onSwitchRoute(index: number): void`를 더한다(ARCHITECTURE `화면 컴포넌트` 표에 이미 적었다).
+- `NavigateScreen`에 Other routes 버튼을 두고 T18 시트를 연다. 버튼은 모든 단계에서 보이고, `route.alternatives`가 없거나 비었을 때만 숨긴다. 시트에서 고르면 `onSwitchRoute(index)`를 부르고 시트를 닫는다.
+- 셸은 `onSwitchRoute`에서 `routeSwitched`를 보낸다. Simulated walk 중이면 새 경로의 단계 0부터 다시 움직인다(T13의 시작 단계가 바뀐 `stepIndex`를 따른다).
+- [ ] **1단계: 실패하는 테스트를 쓴다**
+  - NavigateScreen: 광화문 목업에서 "Other routes"가 보이고, `route.walk`처럼 `alternatives`가 없으면 보이지 않는다. 시트에서 버스 줄을 누르면 `onSwitchRoute(0)`이 불리고 시트가 닫힌다
+  - 셸: navigate에서 버스 대안을 고르면 버스 경로의 첫 단계("Step 1 of 7")가 보이고, 다시 Other routes에서 지하철 줄을 고르면 "Step 1 of 10"이다
+- [ ] **2단계:** `npx vitest run components/nav/NavigateScreen.test.tsx app/page.test.tsx`를 돌려 FAIL을 확인한다.
+- [ ] **3단계: 구현한다.**
+- [ ] **4단계:** 같은 명령으로 PASS를 확인한다.
+- [ ] **5단계:** 커밋한다: `git commit -m "feat: switch to another route from the navigate screen"`
 
 ### V1: 전체 확인 (W4 · 메인 세션)
 
-- [ ] `npx vitest run`이 전부 PASS인지 본다. C 폴더 린트가 0 error인지 본다. `npm run build`가 성공하는지 본다.
+- [ ] `npx vitest run`이 전부 PASS인지 본다. `npx eslint .`가 0건인지 본다. `npm run build`가 성공하는지 본다.
 - [ ] `MOCK_MODE=1 npm run dev`로 띄워 브라우저 390×844에서 확인한다.
   - P1→P2→N1(프리셋)→N2→S1→A1을 끝까지 간다.
   - `/?mock=not_this_way`에서 판정이 "Not this way"로 나온다.
