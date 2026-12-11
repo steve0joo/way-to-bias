@@ -1,6 +1,6 @@
-import { kakaoGet, type KakaoClientOptions } from "@/lib/directions/client";
+import { kakaoGet, withLang, type KakaoClientOptions, type KakaoLangOption } from "@/lib/directions/client";
 
-/** 카카오 로컬 키워드 검색. 응답은 parsePlaces에 넘긴다. */
-export function searchKeyword(query: string, options: KakaoClientOptions): Promise<unknown> {
-  return kakaoGet("/v2/local/search/keyword.json", { query, size: "5" }, options);
+export function searchKeyword(query: string, options: KakaoClientOptions & KakaoLangOption): Promise<unknown> {
+  const { lang, ...clientOptions } = options;
+  return kakaoGet("/v2/local/search/keyword.json", withLang({ query, size: "5" }, lang), clientOptions);
 }

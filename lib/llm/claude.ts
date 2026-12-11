@@ -31,8 +31,11 @@ const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 /** 테스트에서 바꿔 끼우는 최소 모양. 실제로는 Anthropic 클라이언트. */
 export type ClaudeClient = {
-  beta: { messages: { create: (body: any, options?: any) => Promise<any> } };
+  beta: { messages: { create: (body: unknown, options?: { timeout?: number; maxRetries?: number }) => Promise<unknown> } };
 };
+
+/** 응답에서 이 파일이 읽는 부분만 */
+type ClaudeResponse = { stop_reason?: string | null; content?: { type: string; text?: string }[] };
 
 let defaultClient: ClaudeClient | null = null;
 function getClient(): ClaudeClient {
@@ -105,12 +108,13 @@ function toLlmError(err: unknown): LlmError {
 
 type ReadResult = { ok: true; value: unknown } | { ok: false; problem: string };
 
-function readJson(response: any, schema: Record<string, unknown>): ReadResult {
-  if (response?.stop_reason === "refusal") return { ok: false, problem: "refusal" };
-  if (response?.stop_reason === "max_tokens") return { ok: false, problem: "max_tokens" };
-  const text = (response?.content ?? [])
-    .filter((b: any) => b.type === "text")
-    .map((b: any) => b.text)
+function readJson(raw: unknown, schema: Record<string, unknown>): ReadResult {
+  const response = (raw ?? {}) as ClaudeResponse;
+  if (response.stop_reason === "refusal") return { ok: false, problem: "refusal" };
+  if (response.stop_reason === "max_tokens") return { ok: false, problem: "max_tokens" };
+  const text = (response.content ?? [])
+    .filter((b) => b.type === "text")
+    .map((b) => b.text ?? "")
     .join("");
   let value: unknown;
   try {
@@ -123,8 +127,17 @@ function readJson(response: any, schema: Record<string, unknown>): ReadResult {
 }
 
 /** 구조화 출력이 이미 강제하므로 최소 검사만 한다: type, required, properties, items, enum. */
-export function validate(value: unknown, schema: any, path: string): string | null {
-  if (!schema || typeof schema !== "object") return null;
+type Schema = {
+  type?: string | string[];
+  enum?: unknown[];
+  required?: string[];
+  properties?: Record<string, Schema>;
+  items?: Schema;
+};
+
+export function validate(value: unknown, rawSchema: unknown, path: string): string | null {
+  if (!rawSchema || typeof rawSchema !== "object") return null;
+  const schema = rawSchema as Schema;
   if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return `${path} not in enum`;
   const types: string[] | undefined =
     schema.type === undefined ? undefined : Array.isArray(schema.type) ? schema.type : [schema.type];
@@ -135,7 +148,7 @@ export function validate(value: unknown, schema: any, path: string): string | nu
     }
     for (const [key, sub] of Object.entries(schema.properties ?? {})) {
       if (key in value) {
-        const p = validate((value as any)[key], sub, `${path}.${key}`);
+        const p = validate(value[key], sub, `${path}.${key}`);
         if (p) return p;
       }
     }
