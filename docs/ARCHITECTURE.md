@@ -68,14 +68,15 @@ components/
 lib/
 ├── llm/                      # A. claude.ts (공용 호출 함수). B도 쓴다
 ├── poster/ x/ alerts/ qa/ venues/ notice/ # A
-├── directions/ lines/ sign/ places/      # B
+├── directions/ lines/ sign/ places/ fares/ # B
 ├── state/ geo/ sim/ heading/ image/ mock/ http/ # C. http는 apiErrorResponse(서버)·fetchApi(클라이언트)
 types/contracts.ts            # 고정 계약. 이 문서 `데이터 모델`의 TypeScript 블록과 같아야 한다
 types/kakao-maps.d.ts         # C. 카카오맵 SDK에서 쓰는 클래스·메서드만 선언한 최소 타입
 mocks/*.json                  # 고정 목업. 개발·테스트 전용
 data/
 ├── venues/*.json             # A. 공연장 2곳
-└── lines/*.json              # B. 노선 이름·색. 손으로 쓴 계통과 영문 역명은 폴백 (ADR-015)
+├── lines/*.json              # B. 노선 이름·색. 손으로 쓴 계통과 영문 역명은 폴백 (ADR-015)
+└── fares/*.json              # B. 결제 안내. 공식 안내에서 확인한 사실과 출처 (ADR-032)
 tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. 테스트 파일은 여기 두지 않는다
 ```
 
@@ -86,7 +87,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 역할 | 맡는 것 | 만드는 순서 | 손대지 않는 것 |
 |---|---|---|---|
 | **A** 출발 전·도착 후 | 포스터, 공식 계정, 알림, 질의응답 화면과 API. `lib/llm/claude.ts`(공용), X API 연동, 공연장 데이터 2곳 | `lib/llm/claude.ts`(11:00까지 main) → `lib/poster/matchVenue` → `readPoster` → `/api/poster` → `PosterScreen` → `lib/x/client` → `verify` → `signals` → `/api/x/accounts` → `AccountScreen` → `lib/alerts/fetchAlerts` + `verifyAlerts` → `/api/alerts` → `AlertBanner` → 공연장 JSON 2곳 → `lib/qa/answer` + `verifyCitations` → `/api/qa` → `ArrivalScreen` | `app/page.tsx`, 경로·표지판, `components/ui`(가져다 쓰기만) |
-| **B** 경로·표지판 | `/api/places`, `/api/directions`, `/api/sign-check`와 그 로직, `data/lines`. 화면은 만들지 않는다 | 픽스처 녹화·영문 역명 → `data/lines/seoul.json` + `lib/lines/direction` → `lib/directions/parseKakao` → `exitFromGuidance` → `buildSteps` → `lib/sign/normalize` → `decide`(순수) → `readSign` (여기까지 main에 있음) → ① `/api/directions`·`/api/sign-check`·`/api/places` + 카카오 영어 이름 + 도보만 가는 경로 → ② 서울 열린데이터로 행선지·방면(`lib/lines/client`, `timetable`) → ③ 계약·목업 변경을 따로 main에 올린 뒤 버스 단계와 경로 대안 → 실제 표지판 이미지로 판정 확인 | 화면, 공연장 데이터(읽기만), `lib/llm/claude.ts`(가져다 쓰기만) |
+| **B** 경로·표지판 | `/api/places`, `/api/directions`, `/api/sign-check`와 그 로직, `data/lines`, 결제 안내 데이터(`data/fares`, `lib/fares`). 화면은 만들지 않는다 | 픽스처 녹화·영문 역명 → `data/lines/seoul.json` + `lib/lines/direction` → `lib/directions/parseKakao` → `exitFromGuidance` → `buildSteps` → `lib/sign/normalize` → `decide`(순수) → `readSign` (여기까지 main에 있음) → ① `/api/directions`·`/api/sign-check`·`/api/places` + 카카오 영어 이름 + 도보만 가는 경로 → ② 서울 열린데이터로 행선지·방면(`lib/lines/client`, `timetable`) → ③ 계약·목업 변경을 따로 main에 올린 뒤 버스 단계와 경로 대안 → 실제 표지판 이미지로 판정 확인 | 화면, 공연장 데이터(읽기만), `lib/llm/claude.ts`(가져다 쓰기만) |
 | **C** 셸·지도·이동 화면 | 스캐폴드와 배포, 앱 흐름, 공용 UI, 카카오맵(파란 점·부채꼴), GPS와 Simulated walk, 단계 카드, 표지판 촬영 시트, `lib/image/resize`(A도 씀), `lib/mock` | 스캐폴드 → `lib/state` → `lib/geo` + `lib/sim` → `components/ui` + `StepCard` + `NavigateScreen` → `KakaoMap` + `BlueDot` + `lib/heading` → GPS·시뮬레이션 연결 → `OriginScreen` + `SignCheckSheet` + `DemoMenu` | A·B의 API 구현과 로직. 스텁은 C가 만들지만 소유자가 가져간 뒤에는 고치지 않는다 |
 
 스캐폴드가 만드는 것 (1~2번은 B가 2026-12-11에 main에 올렸다. 3~6번은 C가 만든다):
@@ -114,6 +115,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 12/12 오전 | 사용자 → B | 서울 열린데이터 인증키 두 개 (`SEOUL_OPENDATA_KEY`, `SEOUL_SUBWAY_REALTIME_KEY`). `.env`와 Vercel 환경변수에 넣는다 |
 | 12/12 오전 | B → A, C | 버스 단계와 경로 대안의 계약·목업 변경 PR (`경로 파트 확대 순서` 3번). C는 그 위에서 `StepCard`와 Other routes 시트를 고친다 |
 | 12/12 오전 | B → C | 판정 확대·환승 상세·경로 기준 선택의 계약·목업 변경 PR (`경로 파트 확대 순서` 4~6번). C는 그 위에서 기준 메뉴와 환승 카드 표시를 고친다 |
+| 12/12 오전 | B → A, C | 화면 시안 반영의 문서·계약·목업 변경 PR (`경로 파트 확대 순서` 7번, PRD v16.0, ADR-029~032). A와 C가 할 일은 `데이터 모델 > 경로 단계 목록`의 `화면 시안 반영` 끝 표에 있다 |
 
 ### 경로 파트 확대 순서
 
@@ -125,12 +127,15 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 2 | 서울 열린데이터로 1~9호선 행선지·방면 | 없음 | 인증키 두 개 (사용자가 12/12 오전 발급) | 손으로 쓴 3개 노선(5·1·9호선)으로 찍는다 |
 | 3 | 버스 단계와 경로 대안 | 있음 (`데이터 모델 > 경로 단계 목록`) | 계약·목업 변경 커밋이 main에 있어야 한다. 그 위에서 B가 구현하고 C가 `StepCard`·Other routes 시트를 고친다 | 지하철 경로만 찍는다 |
 | 4 | 출구 표지·환승 표지 판정과 환승 카드 (영상 장면 두 개, ADR-021·022) | 있음 (`데이터 모델`의 `판정 확대, 환승 상세, 경로 기준 선택`과 `표지 종류별 판정`). 모두 선택 필드이거나 값이 느는 것이다 | 4~6번의 계약·목업 변경 커밋 하나가 main에 있어야 한다 | 된 판정만 넣어 찍는다 |
-| 5 | 경로 기준 선택 (ADR-023) | 있음 (`Route.criteria`) | 위와 같은 커밋. C의 기준 메뉴 | 탈것 종류별 경로 대안(3번)으로 찍는다 |
+| 5 | 경로 기준 선택 (ADR-023) | 있음 (`Route.criteria`) | 위와 같은 커밋. C의 기준 메뉴 (ADR-031 뒤로는 경로 추천 화면) | 탈것 종류별 경로 대안(3번)으로 찍는다 |
 | 6 | 노선 표지·버스 정류장 표지 판정 (ADR-021) | 없음 (4번의 계약에 들어 있다) | 4번 | 넣지 않는다. 영상에 나오지 않는다 |
+| 7 | 화면 시안이 쓰는 값: 걷는 단계의 거리·시간, 이동 단계의 탄 역과 행선지, 환승 단계의 타고 온 노선, 영어만 쓴 짧은 단계 제목, 결제 안내 데이터 (ADR-030·031·032) | 있음 (`데이터 모델`의 `화면 시안 반영`과 `결제 안내`). 선택 필드 하나(`fromLine`)와 타입(`PayGuide`)을 더하고, 있던 선택 필드를 다른 단계에도 채운다 | 계약·목업 변경 커밋이 main에 있어야 한다. 화면은 A와 C가 만든다 | 값은 선택 필드라 화면이 쓰지 않아도 지금 화면이 그대로 동작한다. 새 화면이 늦으면 지금 화면으로 찍는다 (PRD `12/12 시연일`) |
 
 3번의 계약 변경은 이 문서 `데이터 모델`의 TypeScript 블록, `types/contracts.ts`, `mocks/`를 한 커밋으로 고친 것이다. 그 커밋이 main에 들어간 뒤에 B의 구현과 C의 화면 수정이 각자 이어진다.
 
 4~6번의 계약 변경은 `데이터 모델`의 TypeScript 블록, `types/contracts.ts`, 새 목업 변형(`목업`)에 한 커밋으로 들어 있다. 표지 종류별 판정 규칙(`표지판 판정`의 `표지 종류별 판정` 소절)과 4~6번의 구현도 main에 있다 (#85, #86, #88). 계약 커밋은 선택 필드를 더하고 `SignCheckTarget.kind`의 값을 늘리고 `SignCheckTarget.line`을 선택 필드로 바꿀 뿐이라, 그 뒤의 구현이 하나도 들어가지 않아도 지금 화면과 응답은 그대로 동작한다. 4 → 5 → 6 순서로 phase 하나씩 main에 올리고, 12/12 14:00 코드 동결에 닿으면 올라간 데까지만 찍는다.
+
+7번의 계약 변경도 `데이터 모델`의 TypeScript 블록, `types/contracts.ts`, 경로 목업 5개에 한 커밋으로 들어 있다. 값을 채우는 코드는 그 뒤의 phase 하나(`b-screen-values`)다.
 
 B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는 번호 순서로 실행하고, 하나가 main에 들어간 뒤 다음을 시작한다:
 
@@ -160,6 +165,9 @@ B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는
 | | `wire-criteria` | `getRoute`가 후보를 만들고 이름표를 달아 한 응답에 담는다. `Route.id` 규칙. `?mock=criteria` 연결. 쓰이지 않게 된 `pickTransitRoutes`·`assembleRoute`·`preferWalkOnly`를 지운다 |
 | `b-sign-line-bus` (6번) | `bus-stop-sign` | `decide.ts`의 `bus_stop` 종류(버스 번호 비교), `signKeys.ts` `busNumbers` |
 | | `line-bus-steps` | `buildRoute`가 `fare_gate`에 `signCheck`(`line`), `bus_stop`에 `signCheck`(`bus_stop`)를 넣는다 |
+| `b-screen-values` (7번) | `step-values` | `buildRoute`와 `buildWalkRoute`가 `walk` 단계에 `walkMeters`·`walkMinutes`, `ride` 단계에 `station`·`trainDestination`, `transfer` 단계에 `fromLine`을 넣는다. 계약 변경이 main에 없으면 멈춘다 |
+| | `step-titles` | `titleEn`을 `화면 시안 반영`의 제목 규칙으로 바꾼다 (영어만, 짧게) |
+| | `pay-guide` | `data/fares/pay-guide.json`, `lib/fares/payGuide.ts` `getPayGuide(): PayGuide` |
 
 - route step 3개는 C의 스텁(`serveMock(...) ?? apiErrorResponse("INTERNAL", "Not implemented yet.")`)에서 `Not implemented yet.` 자리를 실제 구현으로 바꾼다. `MOCK_MODE` 분기와 오류 응답은 C의 `serveMock`, `apiErrorResponse`를 그대로 쓰고 B 폴더에 같은 함수를 만들지 않는다. 그 앞의 step 4개(`kakao-lang`~`get-route`)는 C를 기다리지 않는다.
 - 열린데이터 픽스처는 확인한 응답 모양대로 손으로 쓴 것이다. 시간표 방식은 2026-12-12에 발급한 인증키로 실제 호출해 확인했다 (`전제와 검증`).
@@ -222,6 +230,7 @@ B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는
 - **버스 단계**: `vehicles[].name`(노선 번호), `vehicles[].type`(간선·지선·일반·좌석), `stops[].name`(승차 정류장부터 하차 정류장까지), `path.points`. 같은 구간을 가는 버스가 여럿이면 한 단계의 `vehicles`에 묶여 온다 (최대 15개 노선을 봤다). 묶인 버스를 모두 `RouteStep.buses`에 카카오가 준 순서로 넣는다. 정류장 번호는 응답에 없으므로 정류장은 이름과 `path.points`의 첫 점으로만 안내한다.
 - 역 이름은 정규화(괄호 부기 제거)한 뒤 노선 데이터·열린데이터와 맞춘다. 행선지와 방면은 아래 `서울 열린데이터` 규칙으로 찾는다.
 - 응답의 `totalTime`·`totalDistance`는 출발·도착 도보를 이미 포함한다 (2026-12-11 픽스처 2건에서 총 거리가 단계 거리 합 + 두 도보 거리와 16m 이내로 같다). `summary.totalMinutes`에 도보 시간을 다시 더하지 않는다.
+- **걷는 단계의 거리·시간**: `walk` 단계의 `walkMeters`·`walkMinutes`는 그 단계가 쓰는 도보 값이다. 출발·도착 도보와 도보만 가는 경로는 카카오 도보 경로의 `distance`·`duration`, 구간 사이의 걷기는 대중교통 응답의 그 도보 단계 값이다. 거리는 m 정수, 시간은 분으로 반올림하고 최소 1이다(안내 문장과 같은 값). 도보 경로를 받지 못한 단계에는 두 필드가 없다. `summary.walkMeters`는 지금처럼 따로 더한다.
 - 출발·도착 도보 단계는 응답에 없다. 출발 도보는 `출발지 → 첫 구간 path[0]`(역 또는 정류장) 도보 경로를 불러 폴리라인을 얻는다. 첫 구간이 지하철이면 안내문에서 출구 번호를 정규식 `(\d+(?:-\d+)?)번 출구`로 뽑고, 없으면 `dataGaps`에 넣는다.
 - 도착 도보: 마지막 구간이 지하철이면 공연장 데이터의 권장 출구를 기준으로 한다. `Venue.access`에서 역 이름이 하차역과 같은 항목을 쓰고, 카카오가 고른 출구와 다르면 공연장 데이터가 이긴다. 그런 항목이 없으면(카카오가 다른 역에서 내리게 한 경우) 카카오 도보 안내문의 출구 번호를 쓰고, 그것도 없으면 `dataGaps`에 넣는다. 마지막 구간이 버스이면 하차 정류장(`path.points`의 마지막 점)에서 공연장까지 도보 경로를 부른다.
 - **경로 대안**: 기본 경로가 아닌 기준 경로를 같은 방법으로 완성된 `Route`로 만들어 `Route.alternatives`에 넣는다. 경로끼리 같은 구간의 도보 경로는 한 번만 부른다.
@@ -323,6 +332,7 @@ export async function callClaudeJson<T>(args: {
 | `Venue` (공연장 2곳) | `data/venues/<id>.json` | 12/11 A가 입력. 항목마다 `source` 필수. 못 찾은 항목은 넣지 않는다 |
 | 노선 데이터 | `data/lines/*.json` | 12/11 B가 입력. 노선 이름·색과 폴백용 계통 (ADR-015) |
 | 서울 열린데이터의 역 정보·시간표 | 서버 메모리 | 처음 부를 때. 저장소에 넣지 않는다 |
+| 결제 안내 (`PayGuide`) | `data/fares/pay-guide.json` | 12/12 B가 입력. 공식 안내에서 확인한 사실만. `sources`에 출처와 확인 날짜 필수 (ADR-032) |
 | `Subscription`, `AppState`, 본 알림 id | 클라이언트 `localStorage` | 앱 사용 중 |
 | 예매 정보 (`FanProfile`) | 클라이언트 `localStorage` `choiae.fan.v1:<venueId>` | P1 확인 때, A1 되묻기 답할 때 |
 | 공식 공지 목록 (`OfficialNotice[]`) | 클라이언트 `localStorage` `choiae.notices.v1:<venueId>` | 공연장 확정 때, A1 "Refresh notices" 때 |
@@ -618,17 +628,18 @@ export type RouteStep = {
   lookFor: KoText[];            // ✓ 역 안에서 찾을 한국어 표지 글자
   avoid: KoText[];              // ✕ 아닌 표지 (갈림길 단계만, 나머지는 [])
   staffPhrase: KoText;          // 직원에게 보여 줄 한국어 문장과 그 뜻
-  line?: LineRef;
-  station?: KoText;              // 버스 단계: 타는 정류장
+  line?: LineRef;               // transfer: 갈아탈 노선
+  fromLine?: LineRef;           // transfer: 타고 온 노선
+  station?: KoText;             // ride: 탄 역. 버스 단계: 타는 정류장
   exitNo?: string;
   toward?: KoText;              // 방면
-  trainDestination?: KoText;    // board: 행선지
+  trainDestination?: KoText;    // board, ride: 행선지
   firstStop?: KoText;           // board: 탄 뒤 첫 정거장
   stopsTotal?: number;          // ride, 버스 단계: 내릴 때까지 정거장(정류장) 수
   alightAt?: KoText;            // ride, transfer: 내릴 역. 버스 단계: 내릴 정류장
   buses?: BusRef[];             // bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
-  walkMeters?: number;          // transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
-  walkMinutes?: number;         // transfer: 걷는 시간(분, 올림, 최소 1)
+  walkMeters?: number;          // walk: 걷는 거리(m). 카카오 도보 경로 값. transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
+  walkMinutes?: number;         // walk: 걷는 시간(분, 반올림, 최소 1). transfer: 걷는 시간(분, 올림, 최소 1)
   anchor: LatLng;               // 이 단계의 지도 지점
   pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
   advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
@@ -726,8 +737,85 @@ export type Route = {
 | 판정 단계가 늘어남 | `StepCard`는 `signCheck`가 있으면 Check a sign 버튼을 보이므로 고치지 않아도 출구·환승 단계에 버튼이 생긴다. `SignCheckSheet`는 응답의 문구를 그대로 보인다 | `SignCheckTarget.line`이 선택 필드가 된다. `target.line`을 읽는 곳이 생기면 없을 때를 다룬다 |
 | Simulated walk | `simulate`는 `signCheck`가 있는 단계에서 멈춘다. 출구·환승 단계(4번), 개찰구·버스 정류장 단계(6번)에서도 멈추게 된다 | 그대로 두거나(영상의 출구·환승 장면에는 멈추는 쪽이 맞다) 갈림길에서만 멈추게 바꾼다. C가 정한다 |
 | 환승 카드 | `walkMeters`·`walkMinutes`·`toward`·`trainDestination`은 안내 문장(`instructionEn`)에도 들어 있어 고치지 않아도 글로 보인다 | 사실 줄로 따로 보일지 정한다 |
-| 경로 기준 메뉴 | Other routes 시트가 `alternatives`를 탈것 종류 이름(`MODE_LABELS[summary.mode]`)으로 보인다. 5번이 들어가도 그대로 동작한다 | 경로에 `criteria`가 있으면 기준 세 개(Fastest, Fewest transfers, Least walking)를 고르는 메뉴와 경로마다의 기준 이름표를 보인다. 기준 X의 경로는 `[route, ...route.alternatives]`에서 `criteria`에 X가 든 경로다. 맞바꾸기(`routeSwitched`)는 그대로 쓸 수 있다. `criteria`가 없으면(5번 전) 지금 시트를 보인다 |
-| 요금 | 경로 기준 메뉴와 단계 화면에 요금이 없다 | `summary.fareWon`이 있으면 경로 총액으로 보인다. `min`과 `max`가 같으면 값 하나, 다르면 범위다. 없으면 요금 줄을 뺀다. 응답에 없는 구간별·결제 수단별·연령별 요금은 만들어 보이지 않는다. 1회권 금액을 계산해 보일지는 PRD `열린 질문`에 있다 |
+| 경로 기준 메뉴 | Other routes 시트가 `alternatives`를 탈것 종류 이름(`MODE_LABELS[summary.mode]`)으로 보인다. 5번이 들어가도 그대로 동작한다 | 경로에 `criteria`가 있으면 기준 세 개(Fastest, Fewest transfers, Least walking)를 고르는 메뉴와 경로마다의 기준 이름표를 보인다. 기준 X의 경로는 `[route, ...route.alternatives]`에서 `criteria`에 X가 든 경로다. 맞바꾸기(`routeSwitched`)는 그대로 쓸 수 있다. `criteria`가 없으면(5번 전) 지금 시트를 보인다. (2026-12-12: 이 메뉴는 안내를 시작하기 전의 경로 추천 화면이 대신한다. ADR-031, 아래 `화면 시안 반영`. 경로를 고르는 규칙은 같다) |
+| 요금 | 경로 기준 메뉴와 단계 화면에 요금이 없다 | `summary.fareWon`이 있으면 경로 총액으로 보인다. `min`과 `max`가 같으면 값 하나, 다르면 범위다. 없으면 요금 줄을 뺀다. 응답에 없는 구간별·결제 수단별·연령별 요금은 만들어 보이지 않는다. 1회권 금액은 계산해 보이지 않는다 (ADR-032) |
+
+#### 화면 시안 반영 (ADR-029, ADR-030, ADR-031, ADR-032)
+
+발표용 화면 시안을 앱의 결정으로 확정했다 (사용자 결정 2026-12-12, PRD v16.0). 시안과 작업 기록은 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`에 있다. 시안 화면이 쓰는 값 가운데 계약에 없던 것만 더했다. 지우거나 뜻을 바꾼 필드는 없다. 선택 필드 하나를 더하고, 있던 선택 필드를 다른 단계에도 채우는 것이라 화면을 고치지 않아도 지금 화면은 그대로 동작한다.
+
+**더한 값** (위 TypeScript 블록과 `types/contracts.ts`, 경로 목업 5개에 있다. 값을 채우는 코드는 `경로 파트 확대 순서` 7번이다):
+
+| 값 | 단계 | 내용 | 쓰는 화면 |
+|---|---|---|---|
+| `walkMeters`, `walkMinutes` | `walk` 전부 (출발, 갈아타는 길, 도착, 도보만 가는 경로) | 그 단계의 도보 거리(m 정수)와 시간(분, 반올림, 최소 1). 안내 문장과 같은 원본이다. 도보 경로를 받지 못한 단계에는 없고, `dataGaps`에는 넣지 않는다(직원에게 물을 값이 아니다) | 단계 화면의 사실 줄("About 200 m"), 전체 경로의 걷는 줄 |
+| `station` | `ride` | 탄 역. `board` 단계의 `station`과 같다 | 이동 단계 그림의 정거장 띠(탄 역 → 내릴 역) |
+| `trainDestination` | `ride` | `board` 단계와 같은 행선지. 행선지가 하나로 정해지지 않으면 없다 | 전체 경로의 열차 줄("For Macheon") |
+| `fromLine` (새 선택 필드) | `transfer` | 타고 온 노선. `line`은 갈아탈 노선이다 | 환승 단계 그림(타고 온 노선 → 갈아탈 노선) |
+
+**이미 있어서 더하지 않은 값** (시안의 칸과 계약의 짝):
+
+| 시안의 칸 | 계약 |
+|---|---|
+| 진행 표시 `6 / 10` | `step.index + 1`, `route.steps.length` |
+| 위쪽 탈것 칩 (Walk, Line 5, Bus) | `kind`와 `line`. 버스 단계는 `kind`가 `bus_*`다 |
+| 노선 번호와 색 (칩, 그림 속 띠, 지도 경로선) | `line.id`, `line.color`. 버스는 색이 없다 |
+| ✓/✕ 표지 칩 | `lookFor`, `avoid`. `en`을 크게, `ko`를 그 아래에 보인다 |
+| 출구 번호, 정거장 수, 내릴 역, 첫 정차역, 버스 번호 | `exitNo`, `stopsTotal`, `alightAt`, `firstStop`, `buses` |
+| 환승의 걷는 시간·거리 | `walkMinutes`, `walkMeters` |
+| 값이 없을 때 | `dataGaps`에 든 칸을 비우고 `staffPhrase`를 앞세운다 |
+| 경로 카드의 기준 이름표, 시간, 환승 수, 걷는 거리, 요금 | `criteria`, `summary.totalMinutes`·`transfers`·`walkMeters`·`fareWon` |
+| 결제 안내 | `PayGuide` (`결제 안내` 절) |
+
+**전체 경로 화면과 경로 카드의 탈것 띠**는 `steps`에서 만든다. B는 같은 값을 한 번 더 담는 구간 요약 필드를 만들지 않았다(두 곳의 값이 어긋날 수 있다).
+
+| 줄 | 단계 | 쓰는 필드 |
+|---|---|---|
+| 걸어서 타는 곳까지 | 첫 `walk`, 구간 사이의 `walk` | `origin.label`(첫 줄), `walkMeters`, `station`, `exitNo` |
+| 열차 | `ride`마다 | `line`, `trainDestination`, `stopsTotal`, `alightAt` |
+| 환승 | `transfer` | `fromLine`, `line`, `walkMinutes` |
+| 버스 | `bus_ride`마다 | `buses`, `stopsTotal`, `alightAt` |
+| 내려서 걷기 | 마지막 `exit`와 그다음 `walk` | `station`, `exitNo`, `walkMinutes` |
+| 도착 | `arrive` | 공연장 이름 |
+
+**단계 제목** (`titleEn`): 화면이 영어 제목을 가장 크게 두 줄까지 보이므로(ADR-030) 영어만 쓰고 짧게 만든다. 한국어 글자는 제목에 넣지 않고 `lookFor`·`avoid` 칩에 둔다. 이름은 `KoText.en`을 쓰고, 카카오가 영어 이름을 주지 않아 `en`이 한국어이면 그대로 나온다. 줄을 나누는 것은 화면이 한다.
+
+| 단계 | 제목 | 값이 없을 때 |
+|---|---|---|
+| `walk` (역으로) | `Walk to Exit 2` | 출구 번호 공백: `Walk to Gwanghwamun Station` |
+| `walk` (정류장으로) | `Walk to Sejong Center stop` | |
+| `walk` (공연장으로) | `Walk to KSPO DOME` | |
+| `station_entrance` | `Go down at Exit 2` | 출구 번호 공백: `Go down into Gwanghwamun Station` |
+| `transit_card` | `Get your card ready` | |
+| `fare_gate` | `Tap in at the gate` | |
+| `platform_direction` | `Platform to Macheon` (행선지, 없으면 방면, 없으면 첫 정차역) | 셋 다 없음: `Line 5 platform` |
+| `board` | `Board the Macheon train`. 행선지가 여럿이면 `Board the Seongsu or Sindorim train` | 행선지 공백: `Board the train to Hangangjin`(첫 정차역), 그것도 없으면 `Board a Line 6 train` |
+| `ride` | `Ride 17 stops to Olympic Park`. 급행만 오는 구간은 `Ride 3 stops (express) to …` | |
+| `transfer` | `Transfer to Line 5` | |
+| `exit` | `Take Exit 3` | 출구 번호 공백: `Leave the station` |
+| `bus_stop` | `Go to Sejong Center stop` | |
+| `bus_board` | `Take bus 301 or 3412` | |
+| `bus_ride` | `Ride 24 stops to Olympic Park` | |
+| `arrive` | `You're at KSPO DOME` | |
+
+- 공연장 이름은 공연장 데이터의 `name.en` 그대로다. KSPO DOME은 `KSPO DOME (Olympic Gymnastics Arena)`라서 실제 제목은 `Walk to KSPO DOME (Olympic Gymnastics Arena)`다. 줄이려면 공연장 데이터(A)에 짧은 이름이 있어야 한다.
+- 목업의 `titleEn`은 옛 문구 그대로다(예: "Board a train bound for 마천 Macheon"). `components/nav/StepCard.test.tsx`가 그 문구를 단언하고 있어 B가 바꾸지 못했다. 실제 응답은 위 규칙을 따른다.
+- 안내 문장(`instructionEn`)과 직원용 문장은 그대로다.
+
+**화면이 할 일 (C, A에게 요청).** B는 화면, 토큰, `components/ui`, `DESIGN.md`를 고치지 않는다. 화면의 생김새와 결정의 이유는 PRD v16.0 `유저 플로우 4·5·6`·`디자인`과 ADR-029~032에 있다. 시안 파일은 출처를 확인하지 못한 이미지 3장이 들어 있어 저장소에 없다. 색·글꼴 값은 작업 기록의 `시안의 색과 글꼴`에 옮겨 두었다.
+
+| 무엇 | 누가 | 지금 | 요청 |
+|---|---|---|---|
+| 밝은 테마와 새 색·글꼴 (ADR-029) | C | `app/globals.css`의 토큰이 어두운 테마다 | 토큰 값을 시안의 색·글꼴로 바꾼다. 토큰이 정본이라는 규칙은 그대로다. 판정 색은 네 가지 구분을 두고 값만 바꾼다. `DESIGN.md`, `/dev/ui`, Storybook, 저장소 맨 위 `CLAUDE.md`의 `디자인 시스템` 절(어두운 테마만, Iris 출처 우선순위, `verdict-*` 값)도 함께 맞춘다 |
+| 글자 크기 순서 (ADR-030) | C, A | 한국어 표지 글자가 가장 크다 (`KoSignChip`) | 영어 제목·표지 글자·판정 문구를 가장 크게, 한국어를 그 아래 그다음 크기로 보인다. 직원용 문장 전체 화면만 한국어가 가장 크다 |
+| 단계 화면 틀 (ADR-030) | C | 지도 40% 아래에 단계 카드를 쌓는다 | 위에 진행 표시·탈것 칩·두 줄 제목, 가운데에 그림 또는 지도와 표지 칩, 아래에 사실 한 줄과 `Ask staff`·`Check a sign`·`How to pay`·Back·Next를 둔다. 사실 한 줄은 `walkMeters`, `firstStop`, `walkMinutes`·`walkMeters`(환승)에서 만든다 |
+| 단계 그림과 `Map / You'll see` (ADR-030) | C | 단계 그림이 없다 | 단계 종류(`StepKind` 13개)마다 그림 틀 하나를 직접 그리고 노선 번호·색·이름만 바꿔 넣는다. 지하 단계는 그림이 기본, 걷는 단계는 지도가 기본이다. 역마다 다르게 그리지 않는다. 사진과 인터넷에서 가져온 이미지는 넣지 않는다 |
+| 경로 추천 화면과 전체 경로 화면 (ADR-031) | C | 경로 기준은 이동 화면의 Other routes 시트로 고른다 | 안내를 시작하기 전에 경로 카드(기준 이름표, 시간, 탈것 띠, 환승 수, 걷는 거리, 요금)에서 경로를 고르고, 전체 경로(지도, 요약, 줄 목록)를 본 뒤 Start로 단계 0에 들어간다. 앱 상태(`AppPhase`)를 늘릴지 화면 안의 상태로 둘지는 C가 정한다. `Route`와 `alternatives`의 모양은 그대로다 |
+| 결제 안내 (ADR-032) | C | 없다 | `transit_card`와 `bus_board` 단계의 `How to pay`가 `PayGuide`의 다섯 장을 연다. 문장은 데이터 그대로 보이고 아래에 출처 이름과 확인 날짜를 붙인다. 이번 경로의 요금은 `summary.fareWon`이다. 1회권 금액은 계산하지 않는다 |
+| 요금 표시 | C | 요금을 보이지 않는다 | 경로 카드와 전체 경로에 `summary.fareWon`을 보인다. 규칙은 위 `요금` 행과 같다 |
+| 목업의 단계 제목 | C | `StepCard.test.tsx`가 목업의 옛 제목 한 줄을 단언한다 | 그 단언을 고칠 때 B에게 알리면 B가 목업 5개의 `titleEn`을 새 규칙으로 바꾼다 |
+| P1·P2·AL·A1 화면 | A | 어두운 테마 토큰과 한국어 우선 크기를 쓴다 | 새 토큰이 main에 오면 화면이 그대로 밝아지는지 확인하고, 글자 크기 순서를 맞춘다. 시안이 그리지 않은 "Watching @handle" 줄, P1의 좌석·굿즈 선택, A1의 알림·공지 목록은 PRD대로 둔다 |
+| 열린 PR #94와 어긋나는 곳 | C | PR #94(C, 2026-12-12 04:55 기준 merge 전)는 ADR-026~028과 PRD v15~18 번호를 쓰고, 어두운 테마를 두고 라이트 모드를 시연 뒤로 미루며, N2를 경로 요약·안내 두 보기로 나누고, 요금과 표지 그림을 넣지 않는다고 적는다 | 번호가 겹치지 않게 이 변경은 ADR-029부터, PRD는 v16.0을 썼다. 내용이 어긋나는 곳(테마, 요금, 그림, 경로를 고르는 화면의 모양)은 ADR-029~031 기준으로 맞춘다 (사용자 결정, 2026-12-12). 그 PR을 main에 넣기 전에 이 기준으로 고친다. B는 그 PR의 문서를 고치지 않았다 |
 
 ### 표지판 판정 — `POST /api/sign-check` (B)
 
@@ -798,6 +886,45 @@ export type SignCheckResult = {
 - `UNREADABLE`의 문장은 지금 모양에 종류별 이름을 넣는다 ("Retake the photo closer and steadier, look for a sign with Exit 3, or ask staff.").
 - 직원용 문장은 지금처럼 `UNREADABLE`, `NO_TARGET`, 방향을 말하지 못한 `BOTH_LISTED`에 붙인다. `/api/sign-check`의 오류 응답도 같은 종류별 문장을 쓴다.
 - 요청 검사: `kind`가 여섯 값 밖이면 `BAD_INPUT`이다. `line`은 `bus_stop`이 아닐 때 꼭 있어야 한다. `follow`가 비면 지금처럼 `BAD_INPUT`이다.
+
+### 결제 안내 — 정적 데이터 `data/fares/pay-guide.json` (B)
+
+```ts
+export type PayGuideTopic = "which" | "top_up" | "ticket" | "refund" | "bus";
+
+export type PayFact = {
+  mark: "yes" | "no" | "step" | "note";   // yes ✓ 된다 · no ✕ 안 된다 · step 순서대로 할 일 · note 알아 둘 것
+  textEn: string;               // 한 줄. 공식 안내에서 확인한 사실만 쓴다
+};
+
+export type PayOption = {
+  id: "tmoney" | "single_ticket";
+  nameEn: string;
+  facts: PayFact[];
+};
+
+export type PayGuideSection = {
+  topic: PayGuideTopic;
+  tabEn: string;                // 탭 이름. "Which", "Top up", "Ticket", "Refund", "Bus"
+  titleEn: string;              // 영어만 쓴 짧은 제목
+  sign?: KoText;                // 기계나 표지에서 찾을 한국어 글자. 근거가 없으면 뺀다
+  facts: PayFact[];
+  options?: PayOption[];        // which만: 결제 수단 둘을 견준다
+};
+
+export type PayGuide = {
+  sections: PayGuideSection[];  // which, top_up, ticket, refund, bus 순서
+  sources: SourceRef[];         // 사실을 확인한 공식 안내. checkedAt 필수
+};
+```
+
+- 교통카드 단계(`transit_card`)와 버스 탑승 단계(`bus_board`)의 **How to pay**가 여는 안내 다섯 장(무엇으로 낼까, 충전, 1회권, 보증금 환급, 버스)의 내용이다 (PRD 플로우 5, ADR-032).
+- API가 아니다. 내용은 경로마다 바뀌지 않으므로 `data/fares/pay-guide.json`에 두고 `lib/fares/payGuide.ts`의 `getPayGuide(): PayGuide`가 돌려준다. 네트워크와 현재 시각을 읽지 않는다. 화면에 넘기는 방법(셸이 불러 props로 넘기는 등)은 C가 정한다.
+- 담는 것은 2026-12-12에 공식 안내에서 확인한 사실뿐이다 (작업 기록 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`의 `화면에 쓴 값과 출처`). 사실 하나가 문장 하나(`textEn`)이고, 화면은 문장을 고치거나 더하지 않는다. `sources`에 출처와 확인 날짜가 있고, 화면은 안내 아래에 출처 이름과 확인 날짜를 보인다.
+- 금액은 문장 안에 있다: 카드는 3,000원부터, 잔액 환불 수수료 500원, 1회권은 카드 운임 + 100원, 보증금 500원. 이번 경로의 요금은 이 데이터에 없고 `Route.summary.fareWon`에서 온다. 1회권 금액은 계산하지 않는다 (ADR-032).
+- 출처가 엇갈린 곳: 서울시 영문 안내 한 곳은 충전기가 카드 결제도 받는다고 적는다. T-money와 한국관광공사는 해외 카드는 안 되고 현금만 된다고 해서 이쪽을 따랐다.
+- 시안에는 있었지만 작업 기록에 근거가 없는 문장(편의점 충전, 버스의 STOP 버튼, 환급기에 표를 넣고 동전을 받는 순서)은 넣지 않았다. `sign`은 지금 단계 카드가 쓰는 "교통카드 충전", "승차권 발매기"만 넣었고, 환급기의 표지 글자는 근거가 없어 비웠다.
+- 시안의 발매·충전기와 환급기 이미지 3장은 출처를 확인하지 못했다. 저장소와 배포물에 넣지 않는다. 그림은 C가 직접 그린다.
 
 ### 공식 공지 찾기 — `POST /api/notices` (A)
 
@@ -971,6 +1098,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 - 목업의 아티스트는 가상 아티스트 `NOVA9`(핸들 `NOVA9_official`)다. 좌표·출구·시설 값은 목업 값이고 `source.label`이 "목업"이다.
 - 버스 단계와 경로 대안의 목업: 기본 목업 `route.gwanghwamun-kspo`의 `alternatives`에 버스 경로 하나가 들어 있다. 변형 목업은 `route.bus`(버스만 가는 경로, 7단계)와 `route.walk`(도보만 가는 경로, 2단계)이고 `?mock=bus`, `?mock=walk`로 고른다. 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
 - 판정 확대·환승 상세·경로 기준의 목업(계약 커밋에서 더했다. 기존 목업 파일은 고치지 않았다. `/api/directions?mock=transfer|criteria`, `/api/sign-check?mock=exit|transfer`로 고른다): `route.transfer`(`?mock=transfer`. 이태원역 → KSPO DOME, 6호선 → 청구 → 5호선. 환승 단계에 `walkMeters`·`walkMinutes`·`toward`·`trainDestination`과 `signCheck`(`transfer`), `exit` 단계에 `signCheck`(`exit`), `fare_gate`에 `signCheck`(`line`), `criteria: ["fastest", "least_walking"]`, `alternatives`에 `fewest_transfers` 버스 경로 하나), `route.criteria`(`?mock=criteria`. 세 기준이 서로 다른 경로: 기본 `fastest` 지하철, `alternatives`에 `fewest_transfers` 버스 직행과 `least_walking` 버스. `bus_stop`에 `signCheck`(`bus_stop`)), `sign-check.exit`(`?mock=exit`. 출구 표지 `FOLLOW`, "Go right for Exit 3."), `sign-check.transfer`(`?mock=transfer`. 환승 표지 `FOLLOW`). 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
+- 화면 시안 반영의 목업(계약 커밋에서 더했다): 경로 목업 5개(`route.gwanghwamun-kspo`, `route.bus`, `route.walk`, `route.transfer`, `route.criteria`)와 그 안의 `alternatives`에서 `walk` 단계에 `walkMeters`·`walkMinutes`, `ride` 단계에 `station`·`trainDestination`, `transfer` 단계에 `fromLine`을 넣었다. 걷는 값은 안내 문장에 있던 숫자이고, 문장에 없던 쪽은 `summary.walkMeters`와 합이 맞게 채운 목업 값이다. `titleEn`은 옛 문구 그대로다(`화면 시안 반영`의 제목 규칙). 결제 안내는 API가 아니라 목업이 없다.
 - 아래 표의 파일 14개는 `mocks/`에 이미 있다. `poster.needs_confirmation`과 `poster.unreadable`만 없고, A가 같은 모양으로 만든다.
 
 | API | 목업 파일 | 담아야 할 내용 |
@@ -1043,6 +1171,8 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | B | `lib/directions/buildSteps.test.ts` (4번, 6번에서 추가) | 홍대입구→KSPO 픽스처의 환승 단계: `walkMeters` 96, `walkMinutes` 4, `toward`, `dataGaps`는 `[]` 그대로, `signCheck.kind`가 `transfer`이고 `follow`가 갈아탈 노선 · 역의 노선 목록이 있으면 `avoid`에 다른 노선 전부, 없으면 타고 온 노선만 · 마지막 `exit` 단계: `exitNo` "3·4" → `follow` 둘 · `exitNo`가 없으면 `signCheck` 없음 · `fare_gate`에 `line`, `bus_stop`에 `bus_stop`(6번) · `bus_board`·`bus_ride`에는 없음 |
 | B | `lib/directions/criteria.test.ts` (5번에서 추가) | 광화문→KSPO 픽스처: 최소 시간·최소 환승 후보는 0번, 최소 도보 후보는 1번(추정 920m) · 같은 경로가 두 기준에 뽑히면 후보는 하나 · 동률이면 카카오 순서 · 이름표: 만든 값으로 0번이 덜 걸으면 세 이름표가 모두 0번에 붙고 1번은 빠짐 · 세 경로가 갈리면 `alternatives`는 `fewest_transfers`, `least_walking` 순서 · 도보만 가는 경로가 가장 빠르면 기본 경로 · 동률이면 도보만 가는 경로 · 이름표 없는 경로는 빠지고 대안이 없으면 `alternatives` 키가 없음 |
 | B | `lib/directions/getRoute.test.ts` (5번에서 추가) | 응답의 모든 경로에 `criteria` · 기본 경로에 `fastest` · `Route.id`가 서로 다름 · 도보 호출 7회 이하 · 최소 시간 후보의 실패는 던지고 다른 후보의 실패는 그 경로만 빠짐 |
+| B | `lib/directions/buildSteps.test.ts`, `lib/directions/walkOnly.test.ts` (7번에서 추가) | 광화문→KSPO 픽스처: 첫 `walk`와 마지막 `walk`에 `walkMeters`·`walkMinutes`가 있고 안내 문장의 숫자와 같은 원본 · 도보 경로가 없으면 두 필드가 없고 `dataGaps`는 그대로 · `ride`의 `station`이 `board`의 `station`과 같고 `trainDestination`도 같다(행선지 공백이면 없음) · 홍대입구→KSPO 픽스처의 `transfer`에 `fromLine`(타고 온 노선)과 `line`(갈아탈 노선) · 구간 사이의 `walk`에도 두 필드 · 도보만 가는 경로의 `walk`에도 두 필드 · 모든 `titleEn`에 한글이 없다(영어 이름이 없는 역은 예외) · 제목 규칙 표의 줄마다 한 케이스 |
+| B | `lib/fares/payGuide.test.ts` (7번에서 추가) | 주제 다섯 개가 `which, top_up, ticket, refund, bus` 순서 · 모든 문장이 비어 있지 않고 한글이 없다 · `which`에만 `options` 둘(`tmoney`, `single_ticket`) · `sources`가 1개 이상이고 모두 `url`과 `checkedAt`이 있다 · 이미지 경로나 data URI가 없다 |
 | C | `lib/state/reducer.test.ts`, `lib/state/storage.test.ts`, `lib/state/useAppState.test.ts` | poster→account · account→origin(구독, 건너뛰기) · arrived에서 구독하면 `phase`는 그대로 · origin→navigate(stepIndex 0) · navigate→origin(경로 지움) · arrive→arrived · Reset · localStorage 직렬화/복원 · 깨진 JSON이나 모르는 `phase`면 P1 · `navigate`인데 `route`가 없으면 N1 · Reset은 `choiae.demo.v1`만 남기고 나머지 키를 모두 지움 |
 | C | `lib/geo/geo.test.ts`, `lib/geo/segments.test.ts` | 하버사인 거리((37.5710, 126.9768)↔(37.5162, 127.1309) = 14.89km, 오차 1% 이내) · 방위각 · 경로 위 거리 비율로 점 구하기 · 경로를 구간으로 나누면 열차 구간은 그 노선 색, 걷는 구간은 색 없음, 같은 지점의 단계는 구간을 만들지 않음, 환승 경로는 노선마다 다른 색 |
 | C | `lib/geo/advance.test.ts` | 반경 안에 들어온 geofence 단계는 끝난 것으로 보고 그다음 단계로 간다. 현재 단계와 뒤 단계에 똑같이 적용한다 · 정확도 > 100m면 넘기지 않음 · manual 단계는 위치로 넘기지 않음 · 앞 단계로 되돌아가지 않음 · 마지막 단계를 넘지 않음 |
