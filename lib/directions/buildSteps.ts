@@ -196,7 +196,7 @@ function rideSteps(
   return [platformStep, boardStep, rideStep];
 }
 
-function findAccess(venue: Venue, stationName: string): StationAccess | undefined {
+export function findAccess(venue: Venue, stationName: string): StationAccess | undefined {
   const key = normalizeName(stationName);
   return venue.access.find((a) => normalizeName(a.station.ko) === key);
 }
