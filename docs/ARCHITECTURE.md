@@ -299,6 +299,7 @@ export async function callClaudeJson<T>(args: {
 | 노선 데이터 | `data/lines/*.json` | 12/11 B가 입력. 노선 이름·색과 폴백용 계통 (ADR-015) |
 | 서울 열린데이터의 역 정보·시간표 | 서버 메모리 | 처음 부를 때. 저장소에 넣지 않는다 |
 | `Subscription`, `AppState`, 본 알림 id | 클라이언트 `localStorage` | 앱 사용 중 |
+| 예매 정보 (`FanProfile`) | 클라이언트 `localStorage` `choiae.fan.v1:<venueId>` | P1 확인 때, A1 되묻기 답할 때 |
 | 공식 공지 목록 (`OfficialNotice[]`) | 클라이언트 `localStorage` `choiae.notices.v1:<venueId>` | 공연장 확정 때, A1 "Refresh notices" 때 |
 | X 글 캐시 | 서버 메모리, 60초 | 폴링 때 |
 | 테스트 픽스처 | `tests/fixtures/` | 테스트 전용. 시연 응답으로 쓰지 않는다 |
@@ -746,6 +747,44 @@ export type QaAnswer = {
 
 근거는 등록된 공연장 데이터, 구독한 공식 계정 글(`officialPosts`), 팬이 준 공연 공지 페이지(`noticeUrl`), 공지 에이전트가 찾은 공식 공지(`officialNotices`, 항목마다 `quotes`가 근거 원문, 공식 공지 주소 모양이 아니면 버린다)뿐이다. 공지 페이지는 `lib/notice/client.ts`가 질의응답 요청 때마다 받아(10초 제한, `https`와 허용 호스트만, 시연은 `nol.yanolja.com`) 스크립트·태그를 걷어 낸 본문을 근거 항목 하나(`refId: "notice"`)로 쓴다. 저장하지 않는다. 허용하지 않은 주소는 `BAD_INPUT`, 받지 못하면 그 근거만 빼고 답한다 (ADR-017). 서버는 모델이 낸 `refId`가 실제로 있는지, `quote`가 그 데이터의 부분 문자열인지 확인한다. 하나도 통과하지 못하면 `grounded: false`로 바꾸고 직원용 문장을 준다.
 
+### 도착 안내 — `POST /api/arrival-guide` (A)
+
+```ts
+export type SeatType = "standing" | "reserved" | "unknown";
+
+export type FanProfile = {
+  seat: SeatType;
+  goodsPreordered: boolean | null; // null이면 고르지 않음
+  wantsGoods?: boolean;            // 되묻기에 답한 값
+};
+
+export type GuideRequest = {
+  venueId: VenueId;
+  profile: FanProfile;
+  officialPosts?: XPost[];         // 구독한 공식 계정 글 (최대 20개). 대기줄 공지가 X에 올라오는 경우
+  officialNotices?: OfficialNotice[];
+  noticeUrl?: string;
+};
+
+export type GuideStep = {
+  titleEn: string;
+  detailEn: string;
+  citations: Citation[];         // 1개 이상. 코드가 원문에 있는지 확인한 것만
+};
+
+export type GuideFollowUp = "seat" | "wants_goods";
+
+export type ArrivalGuide = {
+  followUp: GuideFollowUp | null; // 있으면 steps는 비어 있고 화면이 되묻는다
+  steps: GuideStep[];             // 가야 할 순서대로, 최대 5개
+  lineFound: boolean;             // 좌석 종류에 맞는 대기줄 근거를 찾았는지
+  staffPhrase?: KoText;           // lineFound가 false면 필수
+  noticeStatus?: "read" | "unavailable";
+};
+```
+
+도착 안내 에이전트(PRD 플로우 8). 확인 화면(P1)에서 받은 예매 정보는 A가 `localStorage` `choiae.fan.v1:<venueId>`에 저장한다. 되묻기는 코드가 정한다: `seat`가 `unknown`이면 `"seat"`, 굿즈를 예약하지 않았고 `wantsGoods`가 없으면 `"wants_goods"`이며 이때 모델을 부르지 않는다. 그 밖에는 `lib/guide`가 공연장 데이터·공식 계정 글·공지 페이지·공식 공지를 근거 항목으로 Claude(`callClaudeJson`, effort `medium`)에 넘겨 단계를 받고, 단계마다 인용을 `lib/qa`와 같은 방법(항목 원문의 부분 문자열)으로 확인한다. 인용이 하나도 통과하지 못한 단계는 버린다. 모델이 대기줄 근거가 없다고 하거나 단계가 0개면 `lineFound: false`와 직원용 문장을 준다.
+
 ### 앱 상태와 화면 컴포넌트 (C)
 
 ```ts
@@ -827,6 +866,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `POST /api/directions` | `route.gwanghwamun-kspo` | 광화문광장 → KSPO DOME, 5호선 직통, 10단계(`walk, station_entrance, transit_card, fare_gate, platform_direction, board, ride, exit, walk, arrive`), `path` 13점, 승차역 anchor (37.5710, 126.9768), 하차역 anchor (37.5162, 127.1309), ride `stopsTotal` 17, 탑승 단계 `마천 ✓ / 하남검단산 ✕`, 출구 3번, `summary.mode: "subway"`, `alternatives`에 버스 경로 1개. 변형: `route.bus`(`walk, bus_stop, transit_card, bus_board, bus_ride, walk, arrive`, 버스 2개가 묶인 `buses`), `route.walk`(`walk, arrive`) |
 | `POST /api/sign-check` | `sign-check.follow`(기본), `.not_this_way`, `.both_listed`, `.no_target`, `.unreadable` | both_listed에는 지시문 한 줄이 함께 찍혀 `ignored`에 들어간다 |
 | `POST /api/notices` | `notices` | 공지 2개: NOVA9 위버스 공지(entry), NOL 공연 상세(ticket). 인용 원문은 목업 글자 |
+| `POST /api/arrival-guide` | `guide`(기본), `guide.follow_up` | 스탠딩·현장 MD 2단계(인용은 목업 글자). follow_up: `wants_goods` |
 | `POST /api/qa` | `qa.grounded`(기본), `qa.ungrounded` | grounded: `kspo-restroom-1` 인용 "1층 3번 게이트 옆" |
 | (데이터) | `venue.kspo-dome` | 권장 출구 올림픽공원역 3번, 시설 3개(화장실, 팬클럽 부스, MD 부스), 공연 1개 |
 

@@ -1,0 +1,70 @@
+import { callClaudeJson, type CallClaudeJsonArgs } from "@/lib/llm/claude";
+import type { NoticePage } from "@/lib/notice/client";
+import { buildRefs } from "@/lib/qa/refs";
+import { checkCitations, type DraftCitation } from "@/lib/qa/verifyCitations";
+import type { ArrivalGuide, FanProfile, GuideFollowUp, GuideStep, KoText, OfficialNotice, Venue, XPost } from "@/types/contracts";
+import { GUIDE_SCHEMA, GUIDE_SYSTEM } from "./prompt";
+
+type Caller = <T>(args: CallClaudeJsonArgs) => Promise<T>;
+
+export const MAX_STEPS = 5;
+const MAX_NOTICES = 10;
+const MAX_POSTS = 20;
+const FALLBACK_PHRASE: KoText = { ko: "제 대기줄은 어디예요?", en: "Where is my line?" };
+
+type GuideDraft = {
+  lineFound: boolean;
+  steps: { titleEn: string; detailEn: string; citations: DraftCitation[] }[];
+  staffPhrase: KoText;
+};
+
+export type GuideInput = {
+  venue: Venue;
+  profile: FanProfile;
+  officialPosts?: XPost[];
+  officialNotices?: OfficialNotice[];
+  notice?: NoticePage | "unavailable";
+};
+
+export function followUpFor(p: FanProfile): GuideFollowUp | null {
+  if (p.seat === "unknown") return "seat";
+  if (p.goodsPreordered === false && p.wantsGoods === undefined) return "wants_goods";
+  return null;
+}
+
+export async function buildGuide({ venue, profile, officialPosts = [], officialNotices = [], notice }: GuideInput, call: Caller = callClaudeJson): Promise<ArrivalGuide> {
+  const followUp = followUpFor(profile);
+  if (followUp) return { followUp, steps: [], lineFound: true };
+
+  const page = notice === "unavailable" ? undefined : notice;
+  const refs = buildRefs(venue, officialPosts.slice(0, MAX_POSTS), page, officialNotices.slice(0, MAX_NOTICES));
+  const items = [...refs.values()].map((r) => ({ kind: r.kind, id: r.id, text: r.texts.join(" / ") }));
+  const fan = { seat: profile.seat, goodsPreordered: profile.goodsPreordered, wantsGoods: profile.wantsGoods ?? null };
+
+  const draft = await call<GuideDraft>({
+    system: GUIDE_SYSTEM,
+    content: [{ type: "text", text: `Venue: ${venue.name.en}\nFan profile (JSON):\n${JSON.stringify(fan)}\nItems (JSON):\n${JSON.stringify(items)}` }],
+    schema: GUIDE_SCHEMA as unknown as Record<string, unknown>,
+    effort: "medium",
+  });
+
+  const steps: GuideStep[] = [];
+  for (const s of draft.steps ?? []) {
+    const titleEn = s.titleEn?.trim();
+    const citations = checkCitations(s.citations ?? [], refs);
+    if (titleEn && citations.length > 0) steps.push({ titleEn, detailEn: s.detailEn?.trim() ?? "", citations });
+    if (steps.length === MAX_STEPS) break;
+  }
+
+  const lineFound = Boolean(draft.lineFound) && steps.length > 0;
+  const guide: ArrivalGuide = { followUp: null, steps, lineFound };
+  if (!lineFound) guide.staffPhrase = phrase(draft.staffPhrase);
+  if (notice !== undefined) guide.noticeStatus = page ? "read" : "unavailable";
+  return guide;
+}
+
+function phrase(p: KoText | undefined): KoText {
+  const ko = p?.ko?.trim();
+  const en = p?.en?.trim();
+  return ko && en ? { ko, en } : FALLBACK_PHRASE;
+}

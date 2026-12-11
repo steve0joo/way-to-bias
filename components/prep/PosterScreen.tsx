@@ -8,12 +8,13 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { UploadDropzone } from "@/components/ui/UploadDropzone";
+import { saveProfile } from "@/components/arrival/fanProfile";
 import { requestNotices } from "@/components/arrival/officialNotices";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
 import { isAllowedNoticeUrl } from "@/lib/notice/client";
 import { getVenue, VENUES } from "@/lib/venues";
-import type { ApiError, ImageInput, PosterReadRequest, PosterReadResult, VenueId } from "@/types/contracts";
+import type { ApiError, FanProfile, ImageInput, PosterReadRequest, PosterReadResult, SeatType, VenueId } from "@/types/contracts";
 import { preparePoster } from "./posterImage";
 
 export type PosterScreenProps = {
@@ -32,6 +33,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [view, setView] = useState<View>({ kind: "idle" });
   const [noticeUrl, setNoticeUrl] = useState("");
   const [link, setLink] = useState("");
+  const [profile, setProfile] = useState<FanProfile>({ seat: "unknown", goodsPreordered: null });
 
   const trimmedUrl = noticeUrl.trim();
   const noticeProblem = trimmedUrl && !isAllowedNoticeUrl(trimmedUrl) ? UNSUPPORTED_NOTICE : null;
@@ -70,6 +72,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
 
   function confirm(venueId: VenueId, poster: PosterReadResult) {
     if (noticeProblem) return;
+    saveProfile(venueId, profile);
     const { artist, eventTitle, dates } = poster.extracted;
     void requestNotices({
       venueId,
@@ -119,6 +122,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
         <PosterResult
           poster={view.poster}
           fromLink={view.fromLink}
+          ticketInfo={<TicketInfo profile={profile} onChange={setProfile} />}
           noticeUrl={noticeUrl}
           noticeProblem={noticeProblem}
           onNoticeUrl={setNoticeUrl}
@@ -134,6 +138,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
 function PosterResult({
   poster,
   fromLink,
+  ticketInfo,
   noticeUrl,
   noticeProblem,
   onNoticeUrl,
@@ -143,6 +148,7 @@ function PosterResult({
 }: {
   poster: PosterReadResult;
   fromLink: boolean;
+  ticketInfo: React.ReactNode;
   noticeUrl: string;
   noticeProblem: string | null;
   onNoticeUrl(v: string): void;
@@ -181,6 +187,7 @@ function PosterResult({
             <p className="text-body-sm text-on-surface-variant">{venue.address.en}</p>
           </Card>
           <p className="text-body-md font-semibold">Is this your venue?</p>
+          {ticketInfo}
           {noticeField}
           <Button onClick={() => onConfirm(venue.id, poster)} disabled={Boolean(noticeProblem)}>Confirm</Button>
           <Button variant="ghost" onClick={onRestart}>Try another poster</Button>
@@ -190,6 +197,7 @@ function PosterResult({
       {poster.status === "needs_confirmation" && (
         <>
           <p className="text-body-md font-semibold">Which venue is it?</p>
+          {ticketInfo}
           {noticeField}
           {poster.candidates.map((id) => {
             const v = getVenue(id);
@@ -239,5 +247,47 @@ function Extracted({ poster }: { poster: PosterReadResult }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+const SEATS: [SeatType, string][] = [
+  ["standing", "Standing"],
+  ["reserved", "Reserved seat"],
+  ["unknown", "Not sure"],
+];
+const GOODS: [boolean, string][] = [
+  [true, "I pre-ordered MD"],
+  [false, "No pre-order"],
+];
+
+function TicketInfo({ profile, onChange }: { profile: FanProfile; onChange(p: FanProfile): void }) {
+  return (
+    <div className="flex flex-col gap-gutter-sm">
+      <p className="text-body-sm text-on-surface-variant">Your ticket (optional, kept on this phone)</p>
+      <div className="flex flex-wrap gap-gutter-xs">
+        {SEATS.map(([seat, label]) => (
+          <Button
+            key={seat}
+            variant={profile.seat === seat ? "primary" : "secondary"}
+            aria-pressed={profile.seat === seat}
+            onClick={() => onChange({ ...profile, seat })}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-gutter-xs">
+        {GOODS.map(([preordered, label]) => (
+          <Button
+            key={label}
+            variant={profile.goodsPreordered === preordered ? "primary" : "secondary"}
+            aria-pressed={profile.goodsPreordered === preordered}
+            onClick={() => onChange({ ...profile, goodsPreordered: preordered })}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+    </div>
   );
 }

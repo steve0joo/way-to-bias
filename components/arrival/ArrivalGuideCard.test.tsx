@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { ApiRequestError } from "@/lib/http/fetchApi";
+import guideMock from "@/mocks/guide.json";
+import type { ArrivalGuide } from "@/types/contracts";
+
+const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
+vi.mock("@/lib/http/fetchApi", async (orig) => ({ ...(await orig<object>()), fetchApi }));
+
+import { ArrivalGuideCard } from "./ArrivalGuideCard";
+import { savedProfile, saveProfile } from "./fanProfile";
+
+const guide = guideMock as ArrivalGuide;
+const notices = [
+  { id: "weverse:nova9:10001", url: "https://weverse.io/nova9/notice/10001", title: "t", category: "entry" as const, quotes: ["q"], foundAt: "x" },
+];
+
+afterEach(() => {
+  cleanup();
+  fetchApi.mockReset();
+  localStorage.clear();
+});
+
+describe("ArrivalGuideCard", () => {
+  it("plans the way in on its own with the saved profile and notices", async () => {
+    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    fetchApi.mockResolvedValue(guide);
+    render(<ArrivalGuideCard venueId="kspo-dome" notices={notices} noticeUrl="https://nol.yanolja.com/ticket/products/1" />);
+    await screen.findByText("Join the on-site MD line");
+    expect(fetchApi).toHaveBeenCalledWith("/api/arrival-guide", {
+      method: "POST",
+      body: {
+        venueId: "kspo-dome",
+        profile: { seat: "standing", goodsPreordered: true },
+        officialNotices: notices,
+        noticeUrl: "https://nol.yanolja.com/ticket/products/1",
+      },
+    });
+    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("Go to the standing entry line")).toBeTruthy();
+    expect(screen.getAllByText("Official notice")).toHaveLength(2);
+  });
+
+  it("sends the official X posts it was given", async () => {
+    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    fetchApi.mockResolvedValue(guide);
+    const post = { id: "1", handle: "xxrw6t", text: "스탠딩 17시", createdAt: "c", url: "https://x.com/xxrw6t/status/1", hasMedia: null };
+    render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} posts={[post]} />);
+    await screen.findByText("Join the on-site MD line");
+    expect(fetchApi.mock.calls[0][1].body.officialPosts).toEqual([post]);
+  });
+
+  it("asks whether the fan wants MD and plans again with the answer", async () => {
+    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: false });
+    fetchApi.mockResolvedValueOnce({ followUp: "wants_goods", steps: [], lineFound: true }).mockResolvedValueOnce(guide);
+    render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} />);
+    await screen.findByText("You didn't pre-order MD. Do you want to buy some on site?");
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await screen.findByText("Join the on-site MD line");
+    expect(fetchApi.mock.calls[1][1].body.profile).toEqual({ seat: "standing", goodsPreordered: false, wantsGoods: true });
+    expect(savedProfile("kspo-dome").wantsGoods).toBe(true);
+  });
+
+  it("asks the seat type when it is unknown", async () => {
+    fetchApi.mockResolvedValueOnce({ followUp: "seat", steps: [], lineFound: true }).mockResolvedValueOnce(guide);
+    render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} />);
+    await screen.findByText("Is your ticket standing or a reserved seat?");
+    fireEvent.click(screen.getByRole("button", { name: "Reserved seat" }));
+    await screen.findByText("Join the on-site MD line");
+    expect(fetchApi.mock.calls[1][1].body.profile.seat).toBe("reserved");
+  });
+
+  it("shows the staff phrase when it can't find the fan's line", async () => {
+    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    fetchApi.mockResolvedValue({ followUp: null, steps: [], lineFound: false, staffPhrase: { ko: "스탠딩 대기줄은 어디예요?", en: "Where is the standing line?" } });
+    render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} />);
+    await screen.findByText("I couldn't find where your line is. Show this to staff:");
+    expect(screen.getByText("스탠딩 대기줄은 어디예요?")).toBeTruthy();
+  });
+
+  it("shows an error with retry", async () => {
+    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    fetchApi
+      .mockRejectedValueOnce(new ApiRequestError({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't plan your way in right now.", retryable: true }, 504))
+      .mockResolvedValueOnce(guide);
+    render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} />);
+    await screen.findByText("Couldn't plan your way in right now.");
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await screen.findByText("Join the on-site MD line");
+  });
+});
