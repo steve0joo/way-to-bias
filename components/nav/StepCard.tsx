@@ -3,6 +3,7 @@ import type { RouteStep } from "@/types/contracts";
 import { Button } from "@/components/ui/Button";
 import { KoSignChip } from "@/components/ui/KoSignChip";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
+import { distanceLabel } from "./distance";
 
 const DATA_GAP_LABELS: Record<string, string> = {
   exitNo: "Exit number",
@@ -45,19 +46,23 @@ function stepFacts(step: RouteStep): { key: string; content: ReactNode }[] {
   return facts;
 }
 
-export function StepCard({
-  step,
-  onCheckSign,
-}: {
-  step: RouteStep;
-  onCheckSign(): void;
-}) {
+export function StepPeek({ step, distanceLeftM }: { step: RouteStep; distanceLeftM?: number | null }) {
+  return (
+    <div className="flex flex-col gap-gutter-xs">
+      {typeof distanceLeftM === "number" && (
+        <p className="text-title-md font-bold tabular-nums text-on-surface">{`${distanceLabel(distanceLeftM)} left`}</p>
+      )}
+      <p className="text-body-md text-pretty text-on-surface">{step.instructionEn}</p>
+    </div>
+  );
+}
+
+export function StepDetails({ step, onCheckSign }: { step: RouteStep; onCheckSign(): void }) {
   const facts = stepFacts(step);
   const gapLabels = dataGapLabels(step.dataGaps);
 
   return (
-    <section className="flex flex-col gap-gutter-md">
-      <p className="text-body-md text-pretty text-on-surface">{step.instructionEn}</p>
+    <div className="flex flex-col gap-gutter-md">
       {facts.map((fact) => (
         <p key={fact.key} className="text-title-md font-bold break-words text-on-surface">
           {fact.content}
@@ -88,6 +93,15 @@ export function StepCard({
         </div>
       </div>
       {step.signCheck && <Button onClick={onCheckSign}>Check a sign</Button>}
+    </div>
+  );
+}
+
+export function StepCard({ step, onCheckSign }: { step: RouteStep; onCheckSign(): void }) {
+  return (
+    <section className="flex flex-col gap-gutter-md">
+      <StepPeek step={step} />
+      <StepDetails step={step} onCheckSign={onCheckSign} />
     </section>
   );
 }

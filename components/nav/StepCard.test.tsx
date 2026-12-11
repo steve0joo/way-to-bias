@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import mockRoute from "@/mocks/route.gwanghwamun-kspo.json";
 import mockBusRoute from "@/mocks/route.bus.json";
 import type { Route, RouteStep } from "@/types/contracts";
-import { StepCard } from "./StepCard";
+import { StepCard, StepDetails, StepPeek } from "./StepCard";
 
 const route = mockRoute as Route;
 const busRoute = mockBusRoute as Route;
@@ -152,5 +152,41 @@ describe("StepCard", () => {
         cleanup();
       }
     });
+  });
+});
+
+describe("StepPeek", () => {
+  it("shows the distance left in bold above the instruction", () => {
+    const step = stepById("s05");
+    render(<StepPeek step={step} distanceLeftM={38} />);
+
+    const left = screen.getByText("40 m left");
+    expect(left.className).toContain("font-bold");
+    const instruction = screen.getByText(step.instructionEn);
+    expect(left.compareDocumentPosition(instruction) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows only the instruction when the distance left is unknown", () => {
+    const step = stepById("s05");
+    const { container } = render(<StepPeek step={step} distanceLeftM={null} />);
+
+    expect(screen.queryByText(/left$/)).toBeNull();
+    expect(container.textContent).toBe(step.instructionEn);
+  });
+});
+
+describe("StepDetails", () => {
+  it("shows the facts, chips, staff phrase and Check a sign without the instruction", () => {
+    const step = stepById("s05");
+    const onCheckSign = vi.fn();
+    render(<StepDetails step={step} onCheckSign={onCheckSign} />);
+
+    expect(screen.queryByText(step.instructionEn)).toBeNull();
+    expect(screen.getByText(/^Next stop:/)).toBeTruthy();
+    expect(signChipWith("마천행").textContent).toMatch(/^✓/);
+    expect(signChipWith("하남검단산행").textContent).toMatch(/^✕/);
+    expect(screen.getByText(step.staffPhrase.ko)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+    expect(onCheckSign).toHaveBeenCalledTimes(1);
   });
 });
