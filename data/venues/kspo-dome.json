@@ -12,8 +12,8 @@
     {
       "station": { "ko": "올림픽공원", "en": "Olympic Park" },
       "lines": ["5호선", "9호선"],
-      "exitNo": "3",
-      "exitLocation": { "lat": 37.5162818, "lng": 127.13074362 },
+      "exitNo": "4",
+      "exitLocation": { "lat": 37.51660012, "lng": 127.13095632 },
       "walkMinutes": 10
     }
   ],
@@ -149,6 +149,6 @@
     { "label": "오시는 길 (KSPO&CO)", "url": "https://www.ksponco.or.kr/menu.es?mid=a10605000000", "checkedAt": "2026-12-10" },
     { "label": "올림픽공원 공원지도 (KSPO&CO)", "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000", "checkedAt": "2026-12-10" },
     { "label": "공연장 좌표: OpenStreetMap way 75956855 (올림픽체조경기장)", "url": "https://www.openstreetmap.org/way/75956855", "checkedAt": "2026-12-10" },
-    { "label": "3번 출구 좌표·도보 시간: 카카오 도보 경로 응답 (tests/fixtures/kakao/walk.exit3.kspo.json, 655m·588초)", "checkedAt": "2026-12-11" }
+    { "label": "권장 출구 4번: 공식 안내 '3·4번 출구' 중 카카오 도보 경로가 안내하는 출구. 좌표는 카카오 도보 응답의 '올림픽공원역 4번 출구 진출' 지점, 출구에서 공연장까지 약 657m (tests/fixtures/kakao/walk.arrival.gwanghwamun-kspo.json)", "checkedAt": "2026-12-11" }
   ]
 }
