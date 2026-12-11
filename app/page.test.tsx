@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { AlertBannerProps } from "@/components/alerts/AlertBanner";
 import type { ArrivalScreenProps } from "@/components/arrival/ArrivalScreen";
 import type { NavigateScreenProps } from "@/components/nav/NavigateScreen";
@@ -165,5 +165,67 @@ describe("Home app shell", () => {
     const main = screen.getByRole("main");
     expect(main.parentElement?.classList.contains("h-dvh")).toBe(false);
     expect(main.classList.contains("px-page-margin")).toBe(true);
+  });
+});
+
+describe("Home presenter menu", () => {
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  function pressLogo(ms: number, end: "pointerUp" | "pointerCancel" = "pointerUp") {
+    const logo = screen.getByText("Road to Bias");
+    fireEvent.pointerDown(logo);
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+    fireEvent[end](logo);
+  }
+
+  it("opens the presenter menu after pressing the logo for 600ms", async () => {
+    await goTo();
+    pressLogo(600);
+    expect(screen.getByRole("dialog", { name: "Presenter menu" })).toBeTruthy();
+  });
+
+  it("does not open the presenter menu when the logo is released after 200ms", async () => {
+    await goTo();
+    pressLogo(200);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByRole("dialog", { name: "Presenter menu" })).toBeNull();
+  });
+
+  it("does not open the presenter menu when pointercancel arrives while pressing", async () => {
+    await goTo();
+    const logo = screen.getByText("Road to Bias");
+    fireEvent.pointerDown(logo);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    fireEvent.pointerCancel(logo);
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.queryByRole("dialog", { name: "Presenter menu" })).toBeNull();
+  });
+
+  it("Reset goes back to the poster screen and clears the saved app state", async () => {
+    await goTo("confirm", "skip");
+    expect(JSON.parse(localStorage.getItem("choiae.state.v1") ?? "{}").venueId).toBe("kspo-dome");
+    localStorage.setItem("choiae.alerts.seen", "[\"1\"]");
+    pressLogo(600);
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.getByRole("heading", { name: "Poster" })).toBeTruthy();
+    expect(localStorage.getItem("choiae.alerts.seen")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("choiae.state.v1") ?? "{}")).toEqual({ phase: "poster", stepIndex: 0, mode: "gps" });
+  });
+
+  it("choosing 30 s sets the AlertBanner pollSeconds to 30", async () => {
+    await goTo("confirm", "subscribe");
+    expect(screen.getByText("AlertBanner @NOVA9_official pollSeconds 60")).toBeTruthy();
+    pressLogo(600);
+    fireEvent.click(screen.getByRole("button", { name: "30 s" }));
+    expect(screen.getByText("AlertBanner @NOVA9_official pollSeconds 30")).toBeTruthy();
   });
 });
