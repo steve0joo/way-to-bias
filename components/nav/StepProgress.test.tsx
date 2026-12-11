@@ -27,6 +27,7 @@ describe("StepProgress", () => {
     expect(bar.getAttribute("aria-valuemin")).toBe("1");
     expect(bar.getAttribute("aria-valuemax")).toBe("10");
     expect(bar.getAttribute("aria-valuenow")).toBe("4");
+    expect(bar.getAttribute("aria-valuetext")).toBe("Step 4 of 10");
     const states = cells().map((cell) => cell.dataset.state);
     expect(states).toHaveLength(10);
     expect(states.filter((s) => s === "done")).toHaveLength(3);
@@ -54,5 +55,6 @@ describe("StepProgress", () => {
     const bar = screen.getByRole("progressbar", { name: "Step progress" });
     expect(bar.getAttribute("aria-valuemax")).toBe(String(busRoute.steps.length));
     expect(bar.getAttribute("aria-valuenow")).toBe("1");
+    expect(bar.getAttribute("aria-valuetext")).toBe(`Step 1 of ${busRoute.steps.length}`);
   });
 });

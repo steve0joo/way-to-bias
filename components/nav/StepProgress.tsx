@@ -22,6 +22,7 @@ export function StepProgress({ steps, stepIndex }: { steps: RouteStep[]; stepInd
       aria-valuemin={1}
       aria-valuemax={steps.length}
       aria-valuenow={stepIndex + 1}
+      aria-valuetext={`Step ${stepIndex + 1} of ${steps.length}`}
       className="flex h-2 w-full items-center gap-gutter-xs"
     >
       {steps.map((step, i) => {
