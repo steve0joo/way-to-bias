@@ -632,6 +632,10 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `components/nav/DemoMenu.tsx` | C | `{ open: boolean; onClose(): void; settings: DemoSettings; onChange(s: DemoSettings): void; onReset(): void }` (`DemoSettings`는 아래 `상태 관리`) |
 | `components/ui/*` | C | 공통 부품: `Button`, `Card`, `KoSignChip`(✓/✕ 표지 글자), `StaffPhraseCard`(전체 화면 한국어 문장), `ErrorState`. 색·글꼴·간격은 토큰 파일(ADR-013)만 쓰고, 부품 목록은 `/dev/ui`에서 확인한다 |
 
+화면 스텁(C, PR ②b)은 공용 `Button`·`Card`만 쓰고 네트워크를 부르지 않는다. Poster·Account·Origin 스텁은 `mocks/*.json`을 정적으로 import해 콜백 값을 만든다. 실제 화면으로 바꿀 때(A: Poster·Account·Arrival·AlertBanner, C: Origin·Navigate) 이 import를 지운다. `mocks/`는 폴백으로 쓰지 않는다.
+
+`resizeImage`(`lib/image/resize.ts`)는 디코딩, `getContext("2d")`, `toBlob` 중 하나라도 실패하면 `UNSUPPORTED_IMAGE_MESSAGE`("Please use a JPG or PNG photo.")로 reject한다. 작은 사진도 늘 다시 인코딩해 EXIF를 지운다.
+
 **출발지 프리셋 (N1).** 칩은 이름으로 검색하지 않고 아래 고정 좌표를 `Origin{ source: "preset" }`으로 보낸다. 지역 이름으로 검색하면 역이 아닌 주변 명소가 나오기 때문이다(`외부 연동 규칙 > 카카오 장소 검색`). 앞의 두 곳은 B의 카카오 픽스처 좌표이고, 나머지 세 곳은 C가 고른 역 좌표다. B가 이 좌표로 실제 경로가 나오는지 확인한다.
 
 | 칩 | 위도, 경도 | 출처 |
