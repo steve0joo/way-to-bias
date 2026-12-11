@@ -79,6 +79,42 @@
   /* 모션 */
   --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  --animate-scan-beam: scan-beam 2.4s ease-in-out infinite;
+  --animate-poster-band: poster-band 900ms var(--ease-surface-enter) both;
+  --animate-field-in: field-in 320ms var(--ease-surface-enter) both;
+
+  @keyframes scan-beam {
+    from {
+      transform: translateY(-25%);
+    }
+    to {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes poster-band {
+    from {
+      height: 4%;
+    }
+    to {
+      height: 12%;
+    }
+  }
+  @keyframes field-in {
+    from {
+      opacity: 0;
+      transform: translateY(25%);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@utility scanlines {
+  background-image: linear-gradient(to bottom, color-mix(in oklab, var(--color-outline-variant) 18%, transparent) 1px, transparent 1px);
+  background-size: 100% var(--spacing-section);
 }
 
 body {
