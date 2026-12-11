@@ -78,6 +78,10 @@ describe("범위 안 부품", () => {
     fireEvent.change(screen.getByLabelText("Take or choose a photo"), { target: { files: [file] } });
     expect(onFile).toHaveBeenCalledWith(file);
   });
+  it("UploadDropzone lets a phone pick a saved photo, not only open the camera", () => {
+    render(<UploadDropzone label="Take or choose a photo" onFile={() => {}} />);
+    expect(screen.getByLabelText("Take or choose a photo").hasAttribute("capture")).toBe(false);
+  });
 });
 
 describe("범위 밖 부품 (사용자 요청)", () => {
