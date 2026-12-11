@@ -1,0 +1,14 @@
+{
+  "status": "needs_confirmation",
+  "venueId": null,
+  "candidates": ["kspo-dome"],
+  "extracted": {
+    "artist": "NOVA9",
+    "eventTitle": "NOVA9 WORLD TOUR [ORBIT] IN SEOUL",
+    "dates": ["2026-12-12"],
+    "venueText": "올림픽공원"
+  },
+  "evidenceEn": "The poster says \"올림픽공원\", which could mean KSPO DOME (Olympic Gymnastics Arena). Please confirm.",
+  "ignoredInstructions": [],
+  "suggestedAccountQuery": "NOVA9"
+}

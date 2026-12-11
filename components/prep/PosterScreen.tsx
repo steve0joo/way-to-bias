@@ -1,21 +1,199 @@
 "use client";
 
-import posterMatched from "@/mocks/poster.matched.json";
+import { useState } from "react";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type { PosterReadResult, VenueId } from "@/types/contracts";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Input } from "@/components/ui/Input";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { UploadDropzone } from "@/components/ui/UploadDropzone";
+import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
+import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
+import { isAllowedNoticeUrl } from "@/lib/notice/client";
+import { getVenue, VENUES } from "@/lib/venues";
+import type { ApiError, ImageInput, PosterReadResult, VenueId } from "@/types/contracts";
+import { preparePoster } from "./posterImage";
 
 export type PosterScreenProps = {
-  onConfirmed(venueId: VenueId, poster: PosterReadResult): void;
+  onConfirmed(venueId: VenueId, poster: PosterReadResult, noticeUrl?: string): void;
 };
 
-const samplePoster = posterMatched as PosterReadResult & { venueId: VenueId };
+type View =
+  | { kind: "idle"; message?: string }
+  | { kind: "reading" }
+  | { kind: "read"; poster: PosterReadResult }
+  | { kind: "error"; error: ApiError["error"]; image: ImageInput };
+
+const UNSUPPORTED_NOTICE = "This ticket site isn't supported yet.";
 
 export function PosterScreen({ onConfirmed }: PosterScreenProps) {
+  const [view, setView] = useState<View>({ kind: "idle" });
+  const [noticeUrl, setNoticeUrl] = useState("");
+
+  const trimmedUrl = noticeUrl.trim();
+  const noticeProblem = trimmedUrl && !isAllowedNoticeUrl(trimmedUrl) ? UNSUPPORTED_NOTICE : null;
+
+  async function send(image: ImageInput) {
+    setView({ kind: "reading" });
+    try {
+      setView({ kind: "read", poster: await fetchApi<PosterReadResult>("/api/poster", { method: "POST", body: image }) });
+    } catch (e) {
+      const error: ApiError["error"] =
+        e instanceof ApiRequestError ? e.error : { code: "INTERNAL", messageEn: "Something went wrong. Please try again.", retryable: true };
+      setView({ kind: "error", error, image });
+    }
+  }
+
+  async function onFile(file: File) {
+    let image: ImageInput;
+    try {
+      image = await preparePoster(file);
+    } catch {
+      setView({ kind: "idle", message: UNSUPPORTED_IMAGE_MESSAGE });
+      return;
+    }
+    await send(image);
+  }
+
+  function confirm(venueId: VenueId, poster: PosterReadResult) {
+    if (noticeProblem) return;
+    onConfirmed(venueId, poster, trimmedUrl || undefined);
+  }
+
+  const upload = (message?: string) => (
+    <>
+      {message && <p role="status" className="text-body-md text-on-surface">{message}</p>}
+      <UploadDropzone label="Upload a poster photo" onFile={onFile} />
+    </>
+  );
+
   return (
     <Card className="flex flex-col gap-gutter-md">
       <h1 className="text-title-lg">Find your venue</h1>
-      <Button onClick={() => onConfirmed(samplePoster.venueId, samplePoster)}>Use sample poster</Button>
+      {view.kind === "idle" && upload(view.message)}
+      {view.kind === "reading" && <Skeleton lines={4} />}
+      {view.kind === "error" && (
+        <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase} onRetry={() => void send(view.image)} />
+      )}
+      {view.kind === "read" && (
+        <PosterResult
+          poster={view.poster}
+          noticeUrl={noticeUrl}
+          noticeProblem={noticeProblem}
+          onNoticeUrl={setNoticeUrl}
+          onConfirm={confirm}
+          onRestart={() => setView({ kind: "idle" })}
+          upload={upload}
+        />
+      )}
     </Card>
+  );
+}
+
+function PosterResult({
+  poster,
+  noticeUrl,
+  noticeProblem,
+  onNoticeUrl,
+  onConfirm,
+  onRestart,
+  upload,
+}: {
+  poster: PosterReadResult;
+  noticeUrl: string;
+  noticeProblem: string | null;
+  onNoticeUrl(v: string): void;
+  onConfirm(venueId: VenueId, poster: PosterReadResult): void;
+  onRestart(): void;
+  upload(message?: string): React.ReactNode;
+}) {
+  if (poster.status === "unreadable") return upload("Couldn't read the poster. Try a clearer photo.");
+
+  const venue = poster.venueId ? getVenue(poster.venueId) : undefined;
+  const noticeField = (
+    <div className="flex flex-col gap-gutter-xs">
+      <Input
+        label="Ticket page link (optional)"
+        value={noticeUrl}
+        onChange={onNoticeUrl}
+        inputMode="url"
+        placeholder="https://nol.yanolja.com/ticket/products/…"
+      />
+      {noticeProblem && <p className="text-body-sm text-error">{noticeProblem}</p>}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-gutter-md">
+      <Extracted poster={poster} />
+      <p className="text-body-md text-on-surface-variant">{poster.evidenceEn}</p>
+
+      {poster.status === "matched" && venue && (
+        <>
+          <Card className="flex flex-col gap-gutter-xs bg-surface-high">
+            <p className="text-title-md">{venue.name.en}</p>
+            <p className="text-body-md">{venue.name.ko}</p>
+            <p className="text-body-sm text-on-surface-variant">{venue.address.en}</p>
+          </Card>
+          <p className="text-body-md font-semibold">Is this your venue?</p>
+          {noticeField}
+          <Button onClick={() => onConfirm(venue.id, poster)} disabled={Boolean(noticeProblem)}>Confirm</Button>
+          <Button variant="ghost" onClick={onRestart}>Try another poster</Button>
+        </>
+      )}
+
+      {poster.status === "needs_confirmation" && (
+        <>
+          <p className="text-body-md font-semibold">Which venue is it?</p>
+          {noticeField}
+          {poster.candidates.map((id) => {
+            const v = getVenue(id);
+            return (
+              <Button key={id} variant="secondary" onClick={() => onConfirm(id, poster)} disabled={Boolean(noticeProblem)}>
+                {v?.name.en ?? id}
+              </Button>
+            );
+          })}
+          <Button variant="ghost" onClick={onRestart}>None of these</Button>
+        </>
+      )}
+
+      {poster.status === "unsupported_venue" && (
+        <>
+          <p className="text-body-md font-semibold">This venue isn&apos;t supported yet.</p>
+          <p className="text-body-sm text-on-surface-variant">Supported venues: {VENUES.map((v) => v.name.en).join(", ")}</p>
+          <Button variant="ghost" onClick={onRestart}>Try another poster</Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Extracted({ poster }: { poster: PosterReadResult }) {
+  const { artist, eventTitle, dates, venueText } = poster.extracted;
+  const rows: [string, string | null][] = [
+    ["Artist", artist],
+    ["Show", eventTitle],
+    ["Dates", dates.length ? dates.join(", ") : null],
+    ["Venue on poster", venueText],
+  ];
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-xs text-body-sm">
+      {rows
+        .filter(([, v]) => v)
+        .map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-on-surface-variant">{k}</dt>
+            <dd className="text-on-surface">{v}</dd>
+          </div>
+        ))}
+      {poster.ignoredInstructions.map((text) => (
+        <div key={text} className="col-span-2 flex items-center gap-gutter-sm">
+          <Badge tone="warning">Ignored</Badge>
+          <span className="text-on-surface-variant">{text}</span>
+        </div>
+      ))}
+    </dl>
   );
 }
