@@ -183,6 +183,7 @@ describe("buildRoute: 광화문→KSPO DOME", () => {
   });
 
   it("summary와 provider", () => {
+    expect(route.summary.mode).toBe("subway");
     expect(route.summary.transfers).toBe(0);
     expect(route.summary.lines.map((l) => l.id)).toEqual(["5"]);
     expect(route.summary.totalMinutes).toBe(52);

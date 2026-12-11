@@ -64,6 +64,7 @@ describe("buildWalkRoute", () => {
   });
 
   it("summary는 도보만", () => {
+    expect(route.summary.mode).toBe("walk");
     expect(route.summary.lines).toEqual([]);
     expect(route.summary.transfers).toBe(0);
     expect(route.summary.walkMeters).toBe(walk.distanceM);
