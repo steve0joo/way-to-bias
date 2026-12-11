@@ -2,7 +2,23 @@ import type { Place, PlaceSearchResult } from "@/types/contracts";
 
 const MAX_PLACES = 5;
 
-function toPlace(doc: unknown): Place | null {
+function documentsOf(raw: unknown): unknown[] {
+  return typeof raw === "object" && raw !== null && "documents" in raw && Array.isArray(raw.documents)
+    ? raw.documents
+    : [];
+}
+
+function englishNamesById(rawEn: unknown): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const doc of documentsOf(rawEn)) {
+    if (typeof doc !== "object" || doc === null) continue;
+    const { id, place_name: name } = doc as Record<string, unknown>;
+    if (typeof id === "string" && typeof name === "string" && name !== "" && !names.has(id)) names.set(id, name);
+  }
+  return names;
+}
+
+function toPlace(doc: unknown, englishNames: Map<string, string>): Place | null {
   if (typeof doc !== "object" || doc === null) return null;
   const { id, place_name: name, x, y } = doc as Record<string, unknown>;
   if (typeof id !== "string" || typeof name !== "string" || name === "") return null;
@@ -10,16 +26,13 @@ function toPlace(doc: unknown): Place | null {
   const lng = Number(x);
   const lat = Number(y);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  // 카카오는 한국어 이름만 준다. 영문 이름을 지어내지 않고 label에도 한국어 이름을 넣는다.
-  return { id: `kakao-${id}`, label: name, labelKo: name, location: { lat, lng } };
+  return { id: `kakao-${id}`, label: englishNames.get(id) ?? name, labelKo: name, location: { lat, lng } };
 }
 
-/** 카카오 키워드 검색 응답 → 출발지 후보. 카카오가 준 순서대로 최대 5개. */
-export function parsePlaces(query: string, raw: unknown): PlaceSearchResult {
-  const documents =
-    typeof raw === "object" && raw !== null && "documents" in raw && Array.isArray(raw.documents) ? raw.documents : [];
-  const places = documents
-    .map(toPlace)
+export function parsePlaces(query: string, rawKo: unknown, rawEn?: unknown): PlaceSearchResult {
+  const englishNames = englishNamesById(rawEn);
+  const places = documentsOf(rawKo)
+    .map((doc) => toPlace(doc, englishNames))
     .filter((place): place is Place => place !== null)
     .slice(0, MAX_PLACES);
   return { query, places };
