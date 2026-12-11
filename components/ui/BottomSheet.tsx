@@ -14,8 +14,8 @@ export function BottomSheet({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-40 flex items-end bg-background/70">
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[85vh] w-full overflow-y-auto rounded-t-xl bg-surface-container p-section">
+    <div className="fixed inset-0 z-40 flex items-end bg-scrim">
+      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[85vh] w-full overflow-y-auto rounded-t-screen bg-surface-container p-section">
         <div className="mb-gutter-lg flex items-center justify-between">
           <h2 className="font-display text-title-lg font-bold text-on-surface">{title}</h2>
           <button type="button" onClick={onClose} className="min-h-touch px-gutter-md text-body-md font-semibold text-primary">Close</button>

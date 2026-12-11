@@ -11,7 +11,7 @@ const verdicts: Record<SignVerdict, { text: string; tone: string; cls: string }>
 export function VerdictBanner({ verdict }: { verdict: SignVerdict }) {
   const v = verdicts[verdict];
   return (
-    <div role="status" data-tone={v.tone} className={`rounded-lg p-section text-headline-md font-bold ${v.cls}`}>
+    <div role="status" data-tone={v.tone} className={`rounded-xl p-section font-billboard text-billboard uppercase text-balance ${v.cls}`}>
       {v.text}
     </div>
   );

@@ -1,6 +1,6 @@
 # DESIGN.md — 디자인 시스템 사용 규칙
 
-사람과 Claude Code가 같은 기준으로 UI를 만들기 위한 문서다. 결정의 이유는 `docs/ADR.md` ADR-013·014, 범위는 `docs/PRD.md` `디자인`에 있다. 이 문서와 코드가 다르면 **코드(`app/globals.css`)가 이긴다**.
+사람과 Claude Code가 같은 기준으로 UI를 만들기 위한 문서다. 결정의 이유는 `docs/ADR.md` ADR-013·014·029·030, 범위는 `docs/PRD.md` `디자인`에 있다. 이 문서와 코드가 다르면 **코드(`app/globals.css`)가 이긴다**.
 
 | 보는 곳 | 내용 |
 |---|---|
@@ -8,15 +8,16 @@
 | `components/ui/*.tsx` | 부품. 용도는 아래 `부품: 언제 무엇을 쓰나`가 정본이다 |
 | `npm run storybook` (포트 6006) | 부품별 용도·props·예시. 용도 설명은 각 `*.stories.tsx`의 `parameters.docs.description.component`에 둔다. 아직 파일 맨 위 `/** 용도: ... */` 주석으로 남은 부품은 그 파일을 고칠 때 스토리로 옮기고 주석을 지운다 (CLAUDE.md `코드에 주석을 쓰지 않는다`) |
 | `/dev/ui` (개발 서버) | PRD 필수 부품을 한 화면에 모아 본 것 |
-| `docs/design/` | Stitch 산출물. 참고 자료일 뿐 기준이 아니다 |
+| `docs/plans/2026-12-12-b-presentation-screens.html` | 화면 시안. 토큰 값과 화면 구성의 출처다 (ADR-029) |
+| `docs/design/` | 옛 Stitch 산출물. 더 이상 출처가 아니다 |
 
 ## 규칙
 
 1. 색·글꼴·간격·모서리·모션은 **토큰 이름으로만** 쓴다. `bg-green-500`, `#hex`, 임의 `px`(`w-[13px]`)를 쓰지 않는다. `--color-*: initial`로 기본 팔레트를 지웠으므로 기본 색 클래스는 동작하지도 않는다.
 2. 예외는 **노선 색**뿐이다. 노선 데이터의 값을 `style={{ backgroundColor }}`로 쓴다.
-3. 어두운 테마 하나만 쓴다. `light-*`를 만들지 않는다.
-4. 판정 색은 4가지로 고정이다: `verdict-follow`(초록), `verdict-not-this-way`(빨강), `verdict-both`(노랑), `verdict-neutral`(회색). 각각 `-bg`와 `-text`가 짝이다.
-5. 한국어 표지 글자는 `text-sign`, 직원용 문장은 `text-staff`(32px 이상)다. 영어는 작게 붙인다.
+3. 밝은 테마 하나만 쓴다. 어두운 테마와 테마 전환을 두지 않는다. 예외는 직원용 문장 전체 화면(`staff-bg`, `staff-text`)이다. 그라데이션, 그림자, 글로우를 쓰지 않는다.
+4. 판정 색은 4가지로 고정이다: `verdict-follow`(라임 바탕), `verdict-not-this-way`(분홍 바탕에 빨간 글자), `verdict-both`(노랑 바탕), `verdict-neutral`(옅은 면). 각각 `-bg`와 `-text`가 짝이다.
+5. 영어 제목이 가장 크다. 화면 제목은 `DisplayTitle`(`font-billboard`, `text-billboard` 44px, 대문자)로 쓴다. 한국어 표지 글자는 `text-sign`으로 그 아래 크기다. 직원용 문장 전체 화면만 한국어(`text-staff`)가 가장 크다 (ADR-030).
    - 글자 크기는 폰에서 걸으며 읽는다는 전제로 정했다. 본문, 버튼, 입력칸은 `text-body-md`(16px)다. iOS Safari는 입력칸 글자가 16px보다 작으면 초점이 갈 때 화면을 확대하므로, 입력칸에는 이보다 작은 크기를 쓰지 않는다. 보조 문장은 `text-body-sm`(14px), 라벨은 `text-label-md`(13px)이고, 가장 작은 글자는 `text-label-eyebrow`(12px)다. 크기 토큰은 `rem`이라 사용자가 브라우저 글자 크기를 키우면 함께 커진다.
 6. 터치할 수 있는 요소는 `min-h-touch`(44px) 이상이다.
 7. 공용 부품은 `components/ui/`에만 둔다. 화면에서 같은 모양을 또 만들지 않는다. 새 부품·토큰이 필요하면 소유자(C)에게 요청한다.
@@ -27,15 +28,19 @@
 
 | 묶음 | 이름 | 값·용도 |
 |---|---|---|
-| 바탕 | `background` `surface` `surface-lowest/low/container/high/highest/bright` | 어두운 보라 계열 (`#14121b`~`#3a3842`). 카드는 `surface-low`, 시트는 `surface-container` |
-| 글자 | `on-surface` `on-surface-variant` `outline` `outline-variant` | 본문 / 보조 글자 / 경계 |
-| 브랜드 | `primary` `on-primary` `primary-container` `on-primary-container` `secondary-container` | 주 버튼은 `primary-container`, 선택 상태는 `primary` |
+| 바탕 | `background` `surface` `surface-lowest/container/high` | 흰색 (`#ffffff`). 화면 바탕과 시트 |
+| 옅은 면 | `surface-low` `surface-highest` `surface-bright` | `#edf2ea`. 카드와 입력칸 |
+| 글자 | `on-surface` `on-surface-variant` `outline` `outline-variant` | 잉크 `#083400` / 보조 글자 `#58717a` / 경계(잉크 22%) |
+| 브랜드 | `primary` `on-primary` `primary-container` `on-primary-container` `secondary-container` | 주 버튼은 `primary-container`(라임), 띠 위의 버튼과 선택 상태는 `primary`(잉크), 보조 버튼은 `secondary-container`(옅은 면) |
 | 오류 | `error` `error-container` `on-error-container` | `ErrorState` 전용 |
-| 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` | 표지판 판정, ✓/✕ 칩, 배지 |
-| 글꼴 | `font-display` `font-sans` `font-ko` | Red Hat Display / Instrument Sans / Noto Sans KR |
-| 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-sign`(24px), `text-staff`(32px) | 한국어 표지 글자를 가장 크게 |
-| 모서리 | `rounded-sm/md/lg/xl` | 6 / 12 / 16 / 24px. 카드 `lg`, 버튼 `md`, 시트 위쪽 `xl` |
-| 간격 | `gutter-xs…xl` `section` `page-margin` `touch` | 4~20px, 24px, 16px, 44px |
+| 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` `mark-yes` `mark-no` | 표지판 판정, ✓/✕ 칩, 배지. `not-this-way`·`both`·`neutral` 값은 시안에 없어 시안의 색 안에서 정했다 |
+| 띠 | `band-{lime,tint,candy,papaya,crimson,aubergine,accent}` + `on-band-*` | `ScreenBand`의 바탕과 글자. `band-accent`(노랑)는 짙은 띠 위의 강조 글자 |
+| 그림 | `art-{accent,aubergine,papaya,candy,steel,ink}-*` | 단계 그림(`components/nav/StepScene`)과 결제 안내 그림의 음영 색. 시안 SVG에서 옮긴 값이다. 그림 밖에서는 쓰지 않는다 |
+| 그 밖 | `scrim` `staff-bg` `staff-text` `location` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 |
+| 글꼴 | `font-billboard` `font-display` `font-sans` `font-ko` | Anton(OFL, 화면 제목 전용) / Inter / Inter / Noto Sans KR |
+| 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-billboard`(44px), `text-billboard-lg`(72px, 전체 경로의 총 시간), `text-billboard-xl`(96px, 고른 경로의 분 수), `text-sign`(24px), `text-staff`(32px) | 화면 제목이 가장 크다 |
+| 모서리 | `rounded-sm/md/lg/xl/screen` | 6 / 12 / 24 / 36 / 44px. 카드 `lg`, 그림 영역 `xl`, 화면을 덮는 띠 `screen`, 버튼과 입력칸은 `rounded-full` |
+| 간격 | `gutter-xs…xl` `section` `page-margin` `touch` `touch-lg` | 4~20px, 24px, 16px, 44px, 56px |
 
 ## 부품: 언제 무엇을 쓰나
 
@@ -43,12 +48,20 @@
 
 | 부품 | 용도 | 쓰지 말아야 할 때 |
 |---|---|---|
-| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본 | 링크 이동은 `<a>` |
+| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본. 라임 띠 위에서는 `inverse`, 화면의 주 버튼은 `size="lg"` | 링크 이동은 `<a>` |
 | `Card` | 내용 묶음 | 클릭 대상 전체 카드는 아직 없다 (필요하면 요청) |
 | `KoSignChip` | ✓ 찾을 표지 / ✕ 아닌 표지 (한국어 크게 + 영어 작게). 사진에서 읽은 글자처럼 영어 뜻이 없으면 `en`을 빼고 한국어만 보인다 | 일반 라벨 (→ `Badge`) |
 | `StaffPhraseCard` | 직원에게 보여 줄 한국어 문장. 누르면 전체 화면 | 영어 안내문 |
 | `ErrorState` | 오류 한 줄 + Retry + (있으면) 직원용 문장 | 근거 없음 안내 (→ `Alert` + `StaffPhraseCard`) |
 | `VerdictBanner` | 표지판 판정 5가지 문구와 색 | 다른 상태 표시 |
+
+**화면 틀 (ADR-029·030)** — 시안의 화면 구성을 만드는 부품이다. 모든 화면이 같은 것을 쓴다.
+
+| 부품 | 용도 | 쓰지 말아야 할 때 |
+|---|---|---|
+| `DisplayTitle` | 화면마다 하나 두는 큰 대문자 영어 제목. 두 줄까지 | 한국어 문장, 카드 안의 소제목 |
+| `ScreenBand` | 화면 위나 아래를 채우는 색 띠. 제목과 주 버튼을 담는다. 위에서 덮는 알림은 `crimson` + `round="bottom"`, 아래 확인 영역은 `lime` + `round="top"` | 일반 내용 묶음 (→ `Card`) |
+| `StepProgress` | `6 / 10`과 단계 눈금. 오른쪽 `label`에 탈것 칩이나 `Arrived` | 비율 막대 (→ `SegmentedProgress`) |
 
 **범위 안 (카탈로그)** — PRD 화면에 필요하다.
 `Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 사진 찍기 또는 고르기. 시연 표지판은 저장된 이미지를 고르므로 카메라만 여는 `capture`를 두지 않는다) · `AppHeader`(화면 맨 위 로고. 길게 누르면 숨은 메뉴, PRD `시연 보조`).

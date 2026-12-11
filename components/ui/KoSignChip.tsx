@@ -18,8 +18,8 @@ export function KoSignChip({
       </span>
       <span className="sr-only">{kind === "follow" ? "Follow" : "Avoid"}</span>
       <span className="flex flex-col leading-tight">
-        <span lang="ko" className="font-ko text-sign font-bold">{ko}</span>
-        {en && <span className="text-label-md">{en}</span>}
+        {en && <span className="text-sign font-bold">{en}</span>}
+        <span lang="ko" className={`font-ko ${en ? "text-title-md font-medium" : "text-sign font-bold"}`}>{ko}</span>
       </span>
     </span>
   );

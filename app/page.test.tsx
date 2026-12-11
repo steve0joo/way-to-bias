@@ -10,6 +10,7 @@ import posterMock from "@/mocks/poster.matched.json";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
 import type { PosterReadResult, Route, Subscription } from "@/types/contracts";
 import { saveState } from "@/lib/state/storage";
+import { getVenue } from "@/lib/venues";
 import Home from "./page";
 
 const poster = posterMock as PosterReadResult;
@@ -127,6 +128,14 @@ describe("Home app shell", () => {
   it("arrived shows the arrival screen", async () => {
     await goTo("confirm", "skip", "route", "arrived");
     expect(screen.getByRole("heading", { name: "Arrival" })).toBeTruthy();
+  });
+
+  it("tops the arrival screen with the finished step count and the venue name", async () => {
+    await goTo("confirm", "skip", "route", "arrived");
+    const title = screen.getByRole("heading", { name: `You're at ${getVenue("kspo-dome")?.name.en}` });
+    expect(screen.getByText(`${route.steps.length} / ${route.steps.length}`)).toBeTruthy();
+    expect(screen.getByText("Arrived")).toBeTruthy();
+    expect(isBefore(title, screen.getByRole("heading", { name: "Arrival" }))).toBe(true);
   });
 
   it("passes the notice link from the poster screen and the subscription to the arrival screen", async () => {

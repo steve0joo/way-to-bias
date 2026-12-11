@@ -9,6 +9,10 @@ import { OriginScreen } from "@/components/nav/OriginScreen";
 import { AccountScreen } from "@/components/prep/AccountScreen";
 import { PosterScreen } from "@/components/prep/PosterScreen";
 import { AppHeader } from "@/components/ui/AppHeader";
+import { DisplayTitle } from "@/components/ui/DisplayTitle";
+import { ScreenBand } from "@/components/ui/ScreenBand";
+import { StepProgress } from "@/components/ui/StepProgress";
+import { getVenue } from "@/lib/venues";
 import type { AppAction } from "@/lib/state/reducer";
 import type { DemoSettings } from "@/lib/state/storage";
 import { useAppState } from "@/lib/state/useAppState";
@@ -81,6 +85,17 @@ function PhaseScreen({
   );
 }
 
+function ArrivalBand({ state }: { state: AppState }) {
+  const venue = state.venueId ? getVenue(state.venueId) : undefined;
+  const total = state.route?.steps.length;
+  return (
+    <ScreenBand className="flex flex-col gap-gutter-lg">
+      {total !== undefined && <StepProgress current={total} total={total} label="Arrived" />}
+      <DisplayTitle>You&apos;re at {venue?.name.en ?? "the venue"}</DisplayTitle>
+    </ScreenBand>
+  );
+}
+
 const LONG_PRESS_MS = 600;
 
 function useLongPress(onLongPress: () => void) {
@@ -118,11 +133,12 @@ export default function Home() {
   const fillsViewport = showsNavigate(state);
 
   return (
-    <div className={fillsViewport ? "flex h-dvh flex-col" : "flex flex-col gap-gutter-md"}>
+    <div className={fillsViewport ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col gap-gutter-md"}>
       <div className="select-none" {...longPress}>
         <AppHeader title="Road to Bias" />
       </div>
       {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
+      {state.phase === "arrived" && state.venueId && <ArrivalBand state={state} />}
       <main className={fillsViewport ? "min-h-0 flex-1" : "px-page-margin"}>
         <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>
