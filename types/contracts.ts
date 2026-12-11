@@ -221,17 +221,18 @@ export type RouteStep = {
   lookFor: KoText[];            // ✓ 역 안에서 찾을 한국어 표지 글자
   avoid: KoText[];              // ✕ 아닌 표지 (갈림길 단계만, 나머지는 [])
   staffPhrase: KoText;          // 직원에게 보여 줄 한국어 문장과 그 뜻
-  line?: LineRef;
-  station?: KoText;              // 버스 단계: 타는 정류장
+  line?: LineRef;               // transfer: 갈아탈 노선
+  fromLine?: LineRef;           // transfer: 타고 온 노선
+  station?: KoText;             // ride: 탄 역. 버스 단계: 타는 정류장
   exitNo?: string;
   toward?: KoText;              // 방면
-  trainDestination?: KoText;    // board: 행선지
+  trainDestination?: KoText;    // board, ride: 행선지
   firstStop?: KoText;           // board: 탄 뒤 첫 정거장
   stopsTotal?: number;          // ride, 버스 단계: 내릴 때까지 정거장(정류장) 수
   alightAt?: KoText;            // ride, transfer: 내릴 역. 버스 단계: 내릴 정류장
   buses?: BusRef[];             // bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
-  walkMeters?: number;          // transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
-  walkMinutes?: number;         // transfer: 걷는 시간(분, 올림, 최소 1)
+  walkMeters?: number;          // walk: 걷는 거리(m). 카카오 도보 경로 값. transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
+  walkMinutes?: number;         // walk: 걷는 시간(분, 반올림, 최소 1). transfer: 걷는 시간(분, 올림, 최소 1)
   anchor: LatLng;               // 이 단계의 지도 지점
   pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
   advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
@@ -277,6 +278,35 @@ export type SignCheckResult = {
   ignored: { text: string; reasonEn: string }[];      // 화면에 "Ignored"로 표시
   nextActionEn: string;
   staffPhrase?: KoText;         // UNREADABLE, NO_TARGET, 오류일 때 필수
+};
+
+// ── 결제 안내 — 정적 데이터 `data/fares/pay-guide.json` (B) ──
+
+export type PayGuideTopic = "which" | "top_up" | "ticket" | "refund" | "bus";
+
+export type PayFact = {
+  mark: "yes" | "no" | "step" | "note";   // yes ✓ 된다 · no ✕ 안 된다 · step 순서대로 할 일 · note 알아 둘 것
+  textEn: string;               // 한 줄. 공식 안내에서 확인한 사실만 쓴다
+};
+
+export type PayOption = {
+  id: "tmoney" | "single_ticket";
+  nameEn: string;
+  facts: PayFact[];
+};
+
+export type PayGuideSection = {
+  topic: PayGuideTopic;
+  tabEn: string;                // 탭 이름. "Which", "Top up", "Ticket", "Refund", "Bus"
+  titleEn: string;              // 영어만 쓴 짧은 제목
+  sign?: KoText;                // 기계나 표지에서 찾을 한국어 글자. 근거가 없으면 뺀다
+  facts: PayFact[];
+  options?: PayOption[];        // which만: 결제 수단 둘을 견준다
+};
+
+export type PayGuide = {
+  sections: PayGuideSection[];  // which, top_up, ticket, refund, bus 순서
+  sources: SourceRef[];         // 사실을 확인한 공식 안내. checkedAt 필수
 };
 
 // ── 공식 공지 찾기 — `POST /api/notices` (A) ──
