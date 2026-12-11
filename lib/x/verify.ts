@@ -19,6 +19,7 @@ export function toPosts(user: XUser, tweets: XTweet[]): XPost[] {
       createdAt: t.created_at,
       url: `https://x.com/${user.username}/status/${t.id}`,
       hasMedia: (t.attachments?.media_keys?.length ?? 0) > 0,
+      ...(t.image_urls?.length ? { imageUrls: t.image_urls } : {}),
     });
   }
   return posts;

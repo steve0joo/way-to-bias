@@ -109,6 +109,7 @@ export type XPost = {
   createdAt: string;            // X API created_at
   url: string;                  // https://x.com/<handle>/status/<id> (코드가 만든다)
   hasMedia: boolean | null;     // 모르면 null
+  imageUrls?: string[];         // 글에 붙은 사진 주소 (pbs.twimg.com). 서버가 재고를 읽을 때만 쓰고 저장하지 않는다
 };
 
 export type XVerifiedType = "business" | "government" | "blue" | "none" | "unknown";
@@ -148,6 +149,16 @@ export type Alert = {
   summaryEn: string;            // 원문에 있는 내용만 요약
   quote: string;                // 원문에서 그대로 옮긴 부분
   post: XPost;
+  stock?: StockItem[];          // goods 알림에서만. 코드가 확인한 굿즈 재고 (최대 10개)
+};
+
+export type StockStatus = "sold_out" | "low" | "restocked" | "available";
+
+export type StockItem = {
+  item: string;                 // 영어 품목 이름
+  status: StockStatus;
+  source: "text" | "image";     // image면 글 사진에서 읽은 것. 화면이 "Check the post"를 붙인다
+  quote: string;                // text면 글 원문의 일부, image면 사진 속 글자. 둘 다 상태를 뜻하는 말이 들어 있다
 };
 
 export type AlertsResult = {

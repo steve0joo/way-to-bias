@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type { Alert, AlertCategory, Subscription } from "@/types/contracts";
+import type { Alert, AlertCategory, StockItem, StockStatus, Subscription } from "@/types/contracts";
 import { useAlertPolling } from "./useAlertPolling";
 
 export type AlertBannerProps = {
@@ -18,6 +18,13 @@ export const CATEGORY_LABEL: Record<AlertCategory, string> = {
   entry: "Entry",
   ticket: "Ticket",
   cancellation: "Cancelled",
+};
+
+export const STOCK_LABEL: Record<StockStatus, string> = {
+  sold_out: "Sold out",
+  low: "Few left",
+  restocked: "Restocked",
+  available: "On sale",
 };
 
 export function hhmm(iso: string): string {
@@ -76,7 +83,30 @@ export function AlertDetail({ alert }: { alert: Alert }) {
     <div className="flex flex-col gap-gutter-xs">
       <blockquote lang="ko" className="border-l-2 border-outline-variant pl-gutter-sm text-body-md">{alert.quote}</blockquote>
       <p className="text-body-sm text-on-surface">{alert.summaryEn}</p>
+      {alert.stock && <StockList stock={alert.stock} />}
       <a href={alert.post.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">Open on X</a>
+    </div>
+  );
+}
+
+function StockList({ stock }: { stock: StockItem[] }) {
+  return (
+    <div className="flex flex-col gap-gutter-xs">
+      <p className="text-body-sm font-semibold">MD stock</p>
+      <ul className="flex flex-col gap-gutter-xs">
+        {stock.map((s, i) => (
+          <li key={i} className="flex flex-col">
+            <span className="flex items-center gap-gutter-sm">
+              <span className="flex-1 text-body-md">{s.item}</span>
+              <Badge tone={s.status === "sold_out" ? "neutral" : "brand"}>{STOCK_LABEL[s.status]}</Badge>
+            </span>
+            <span lang="ko" className="text-body-sm text-on-surface-variant">{s.quote}</span>
+          </li>
+        ))}
+      </ul>
+      {stock.some((s) => s.source === "image") && (
+        <p className="text-body-sm text-on-surface-variant">Read from the post image. Check the post.</p>
+      )}
     </div>
   );
 }

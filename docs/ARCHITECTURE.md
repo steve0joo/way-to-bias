@@ -258,7 +258,7 @@ export async function callClaudeJson<T>(args: {
 **X API v2 (A, `lib/x/client.ts`)** — ADR-012
 - 인증: `X_CONSUMER_KEY`/`X_CONSUMER_SECRET`으로 `POST https://api.x.com/oauth2/token`(Basic 인증, `grant_type=client_credentials`) → Bearer 토큰. 서버 메모리에 캐시하고 401이면 한 번 다시 받는다. 시간 제한 10초.
 - 계정 검색: `GET /2/users/search?query=`(권한이 없으면 포스터 속 `@핸들`·공연장 데이터 `officialXHandle`·직접 입력 핸들만 `GET /2/users/by?usernames=`). `user.fields=verified_type,public_metrics,description,profile_image_url`. 후보마다 `GET /2/users/:id/tweets?max_results=5&tweet.fields=created_at,attachments`.
-- 알림: `GET /2/users/:id/tweets?start_time=<since>` → 새 글을 Claude(`lib/llm/claude.ts`, effort `low`)에 넘겨 분류와 `titleEn`·`summaryEn`·`quote`를 JSON으로 받는다.
+- 알림: `GET /2/users/:id/tweets?start_time=<since>` → 새 글을 Claude(`lib/llm/claude.ts`, effort `low`)에 넘겨 분류와 `titleEn`·`summaryEn`·`quote`·`stock`을 JSON으로 받는다. 타임라인은 `expansions=attachments.media_keys&media.fields=url,type`로 사진 주소를 함께 받아 `XPost.imageUrls`에 둔다. 서버는 새 글의 사진을 한 번에 최대 4장 `fetchTweetImage`(`https://pbs.twimg.com`만, 10초, 5MB 이하, jpeg/png/webp)로 받아 메모리에서만 모델에 넘긴다. 같은 주소는 route 모듈 메모리에 최대 50개까지 캐시한다. 재고 항목은 `verifyStock`이 상태를 뜻하는 말(품절·재입고 등)과 원문 포함 여부(text)로 거른다.
 - 확인된 것만 표시하는 규칙은 `데이터 모델`의 공식 계정·알림 항목에 있다.
 
 **카카오맵 SDK (C)**
@@ -464,6 +464,7 @@ export type XPost = {
   createdAt: string;            // X API created_at
   url: string;                  // https://x.com/<handle>/status/<id> (코드가 만든다)
   hasMedia: boolean | null;     // 모르면 null
+  imageUrls?: string[];         // 글에 붙은 사진 주소 (pbs.twimg.com). 서버가 재고를 읽을 때만 쓰고 저장하지 않는다
 };
 
 export type XVerifiedType = "business" | "government" | "blue" | "none" | "unknown";
@@ -512,6 +513,16 @@ export type Alert = {
   summaryEn: string;            // 원문에 있는 내용만 요약
   quote: string;                // 원문에서 그대로 옮긴 부분
   post: XPost;
+  stock?: StockItem[];          // goods 알림에서만. 코드가 확인한 굿즈 재고 (최대 10개)
+};
+
+export type StockStatus = "sold_out" | "low" | "restocked" | "available";
+
+export type StockItem = {
+  item: string;                 // 영어 품목 이름
+  status: StockStatus;
+  source: "text" | "image";     // image면 글 사진에서 읽은 것. 화면이 "Check the post"를 붙인다
+  quote: string;                // text면 글 원문의 일부, image면 사진 속 글자. 둘 다 상태를 뜻하는 말이 들어 있다
 };
 
 export type AlertsResult = {
