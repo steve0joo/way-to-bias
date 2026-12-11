@@ -32,12 +32,12 @@
 | 순위 | 받는 사람 | 넘길 것 | 기다리는 이유 | Task | 전달 |
 |---|---|---|---|---|---|
 | P0-1 | A, B | 인터페이스 결정(T0 목록): A 화면 props 추가, Reset 범위, `serveMock` 시그니처, `apiErrorResponse`(선택), 출발지 프리셋 좌표 | A는 AlertBanner·ArrivalScreen을 만들 때 쓰고, B는 프리셋 5곳 경로를 확인할 때 쓴다 | T0 | PR ① (docs) |
-| P0-2 | B | `serveMock` + API 스텁 7개 + `apiErrorResponse` + `.env.example` | B의 `b-api`는 이것이 main에 있어야 시작한다(진행 상황 B 행 ①). A의 API 4개도 같은 스텁에서 시작한다 | T1 | PR ② |
-| P0-3 | A | 화면 스텁 4개(확정 props), `resizeImage` | A는 스텁을 실제 화면으로 바꿔 끼운다. 포스터 업로드가 `resizeImage`를 쓴다 | T2, T3 | PR ② |
-| P1-1 | A, B | 앱 셸(`app/page.tsx`) | 통합 1은 P1→A1이 한 화면에서 이어져야 할 수 있다 | T4, T10 | PR ③ |
+| P0-2 | B | `serveMock` + API 스텁 7개 + `apiErrorResponse` + `.env.example` | B의 `b-api`는 이것이 main에 있어야 시작한다(진행 상황 B 행 ①). A의 API 4개도 같은 스텁에서 시작한다 | T1 | PR ②a |
+| P0-3 | A | 화면 스텁 4개(확정 props), `resizeImage` | A는 스텁을 실제 화면으로 바꿔 끼운다. 포스터 업로드가 `resizeImage`를 쓴다 | T2, T3 | PR ②b |
+| P1-1 | A, B | 앱 셸(`app/page.tsx`) | 통합 1은 P1→A1이 한 화면에서 이어져야 할 수 있다 | T4, T10 | PR ③(T4) + PR ④(T10) |
 | P1-2 | A, B | 배포 URL | 폰 확인(위치·나침반)은 HTTPS 배포 주소에서만 된다 | H1 | 채팅 + 진행 상황 표 |
-| P1-3 | B | GPS 모드 배포 | B가 역 출구에서 geofence를 대신 확인한다 | T5, T6, T8, T9, T11 | PR ④ + 재배포 |
-| P2 | C | 시뮬레이션, 출발지 화면, 표지판 시트, 숨은 메뉴 | 시연 촬영 장면 3~5, 7 | T12~T16 | PR ⑤ |
+| P1-3 | B | GPS 모드 배포 | B가 역 출구에서 geofence를 대신 확인한다 | T5, T6, T8, T9, T11 | PR ③(T5·T6·T8·T9) + PR ⑤(T11) + 재배포 |
+| P2 | C | 시뮬레이션, 출발지 화면, 표지판 시트, 숨은 메뉴 | 시연 촬영 장면 3~5, 7 | T12~T16 | PR ⑥ |
 
 C가 받을 것은 A의 실제 화면 4개, B의 실제 `/api/directions`·`/api/places`·`/api/sign-check`, B가 고른 시연용 표지판 이미지다. 표지판 이미지는 저장소에 넣지 않는다. 받기 전까지는 기다리지 않고 `MOCK_MODE=1`과 `mocks/`로 개발한다.
 
@@ -47,44 +47,45 @@ C가 받을 것은 A의 실제 화면 4개, B의 실제 `/api/directions`·`/api
 
 ```
 W0  T0 (메인 세션, docs) ───────────────────────────────────────▶ PR ①
-W1  α:T1   β:T2→T3 ────────────────────────────────────────────▶ PR ② (α·β가 끝나면 바로 올린다. 나머지 W1을 기다리지 않는다)
-    γ:T4   δ:T5→T6   ε:T7→T8   ζ:T9
-W2  T10 ─▶ PR ③ ─▶ H1 배포
-    T11 ─▶ PR ④ ─▶ 재배포, B에 알림
+W1  α:T1 ─▶ PR ②a (리뷰를 통과하면 바로 올린다. 다른 에이전트를 기다리지 않는다)
+    β:T2→T3 ─▶ PR ②b
+    γ:T4   δ:T5→T6   ε:T7→T8   ζ:T9 ─▶ PR ③ (넷 다 리뷰를 통과하면 한 PR로 올린다)
+W2  T10 ─▶ PR ④ ─▶ H1 배포
+    T11 ─▶ PR ⑤ ─▶ 재배포, B에 알림
     T12   T14   T15
-W3  T13   T16 ──────────────────────────────────────────────────▶ PR ⑤
+W3  T13   T16 ──────────────────────────────────────────────────▶ PR ⑥
 W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
 ```
 
 | Task | 웨이브 | 에이전트 | 선행 Task | 만들거나 고치는 파일 | PR |
 |---|---|---|---|---|---|
 | T0 인터페이스 docs | W0 | 메인 | – | `docs/ARCHITECTURE.md`, 이 문서 | ① |
-| T1 API 목업 스캐폴드 | W1 | α | T0 | `lib/http/apiError.*`, `lib/mock/serveMock.*`, `app/api/*/route.*`(7개), `.env.example` | ② |
-| T2 화면 스텁 6개 | W1 | β | T0 | `components/prep/*`, `components/arrival/*`, `components/alerts/*`, `components/nav/OriginScreen.*`, `components/nav/NavigateScreen.*` | ② |
-| T3 이미지 줄이기 | W1 | β | – | `lib/image/resize.*` | ② |
+| T1 API 목업 스캐폴드 | W1 | α | T0 | `lib/http/apiError.*`, `lib/mock/serveMock.*`, `app/api/*/route.*`(7개), `.env.example`, `eslint.config.mjs` | ②a |
+| T2 화면 스텁 6개 | W1 | β | T0 | `components/prep/*`, `components/arrival/*`, `components/alerts/*`, `components/nav/OriginScreen.*`, `components/nav/NavigateScreen.*` | ②b |
+| T3 이미지 줄이기 | W1 | β | – | `lib/image/resize.*` | ②b |
 | T4 앱 상태 | W1 | γ | T0 | `lib/state/*` | ③ |
-| T5 위치·geofence | W1 | δ | – | `lib/geo/*` | ④ |
-| T6 나침반 | W1 | δ | – | `lib/heading/*` | ④ |
-| T7 API 호출 도우미 | W1 | ε | T0 | `lib/http/fetchApi.*` | ⑤ |
-| T8 단계 카드 | W1 | ε | – | `components/nav/StepCard.*` | ④ |
-| T9 지도 | W1 | ζ | – | `components/map/*`, `types/kakao-maps.d.ts` | ④ |
-| T10 앱 셸 | W2 | 새 에이전트 | T2, T4 | `app/page.tsx`, `app/page.test.tsx`, `app/layout.tsx` | ③ |
-| T11 이동 화면(GPS) | W2 | 새 에이전트 | T2, T5, T6, T8, T9 | `components/nav/NavigateScreen.*` | ④ |
-| T12 시뮬레이션 | W2 | 새 에이전트 | T5 | `lib/sim/*` | ⑤ |
-| T14 출발지 화면 | W2 | 새 에이전트 | T2, T5, T7 | `components/nav/OriginScreen.*` | ⑤ |
-| T15 표지판 시트 | W2 | 새 에이전트 | T3, T7 | `components/nav/SignCheckSheet.*` | ⑤ |
-| T13 이동 화면(시뮬레이션·판정 연결) | W3 | 새 에이전트 | T11, T12, T15 | `components/nav/NavigateScreen.*` | ⑤ |
-| T16 숨은 메뉴 | W3 | 새 에이전트 | T4, T10 | `components/nav/DemoMenu.*`, `app/page.tsx`, `app/page.test.tsx` | ⑤ |
+| T5 위치·geofence | W1 | δ | – | `lib/geo/geo.*`, `lib/geo/advance.*`, `lib/geo/position.*` | ③ |
+| T6 나침반 | W1 | δ | – | `lib/heading/*` | ③ |
+| T7 API 호출 도우미 | W1 | ε | T0 | `lib/http/fetchApi.*` | ③ |
+| T8 단계 카드 | W1 | ε | – | `components/nav/StepCard.*` | ③ |
+| T9 지도 | W1 | ζ | – | `components/map/*`, `lib/geo/segments.*`, `types/kakao-maps.d.ts` | ③ |
+| T10 앱 셸 | W2 | 새 에이전트 | T2, T4 | `app/page.tsx`, `app/page.test.tsx`, `app/layout.tsx` | ④ |
+| T11 이동 화면(GPS) | W2 | 새 에이전트 | T2, T5, T6, T8, T9 | `components/nav/NavigateScreen.*` | ⑤ |
+| T12 시뮬레이션 | W2 | 새 에이전트 | T5 | `lib/sim/*` | ⑥ |
+| T14 출발지 화면 | W2 | 새 에이전트 | T2, T5, T7 | `components/nav/OriginScreen.*` | ⑥ |
+| T15 표지판 시트 | W2 | 새 에이전트 | T3, T7 | `components/nav/SignCheckSheet.*` | ⑥ |
+| T13 이동 화면(시뮬레이션·판정 연결) | W3 | 새 에이전트 | T11, T12, T15 | `components/nav/NavigateScreen.*` | ⑥ |
+| T16 숨은 메뉴 | W3 | 새 에이전트 | T4, T10 | `components/nav/DemoMenu.*`, `app/page.tsx`, `app/page.test.tsx` | ⑥ |
 | H1·H2 배포 | W2·W4 | 사람 | T10 / B 실제 API | Vercel, 카카오 콘솔 | – |
 | V1 전체 확인 | W4 | 메인 | 전부 | – | – |
 
 ### 실행 규칙
 
-1. 한 웨이브 안의 에이전트끼리는 파일이 겹치지 않는다(위 표). 에이전트마다 `isolation: "worktree"`로 돌고 브랜치 `C/<task>`(예: `C/t1-mock-api`)에서 일한다. 시작점은 직전 PR이 합쳐진 main이다. PR ①이 아직 합쳐지지 않았으면 `C/plan`에서 시작한다.
+1. 한 웨이브 안의 에이전트끼리는 파일이 겹치지 않는다(위 표). 에이전트마다 `isolation: "worktree"`로 돌고 브랜치 `C/<task>`(예: `C/t1-mock-api`)에서 일한다. W1 에이전트는 `C/plan`에서 시작한다. PR ①이 합쳐지기 전에 시작해도 된다. 그 대신 합치는 순서는 ① → ②a → ②b → ③으로 지킨다. ②a·②b·③에는 PR ①의 커밋이 함께 들어 있어서, 먼저 합치면 PR ①이 리뷰 없이 main에 들어가기 때문이다. W2 에이전트는 PR ③이 합쳐진 main에서 시작하고, 아직 합쳐지지 않았으면 PR ③ 브랜치에서 시작한다.
 2. 에이전트에게는 이 문서의 해당 Task 절과 `전역 제약`을 그대로 준다. 에이전트는 자기 Task의 파일만 고친다. `docs/`, `types/contracts.ts`, `mocks/`, `components/ui/`, A·B 폴더는 고치지 않는다. 계약과 다른 점을 찾으면 고치지 말고 결과 요약에 적는다. 메인 세션이 그 내용을 docs에 옮긴다.
-3. 에이전트가 끝나면 메인 세션이 스펙과 규칙에 맞는지 리뷰한다. 통과하면 전달 브랜치(`C/scaffold`, `C/shell`, `C/gps`, `C/nav`)에 합치고, 전체 `npx vitest run`과 C 폴더 린트를 돌린 뒤 PR을 연다.
+3. 에이전트가 끝나면 메인 세션이 스펙과 규칙에 맞는지 리뷰한다. 통과하면 PR마다 main에서 딴 전달 브랜치(`C/mock-api`(②a), `C/screen-stubs`(②b), `C/w1-core`(③), `C/shell`(④), `C/gps`(⑤), `C/nav`(⑥))에 합치고, 전체 `npx vitest run`과 C 폴더 린트를 돌린 뒤 PR을 연다. 전달 브랜치는 PR이 합쳐지면 지운다. 다음 PR까지 묵혀 두지 않는다.
 4. 전달 PR이 main에 합쳐지면 ARCHITECTURE `진행 상황`의 C 행을 고쳐 바로 올리고, 받는 사람에게 알린다(T0의 알림 문안 참고).
-5. 웨이브 안에서 먼저 끝난 PR은 다른 에이전트를 기다리지 않고 올린다. 특히 PR ②(α·β)가 그렇다.
+5. 웨이브 안에서 먼저 끝난 PR은 다른 에이전트를 기다리지 않고 올린다. PR ②a(α)는 B가 기다리므로 가장 먼저 올리고, ②b(β)를 기다리지 않는다. PR ③은 W1 나머지(γ·δ·ε·ζ)가 모두 리뷰를 통과하면 바로 올린다. 화면에 아직 연결되지 않은 코드도 main에 둔다.
 
 ## 리뷰 초점
 
@@ -148,18 +149,19 @@ git commit -m "docs: add C work plan and shared interfaces for A and B"
 ```
 
 - [ ] **9단계: PR이 합쳐지면 알린다** (문안)
-  - A에게: "ArrivalScreen props에 `onSubscribed`, AlertBanner에 `pollSeconds?`(기본 60)를 더했습니다. Reset은 발표자 설정만 남기고 localStorage를 모두 지웁니다(키 이름 규칙은 없습니다). 화면 스텁 4개와 `resizeImage`는 PR ②로 곧 올립니다. route 에러는 `lib/http/apiError`의 `apiErrorResponse`를 써도 되고, 본문이 `ApiError`이고 상태가 4xx/5xx면 직접 만들어도 됩니다."
-  - B에게: "`serveMock`·API 스텁 7개는 PR ②로 곧 올립니다. 시그니처는 ARCHITECTURE `목업`에 있습니다. 출발지 프리셋 좌표 5곳은 `화면 컴포넌트` 아래 표에 있으니 이 좌표로 경로를 확인해 주세요."
+  - A에게: "ArrivalScreen props에 `onSubscribed`, AlertBanner에 `pollSeconds?`(기본 60)를 더했습니다. Reset은 발표자 설정만 남기고 localStorage를 모두 지웁니다(키 이름 규칙은 없습니다). 화면 스텁 4개와 `resizeImage`는 PR ②b로 곧 올립니다. route 에러는 `lib/http/apiError`의 `apiErrorResponse`를 써도 되고, 본문이 `ApiError`이고 상태가 4xx/5xx면 직접 만들어도 됩니다."
+  - B에게: "`serveMock`·API 스텁 7개는 PR ②a로 가장 먼저 올립니다. 시그니처는 ARCHITECTURE `목업`에 있습니다. 출발지 프리셋 좌표 5곳은 `화면 컴포넌트` 아래 표에 있으니 이 좌표로 경로를 확인해 주세요."
 
 ---
 
-### Task 1: API 목업 스캐폴드 (W1 · α · PR ②)
+### Task 1: API 목업 스캐폴드 (W1 · α · PR ②a)
 
 **파일:**
 - 생성: `lib/http/apiError.ts`, `lib/http/apiError.test.ts`
 - 생성: `lib/mock/serveMock.ts`, `lib/mock/serveMock.test.ts`
 - 생성: `app/api/{poster,x/accounts,alerts,qa,places,directions,sign-check}/route.ts`와 각 `route.test.ts`
 - 생성: `.env.example`
+- 수정: `eslint.config.mjs`
 
 **인터페이스:**
 - 만드는 것: `type ApiErrorCode = ApiError["error"]["code"]`, `API_ERROR_STATUS: Record<ApiErrorCode, number>`, `apiErrorResponse(code: ApiErrorCode, messageEn: string, opts?: { staffPhrase?: KoText; retryable?: boolean }): Response`, `serveMock(req: Request, variants: { default: unknown } & Record<string, unknown>): Response | null`
@@ -208,13 +210,14 @@ it("returns retryable UPSTREAM_ERROR for ?mock=error", async () => { /* status 5
     - sign-check: `default` = `follow`, `not_this_way`, `both_listed`, `no_target`, `unreadable`
     - directions: `default` = `route.gwanghwamun-kspo`
     - 나머지 3개는 `default` 하나다.
-  - `.env.example`에는 `ANTHROPIC_API_KEY=`, `CLAUDE_MODEL=`, `KAKAO_REST_KEY=`, `NEXT_PUBLIC_KAKAO_JS_KEY=`, `X_CONSUMER_KEY=`, `X_CONSUMER_SECRET=`, `MOCK_MODE=`를 둔다. 각 줄 위에 한 줄 설명을 붙이고, 값은 비운다.
+  - `.env.example`에는 `ANTHROPIC_API_KEY=`, `CLAUDE_MODEL=`, `KAKAO_REST_KEY=`, `NEXT_PUBLIC_KAKAO_JS_KEY=`, `X_CONSUMER_KEY=`, `X_CONSUMER_SECRET=`, `MOCK_MODE=`를 둔다. 값은 비우고 설명 주석은 달지 않는다(CLAUDE.md `코드에 주석을 쓰지 않는다`). 키 설명은 `README.md`가 맡는다.
+  - `eslint.config.mjs`의 `globalIgnores`에 `"storybook-static/**"`를 더한다. `npm run build-storybook` 결과물(gitignore 대상)이 있으면 `npx eslint .`가 그 안의 번들 파일로 오류 464건을 낸다.
 - [ ] **4단계:** 테스트를 다시 돌려 PASS를 확인한다. `npm run build`의 route 표에서 `/api/alerts`, `/api/places`, `/api/x/accounts`가 `ƒ`(Dynamic)인지 본다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add mock API scaffold with serveMock and route stubs"`
 
 ---
 
-### Task 2: 화면 스텁 6개 (W1 · β · PR ②)
+### Task 2: 화면 스텁 6개 (W1 · β · PR ②b)
 
 **파일:** 생성: `components/prep/PosterScreen.tsx`, `components/prep/AccountScreen.tsx`, `components/arrival/ArrivalScreen.tsx`, `components/alerts/AlertBanner.tsx`, `components/nav/OriginScreen.tsx`, `components/nav/NavigateScreen.tsx`와 각 `.test.tsx`
 
@@ -230,13 +233,13 @@ it("returns retryable UPSTREAM_ERROR for ?mock=error", async () => { /* status 5
   - Origin: "Use sample route" → `onRoute(route.origin, route)`
   - Navigate: "Step 1 of 10"이 보인다. Next → `onStep(1)`. 마지막 단계에서 Next → `onArrived()`
 - [ ] **2단계:** `npx vitest run components`를 돌려 FAIL을 확인한다.
-- [ ] **3단계:** 구현한다. 스텁은 공용 `Button`과 `Card`만 쓰고 네트워크를 부르지 않는다. 화면 맨 위 주석은 `/** 스텁(C). 소유자(A)가 실제 화면으로 바꾼다. */`로 둔다.
+- [ ] **3단계:** 구현한다. 스텁은 공용 `Button`과 `Card`만 쓰고 네트워크를 부르지 않는다. 주석은 달지 않는다(CLAUDE.md). 스텁이라는 사실은 커밋 메시지와 ARCHITECTURE `진행 상황`에 적는다.
 - [ ] **4단계:** PASS를 확인하고 린트를 돌린다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add screen stubs with contract props"`
 
 ---
 
-### Task 3: 이미지 줄이기 (W1 · β · PR ②)
+### Task 3: 이미지 줄이기 (W1 · β · PR ②b)
 
 **파일:** 생성: `lib/image/resize.ts`, `lib/image/resize.test.ts`
 
@@ -329,7 +332,7 @@ export function useAppState(): { state: AppState | null; dispatch(a: AppAction):
 
 ---
 
-### Task 5: 위치와 geofence (W1 · δ · PR ④)
+### Task 5: 위치와 geofence (W1 · δ · PR ③)
 
 **파일:** 생성: `lib/geo/geo.ts`, `lib/geo/advance.ts`, `lib/geo/position.ts`와 각 `.test.ts`
 
@@ -373,7 +376,7 @@ export function getCurrentFix(): Promise<Fix>;                          // 실�
 
 ---
 
-### Task 6: 나침반 (W1 · δ · PR ④)
+### Task 6: 나침반 (W1 · δ · PR ③)
 
 **파일:** 생성: `lib/heading/heading.ts`, `lib/heading/heading.test.ts`
 
@@ -397,7 +400,7 @@ export function getCurrentFix(): Promise<Fix>;                          // 실�
 
 ---
 
-### Task 7: API 호출 도우미 (W1 · ε · PR ⑤)
+### Task 7: API 호출 도우미 (W1 · ε · PR ③)
 
 **파일:** 생성: `lib/http/fetchApi.ts`, `lib/http/fetchApi.test.ts`
 
@@ -418,7 +421,7 @@ export function getCurrentFix(): Promise<Fix>;                          // 실�
 
 ---
 
-### Task 8: 단계 카드 (W1 · ε · PR ④)
+### Task 8: 단계 카드 (W1 · ε · PR ③)
 
 **파일:** 생성: `components/nav/StepCard.tsx`, `components/nav/StepCard.test.tsx`
 
@@ -449,9 +452,9 @@ export function getCurrentFix(): Promise<Fix>;                          // 실�
 
 ---
 
-### Task 9: 지도 (W1 · ζ · PR ④)
+### Task 9: 지도 (W1 · ζ · PR ③)
 
-**파일:** 생성: `types/kakao-maps.d.ts`, `components/map/loadKakaoSdk.ts`, `components/map/BlueDot.tsx`, `components/map/KakaoMap.tsx`와 각 `.test.ts(x)`
+**파일:** 생성: `lib/geo/segments.ts`, `types/kakao-maps.d.ts`, `components/map/loadKakaoSdk.ts`, `components/map/BlueDot.tsx`, `components/map/KakaoMap.tsx`와 각 `.test.ts(x)`. `lib/geo`의 다른 파일은 δ(T5)가 만들므로 고치지 않는다.
 
 **인터페이스:**
 - 만드는 것:
@@ -460,10 +463,17 @@ export function getCurrentFix(): Promise<Fix>;                          // 실�
 export function loadKakaoSdk(appKey: string | undefined, timeoutMs = 8000): Promise<KakaoNamespace>;
 export function BlueDot(props: { headingDeg: number | null }): JSX.Element;
 export type MapMe = { position: LatLng; accuracyM: number | null; headingDeg: number | null };
-export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: LatLng[]; currentAnchor: number; me: MapMe | null }): JSX.Element;
+export type PathSegment = { path: LatLng[]; lineColor: string | null };   // lib/geo/segments.ts. null은 걷는 구간
+export function routeSegments(route: Route): PathSegment[];                // lib/geo/segments.ts
+export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; currentAnchor: number; me: MapMe | null }): JSX.Element;
 ```
 
 - [ ] **1단계: 실패하는 테스트를 쓴다**
+  - `routeSegments`(`lib/geo/segments.test.ts`, 목업 `route.gwanghwamun-kspo`):
+    - 단계 i의 구간은 `path[steps[i-1].pathIndex .. steps[i].pathIndex]`(양 끝 포함)이다. 첫 단계는 0에서 시작한다. `ride` 단계의 구간만 그 단계의 `line.color`이고, 나머지는 `null`이다
+    - 점이 2개보다 적은 구간(같은 지점의 단계)은 버리고, 이웃한 두 구간의 색이 같으면 하나로 합친다
+    - 결과는 3개다: `{ lineColor: null, path: path.slice(0, 3) }`, `{ lineColor: "#996CAC", path: path.slice(2, 10) }`, `{ lineColor: null, path: path.slice(9, 13) }`
+    - 환승 경로: 목업의 s06을 복사해 `ride`(2호선 `#00A84D`, `pathIndex` 5) → `transfer`(`pathIndex` 6) → `ride`(9호선 `#BDB092`, `pathIndex` 9)로 꾸미면 두 `ride` 구간이 각자의 색이고, 그 사이 `transfer` 구간은 `null`이다
   - loader:
     - `<script>`를 하나만 단다. `src`는 `https://dapi.kakao.com/v2/maps/sdk.js?appkey=K&autoload=false`다
     - 두 번 불러도 같은 Promise를 돌려준다
@@ -473,12 +483,13 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
   - BlueDot: `headingDeg`가 null이면 `data-testid="heading-cone"`이 없다. 90이면 cone `style.transform`에 `rotate(90deg)`가 들어간다
   - KakaoMap(`vi.mock("./loadKakaoSdk")` + 가짜 `kakao.maps`):
     - 로더가 reject하면 "Map unavailable"이 보인다
-    - resolve하면 `Polyline`을 path 13점, `strokeColor` "#996CAC"로 만든다
+    - resolve하면 `segments` 3개로 `Polyline` 3개를 만든다. `lineColor`가 "#996CAC"인 구간은 `strokeColor` "#996CAC"이고 실선이다. `null`인 구간은 `--color-outline` 토큰 값의 점선(`strokeStyle: "shortdash"`)이다
     - `me.accuracyM`가 120이면 `Circle`을 radius 120으로 만든다. 20이면 `Circle`을 만들지 않는다
     - `me`가 바뀌면 `panTo`를 부른다
 - [ ] **2단계:** `npx vitest run components/map`를 돌려 FAIL을 확인한다.
 - [ ] **3단계:** 구현한다.
   - `Map`은 북쪽이 위인 채로 회전하지 않는다. `level`은 4다.
+  - 노선 색은 데이터 값(`LineRef.color`)을 그대로 쓴다. 걷는 구간 색은 `getComputedStyle(document.documentElement).getPropertyValue("--color-outline")`로 읽는다(전역 제약).
   - 단계 지점은 작은 점 `CustomOverlay`로 그리고, `currentAnchor`는 크게 그린다.
   - 파란 점은 `CustomOverlay`의 DOM 노드에 `createPortal(<BlueDot/>)`로 그린다.
   - 정확도 원은 `kakao.maps.Circle`로 그린다. 색은 토큰 CSS 변수에서 읽는다(전역 제약).
@@ -489,7 +500,7 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
 
 ---
 
-### Task 10: 앱 셸 (W2 · PR ③ → H1)
+### Task 10: 앱 셸 (W2 · PR ④ → H1)
 
 **파일:** 수정: `app/page.tsx`, `app/layout.tsx`. 생성: `app/page.test.tsx`
 
@@ -511,7 +522,7 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
   - 맨 위에 `AppHeader title="Road to Bias"`를 두고, 그 아래 `AlertBanner`(구독했을 때만), 그 아래 `phase`별 화면을 둔다.
   - `layout.tsx`는 `body`에 `bg-background text-on-surface font-sans`를 쓰고, `export const viewport = { width: "device-width", initialScale: 1 }`을 둔다.
 - [ ] **4단계:** PASS와 `npm run build` 성공을 확인한다.
-- [ ] **5단계:** 커밋한다: `git commit -m "feat: add app shell routing screens by phase"`. PR ③을 올린 뒤 H1을 한다.
+- [ ] **5단계:** 커밋한다: `git commit -m "feat: add app shell routing screens by phase"`. PR ④를 올린 뒤 H1을 한다.
 
 ### H1: 배포 (사람 · T10 뒤)
 
@@ -522,7 +533,7 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
 
 ---
 
-### Task 11: 이동 화면, GPS 모드 (W2 · PR ④ → 재배포 → B)
+### Task 11: 이동 화면, GPS 모드 (W2 · PR ⑤ → 재배포 → B)
 
 **파일:** 수정: `components/nav/NavigateScreen.tsx`, `components/nav/NavigateScreen.test.tsx` (T2 스텁을 바꾼다)
 
@@ -543,14 +554,15 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
 - [ ] **3단계:** 구현한다.
   - 배치: 화면 전체 높이의 flex 열이다. 지도 `basis-2/5`, 그 아래 `StepCard`, Back/Next, `Toggle`("Simulated walk"), "Change start" 순이다.
   - GPS 모드에서만 `useGeolocation(mode === "gps")`를 켜고, 바뀐 fix마다 `advanceByFix`를 부른다.
+  - 지도 `segments`는 `useMemo(() => routeSegments(route), [route])`, `anchors`는 `route.steps.map(s => s.anchor)`, `currentAnchor`는 `stepIndex`다.
   - 지도 `me`는 fix 위치, 정확도, `headingDeg`다.
   - `onArrived`는 ref로 한 번만 부르게 막는다.
 - [ ] **4단계:** PASS를 확인하고 린트를 돌린다.
-- [ ] **5단계:** 커밋한다: `git commit -m "feat: add NavigateScreen with map and GPS step advance"`. PR ④가 합쳐지면 재배포하고, Chrome DevTools Sensors와 폰으로 파란 점과 부채꼴을 확인한 뒤 B에게 "GPS 모드 배포됨, 역 출구 geofence 확인 부탁"을 알린다.
+- [ ] **5단계:** 커밋한다: `git commit -m "feat: add NavigateScreen with map and GPS step advance"`. PR ⑤가 합쳐지면 재배포하고, Chrome DevTools Sensors와 폰으로 파란 점과 부채꼴을 확인한 뒤 B에게 "GPS 모드 배포됨, 역 출구 geofence 확인 부탁"을 알린다.
 
 ---
 
-### Task 12: 시뮬레이션 (W2 · PR ⑤)
+### Task 12: 시뮬레이션 (W2 · PR ⑥)
 
 **파일:** 생성: `lib/sim/simulate.ts`, `lib/sim/simulate.test.ts`
 
@@ -582,7 +594,7 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
 
 ---
 
-### Task 14: 출발지 화면 (W2 · PR ⑤)
+### Task 14: 출발지 화면 (W2 · PR ⑥)
 
 **파일:** 수정: `components/nav/OriginScreen.tsx`, `components/nav/OriginScreen.test.tsx` (T2 스텁을 바꾼다)
 
@@ -607,7 +619,7 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
 
 ---
 
-### Task 15: 표지판 판정 시트 (W2 · PR ⑤)
+### Task 15: 표지판 판정 시트 (W2 · PR ⑥)
 
 **파일:** 생성: `components/nav/SignCheckSheet.tsx`, `components/nav/SignCheckSheet.test.tsx`
 
@@ -639,7 +651,7 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
 
 ---
 
-### Task 13: 이동 화면, 시뮬레이션과 판정 연결 (W3 · PR ⑤)
+### Task 13: 이동 화면, 시뮬레이션과 판정 연결 (W3 · PR ⑥)
 
 **파일:** 수정: `components/nav/NavigateScreen.tsx`, `components/nav/NavigateScreen.test.tsx`
 
@@ -664,7 +676,7 @@ export function KakaoMap(props: { path: LatLng[]; lineColor: string; anchors: La
 
 ---
 
-### Task 16: 숨은 메뉴 (W3 · PR ⑤)
+### Task 16: 숨은 메뉴 (W3 · PR ⑥)
 
 **파일:** 생성: `components/nav/DemoMenu.tsx`, `components/nav/DemoMenu.test.tsx`. 수정: `app/page.tsx`, `app/page.test.tsx`
 
