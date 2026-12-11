@@ -54,6 +54,23 @@ describe("fetchTransit", () => {
     });
     expect(parseTransit(raw)?.segments[0]).toMatchObject({ kind: "ride", lineName: "5호선" });
   });
+
+  it("lang: en이면 쿼리에 lang=en을 더한다", async () => {
+    const fetchMock = respond(fixture("transit.gwanghwamun-kspo.json"));
+    await fetchTransit(GWANGHWAMUN, KSPO, { restKey: KEY, fetch: fetchMock, lang: "en" });
+
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.get("lang")).toBe("en");
+    expect(url.searchParams.get("start_x")).toBe("126.9769");
+  });
+
+  it("lang 없이 부르면 쿼리에 lang 키가 없다", async () => {
+    const fetchMock = respond(fixture("transit.gwanghwamun-kspo.json"));
+    await fetchTransit(GWANGHWAMUN, KSPO, { restKey: KEY, fetch: fetchMock });
+
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.has("lang")).toBe(false);
+  });
 });
 
 describe("fetchWalk", () => {
