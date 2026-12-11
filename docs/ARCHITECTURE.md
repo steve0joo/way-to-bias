@@ -121,9 +121,9 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 |---|---|---|---|---|
 | 1 | API 3개(`/api/places`, `/api/directions`, `/api/sign-check`), 카카오 영어 이름, 도보만 가는 경로 | 없음 | A의 `data/venues`(`/api/directions`가 읽는다) | — |
 | 2 | 서울 열린데이터로 1~9호선 행선지·방면 | 없음 | 인증키 두 개 (사용자가 12/12 오전 발급) | 손으로 쓴 3개 노선(5·1·9호선)으로 찍는다 |
-| 3 | 버스 단계와 경로 대안 | 있음 (`데이터 모델`의 변경안) | 계약·목업 변경 커밋을 먼저 따로 main에 올리고, C가 `StepCard`·Other routes 시트를 고친다 | 지하철 경로만 찍는다 |
+| 3 | 버스 단계와 경로 대안 | 있음 (`데이터 모델 > 경로 단계 목록`) | 계약·목업 변경 커밋이 main에 있어야 한다. 그 위에서 B가 구현하고 C가 `StepCard`·Other routes 시트를 고친다 | 지하철 경로만 찍는다 |
 
-3번의 계약 변경은 B가 이 문서 `데이터 모델`의 TypeScript 블록, `types/contracts.ts`, `mocks/`를 한 커밋으로 고쳐 PR로 올리고 A·C에게 알린다. 그 PR이 main에 들어간 뒤에 B의 구현과 C의 화면 수정이 각자 이어진다.
+3번의 계약 변경은 이 문서 `데이터 모델`의 TypeScript 블록, `types/contracts.ts`, `mocks/`를 한 커밋으로 고친 것이다. 그 커밋이 main에 들어간 뒤에 B의 구현과 C의 화면 수정이 각자 이어진다.
 
 B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는 번호 순서로 실행하고, 하나가 main에 들어간 뒤 다음을 시작한다:
 
@@ -159,7 +159,7 @@ B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는
 | 역할 | main에 있는 것 | 하는 중 | 기획과 달라진 점, 다른 사람이 알아야 할 것 | 갱신 |
 |---|---|---|---|---|
 | A | `lib/llm/claude.ts` + 테스트 (PR #2). PRD v3.0 (PR #6) | 브랜치에 있음(A만 씀): `lib/poster` matchVenue·prompt·readPoster(`A/poster`), `lib/x` client·verify·signals(`A/x-client`). 공유 대상이라 PR 예정: `data/venues/kspo-dome.json`·`gocheok-sky-dome.json` + `lib/venues`(`A/venues`). 다음: `lib/alerts` → `lib/qa` → 화면 4개 → route 5개(C의 `serveMock` 뒤) | ① 공연장 데이터는 공식 자료(KSPO&CO, 서울시설공단, NOL 공연 상세)에 있는 값만 넣는다. 카카오 응답 값은 저장하지 않는다(PRD 전제, ADR-010). ② KSPO 출구는 `exitNo: "3·4"`(공식 안내 그대로), `exitLocation`은 올림픽공원역 좌표. 고척은 구일역 2번, 좌표는 구일역 좌표. 지금 `buildSteps`는 데이터 값을 우선해 "Exit 3·4"가 나온다. ③ `StationAccess.walkMinutes`를 선택 필드로 바꿈(PR #16). KSPO는 비어 있다. ④ 굿즈·팬클럽 부스와 공연장 입장 게이트 위치는 근거가 없어 넣지 않았다. 질의응답은 `grounded: false`로 답한다. ⑤ `officialXHandle`은 데모용 X 계정이 정해지면 넣는다. ⑥ `lib/llm/claude.ts`의 eslint `any`·테스트 strict 오류는 A가 고친다 | 2026-12-11 |
-| B | 스캐폴드 1~2번. 카카오 응답 픽스처 9개(`tests/fixtures/kakao/`). 순수 로직 전부(테스트 124건): `lib/sign/normalize`·`decide`·`prompt`·`readSign`, `data/lines/seoul.json` + `lib/lines/direction`, `lib/directions/exitFromGuidance`·`parseKakao`·`buildSteps`. 카카오 클라이언트 `lib/directions/client`(테스트 10건, 실제 호출 1회 확인). 출발지 검색 `lib/places/client`·`parsePlaces`(테스트 7건, 실제 검색어 9개 확인) | 경로 파트를 실제 서비스 수준으로 넓히는 재기획을 올렸다 (PRD v4.0, ADR-015·016, 이 문서). 구현 단위를 phase 3개(step 17개)로 나눴다 (`경로 파트 확대 순서`). 서울 열린데이터의 주소 인자·응답 모양을 샘플 키로 확인해 `외부 연동 규칙`에 적었다. `b-route-api`의 앞 4개 step(`kakao-lang`, `pair-names`, `walk-only`, `get-route`)과 `b-opendata`의 앞 4개 step(`seoul-client`, `seoul-parse`, `timetable-targets`, `resolve-targets`)은 main에 있다(전체 테스트 303건 통과). 열린데이터 쪽은 아직 아무 데서도 부르지 않는다. route 3개는 C의 목업 API 스캐폴드가 main에 온 뒤 이어 가고, 그 뒤에 `wire-opendata`·`realtime-toward`로 잇는다. C의 `lib/mock/serveMock`과 A의 `data/venues`·`lib/venues`는 아직 main에 없다. `/api/directions`(마지막 step)는 `lib/venues`가 있어야 한다 | ① 실제 `Route`는 `mocks/route.gwanghwamun-kspo.json`과 모양은 같고 내용이 조금 다르다. 승강장 단계의 `lookFor`/`avoid` 칩이 더 많다(같은 방향 행선지 전부와 다음 역: 마천·하남검단산·종로3가 / 방화·서대문). 마지막 도보의 `lookFor`는 공연장 이름 칩 하나다. ② 행선지를 모르는 노선(2·3·4·6·7·8호선)의 탑승 단계는 `trainDestination`이 없고 `lookFor`가 "○○ 방면"(다음 역)이며 `dataGaps`에 `trainDestination`이 있다. ③ 영문 역명은 156역에 있다: 5·9호선과 1호선 일부(138역), 그리고 프리셋 5곳에서 두 공연장까지 가는 경로 10개에 나오는 2·4호선 역 18개. 그 밖의 역은 영문 자리에 한국어가 나온다. 신분당선은 노선 데이터에 없어 노선 이름이 한국어로, 색이 회색으로 나온다(Gangnam → KSPO DOME 경로). ④ 표지판 판독 스키마(`lib/sign/prompt`)에 `additionalProperties: false`가 없다. Anthropic 구조화 출력이 이를 요구하는지 실제 호출로 확인하지 못했다. 통합 때 확인한다. ⑤ A의 공연장 JSON에 `access[].exitLocation`이 꼭 있어야 한다(`/api/directions`가 도착 도보를 거기서부터 부른다). ⑥ 노선 데이터의 역 목록과 영문 표기는 사람이 대조하지 않았다. 카카오 응답과 대조한 구간은 5호선 광화문~올림픽공원, 9호선 당산~올림픽공원, 1호선 신도림~구일이다. ⑦ 출발지 검색 결과의 `label`은 영문이 아니라 한국어 이름이다(`labelKo`와 같다). 화면은 두 값이 같으면 한 번만 보이면 된다. ⑧ `npx eslint .`는 A 파일 때문에 실패하므로 B는 자기 폴더만 린트한다. ⑨ (C에게) 버스 단계와 경로 대안으로 계약이 바뀐다. 변경안은 `데이터 모델 > 경로 단계 목록 > 변경안`에 있고, 실제 `types/contracts.ts`·`mocks/` 변경은 B가 따로 PR로 올린 뒤 알린다. 그때 `StepCard`가 `bus_stop`·`bus_board`·`bus_ride`와 `buses`를 그리고, `NavigateScreen`에 Other routes 시트가 필요하다. `alternatives`가 없으면 버튼을 숨긴다. ⑩ ②③은 바뀐다: 1~9호선은 서울 열린데이터 시간표에서 행선지를 찾고, 영어 이름은 카카오 `lang=en`에서 온다. 신분당선 등 시간표가 없는 노선만 행선지가 비고 색이 중립 색이다. ⑦도 바뀐다: `label`에 영어 이름이 온다. ⑪ (A에게) 의도 문서의 A 파트 항목(공연장 구조 확장, 구독 전 글 되돌아보기, 굿즈 재고 추적, 여러 할 일 순서 짜기)은 B가 구현하지 않는다. PRD `MVP 제외 사항`에 그대로 있다. ⑫ (C에게) B의 route 3개는 C의 목업 API 스캐폴드(`serveMock`, `apiErrorResponse`, route 스텁)가 main에 온 뒤 그 스텁 파일을 고쳐 올린다. B는 같은 함수를 따로 만들지 않는다. ⑬ A의 `lib/venues`(`getVenue`)가 main에 왔다. `/api/directions`를 막는 것은 C의 스캐폴드뿐이다. ⑭ 구현하며 더 내보낸 것: `lib/directions/client.ts`의 `withLang`·`KakaoLangOption`(장소 검색 클라이언트가 함께 쓴다), `lib/directions/buildSteps.ts`의 `venueWalkStep`·`arriveStep`·`findAccess`·`PathBuilder`(도보만 가는 경로와 `getRoute`가 함께 쓴다). ⑮ 가까운 출발지는 도보만 가는 경로가 기본이어도 대중교통 경로를 함께 만들어 도보 호출이 3회다(경로 대안에서 그대로 쓴다). ⑯ 버스 정류장 이름을 정규화한 키가 역 이름과 같으면(예: "신도림역(중)") 영어 이름은 응답에 먼저 나온 쪽이 쓰인다. ⑰ 열린데이터 픽스처(`tests/fixtures/seoul/`)는 확인한 응답 모양대로 손으로 쓴 것이고 역 코드·열차 번호는 `T-`로 시작하는 지어낸 값이다. 두 역의 시간표에 같은 열차 번호가 함께 나오는지는 인증키로 확인한다 | 2026-12-12 00:40 |
+| B | 스캐폴드 1~2번. 카카오 응답 픽스처 9개(`tests/fixtures/kakao/`). 순수 로직 전부(테스트 124건): `lib/sign/normalize`·`decide`·`prompt`·`readSign`, `data/lines/seoul.json` + `lib/lines/direction`, `lib/directions/exitFromGuidance`·`parseKakao`·`buildSteps`. 카카오 클라이언트 `lib/directions/client`(테스트 10건, 실제 호출 1회 확인). 출발지 검색 `lib/places/client`·`parsePlaces`(테스트 7건, 실제 검색어 9개 확인) | 경로 파트를 실제 서비스 수준으로 넓히는 재기획을 올렸다 (PRD v4.0, ADR-015·016, 이 문서). 구현 단위를 phase 3개(step 17개)로 나눴다 (`경로 파트 확대 순서`). 서울 열린데이터의 주소 인자·응답 모양을 샘플 키로 확인해 `외부 연동 규칙`에 적었다. `b-route-api`의 앞 4개 step(`kakao-lang`, `pair-names`, `walk-only`, `get-route`)과 `b-opendata`의 앞 4개 step(`seoul-client`, `seoul-parse`, `timetable-targets`, `resolve-targets`)은 main에 있다(전체 테스트 303건 통과). 열린데이터 쪽은 아직 아무 데서도 부르지 않는다. route 3개는 C의 목업 API 스캐폴드가 main에 온 뒤 이어 가고, 그 뒤에 `wire-opendata`·`realtime-toward`로 잇는다. C의 `lib/mock/serveMock`과 A의 `data/venues`·`lib/venues`는 아직 main에 없다. `/api/directions`(마지막 step)는 `lib/venues`가 있어야 한다 | ① 실제 `Route`는 `mocks/route.gwanghwamun-kspo.json`과 모양은 같고 내용이 조금 다르다. 승강장 단계의 `lookFor`/`avoid` 칩이 더 많다(같은 방향 행선지 전부와 다음 역: 마천·하남검단산·종로3가 / 방화·서대문). 마지막 도보의 `lookFor`는 공연장 이름 칩 하나다. ② 행선지를 모르는 노선(2·3·4·6·7·8호선)의 탑승 단계는 `trainDestination`이 없고 `lookFor`가 "○○ 방면"(다음 역)이며 `dataGaps`에 `trainDestination`이 있다. ③ 영문 역명은 156역에 있다: 5·9호선과 1호선 일부(138역), 그리고 프리셋 5곳에서 두 공연장까지 가는 경로 10개에 나오는 2·4호선 역 18개. 그 밖의 역은 영문 자리에 한국어가 나온다. 신분당선은 노선 데이터에 없어 노선 이름이 한국어로, 색이 회색으로 나온다(Gangnam → KSPO DOME 경로). ④ 표지판 판독 스키마(`lib/sign/prompt`)에 `additionalProperties: false`가 없다. Anthropic 구조화 출력이 이를 요구하는지 실제 호출로 확인하지 못했다. 통합 때 확인한다. ⑤ A의 공연장 JSON에 `access[].exitLocation`이 꼭 있어야 한다(`/api/directions`가 도착 도보를 거기서부터 부른다). ⑥ 노선 데이터의 역 목록과 영문 표기는 사람이 대조하지 않았다. 카카오 응답과 대조한 구간은 5호선 광화문~올림픽공원, 9호선 당산~올림픽공원, 1호선 신도림~구일이다. ⑦ 출발지 검색 결과의 `label`은 영문이 아니라 한국어 이름이다(`labelKo`와 같다). 화면은 두 값이 같으면 한 번만 보이면 된다. ⑧ `npx eslint .`는 A 파일 때문에 실패하므로 B는 자기 폴더만 린트한다. ⑨ (C에게) 버스 단계와 경로 대안으로 계약이 바뀌었다 (`데이터 모델 > 경로 단계 목록`, `types/contracts.ts`, `mocks/route.bus`·`route.walk`). `StepKind`에 값이 셋 늘어 `Record<StepKind, …>`를 쓰는 코드는 항목을 더해야 한다. `StepCard`가 `bus_stop`·`bus_board`·`bus_ride`와 `buses`를 그리고, `NavigateScreen`에 Other routes 시트가 필요하다. `alternatives`가 없으면 버튼을 숨긴다. ⑩ ②③은 바뀐다: 1~9호선은 서울 열린데이터 시간표에서 행선지를 찾고, 영어 이름은 카카오 `lang=en`에서 온다. 신분당선 등 시간표가 없는 노선만 행선지가 비고 색이 중립 색이다. ⑦도 바뀐다: `label`에 영어 이름이 온다. ⑪ (A에게) 의도 문서의 A 파트 항목(공연장 구조 확장, 구독 전 글 되돌아보기, 굿즈 재고 추적, 여러 할 일 순서 짜기)은 B가 구현하지 않는다. PRD `MVP 제외 사항`에 그대로 있다. ⑫ (C에게) B의 route 3개는 C의 목업 API 스캐폴드(`serveMock`, `apiErrorResponse`, route 스텁)가 main에 온 뒤 그 스텁 파일을 고쳐 올린다. B는 같은 함수를 따로 만들지 않는다. ⑬ A의 `lib/venues`(`getVenue`)가 main에 왔다. `/api/directions`를 막는 것은 C의 스캐폴드뿐이다. ⑭ 구현하며 더 내보낸 것: `lib/directions/client.ts`의 `withLang`·`KakaoLangOption`(장소 검색 클라이언트가 함께 쓴다), `lib/directions/buildSteps.ts`의 `venueWalkStep`·`arriveStep`·`findAccess`·`PathBuilder`(도보만 가는 경로와 `getRoute`가 함께 쓴다). ⑮ 가까운 출발지는 도보만 가는 경로가 기본이어도 대중교통 경로를 함께 만들어 도보 호출이 3회다(경로 대안에서 그대로 쓴다). ⑯ 버스 정류장 이름을 정규화한 키가 역 이름과 같으면(예: "신도림역(중)") 영어 이름은 응답에 먼저 나온 쪽이 쓰인다. ⑰ 열린데이터 픽스처(`tests/fixtures/seoul/`)는 확인한 응답 모양대로 손으로 쓴 것이고 역 코드·열차 번호는 `T-`로 시작하는 지어낸 값이다. 두 역의 시간표에 같은 열차 번호가 함께 나오는지는 인증키로 확인한다 | 2026-12-12 01:10 |
 | C | 없음. 스캐폴드 3~6번(`lib/mock/serveMock`, API 스텁 7개, 화면 스텁 4개, `.env.example`, Vercel 배포)이 남아 있다 | | | 2026-12-11 21:25 (B가 main을 보고 적음) |
 
 ## 패턴 (required)
@@ -527,7 +527,16 @@ export type LineRef = { id: string; name: KoText; color: string };  // { id: "5"
 
 export type StepKind =
   | "walk" | "station_entrance" | "transit_card" | "fare_gate"
-  | "platform_direction" | "board" | "ride" | "transfer" | "exit" | "arrive";
+  | "platform_direction" | "board" | "ride" | "transfer" | "exit" | "arrive"
+  | "bus_stop" | "bus_board" | "bus_ride";
+
+/** 카카오 버스 단계의 vehicles[] 한 항목 */
+export type BusRef = {
+  name: string;                 // 노선 번호. 카카오 vehicles[].name 그대로
+  type?: string;                // 카카오 vehicles[].type 그대로. 없으면 뺀다
+};
+
+export type RouteMode = "subway" | "bus_and_subway" | "bus" | "walk";   // 카카오 routes[].properties.type + 도보만
 
 /** 갈림길 단계(platform_direction, board)에서 표지판 판정에 넘기는 기준 */
 export type SignCheckTarget = {
@@ -550,13 +559,14 @@ export type RouteStep = {
   avoid: KoText[];              // ✕ 아닌 표지 (갈림길 단계만, 나머지는 [])
   staffPhrase: KoText;          // 직원에게 보여 줄 한국어 문장과 그 뜻
   line?: LineRef;
-  station?: KoText;
+  station?: KoText;              // 버스 단계: 타는 정류장
   exitNo?: string;
   toward?: KoText;              // 방면
   trainDestination?: KoText;    // board: 행선지
   firstStop?: KoText;           // board: 탄 뒤 첫 정거장
-  stopsTotal?: number;          // ride: 내릴 때까지 정거장 수
-  alightAt?: KoText;            // ride, transfer: 내릴 역
+  stopsTotal?: number;          // ride, 버스 단계: 내릴 때까지 정거장(정류장) 수
+  alightAt?: KoText;            // ride, transfer: 내릴 역. 버스 단계: 내릴 정류장
+  buses?: BusRef[];             // bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
   anchor: LatLng;               // 이 단계의 지도 지점
   pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
   advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
@@ -570,67 +580,15 @@ export type Route = {
   venueId: VenueId;
   origin: Origin;
   createdAt: string;
-  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[] };
+  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode };  // lines에는 지하철 노선만
   path: LatLng[];               // 출발지부터 공연장까지 이어진 전체 선. 지도 Polyline과 Simulated walk가 쓴다
   steps: RouteStep[];
   provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
+  alternatives?: Route[];       // 기본 경로 밖의 다른 경로. 항목 안에는 alternatives가 없다
 };
 ```
 
 단계 순서:
-
-```
-walk → station_entrance → transit_card → fare_gate → platform_direction → board → ride
-  → [transfer → platform_direction → board → ride]*  (환승마다 반복)
-  → exit → walk → arrive
-```
-
-- `transit_card`, `fare_gate`는 첫 승차역에서만 넣는다. 환승은 개찰구를 다시 지나지 않는다.
-- `lookFor`, `staffPhrase`는 템플릿과 노선 데이터로 만든다. 모델을 부르지 않는다.
-- 근거가 없는 값(예: 출구 번호가 응답에 없음)은 지어내지 않는다. 그 필드를 비우고 `dataGaps`에 이름을 넣고, `staffPhrase`를 그 값을 묻는 문장으로 바꾼다.
-- `anchor`가 같은 지하 단계(transit_card ~ board)는 `pathIndex`도 같다.
-- 갈림길 전 승강장 단계의 `signCheck.follow`에는 같은 승강장을 쓰는 행선지를 모두 넣는다 (광화문 5호선: 마천, 하남검단산, 종로3가 / avoid: 방화, 서대문). 탑승 단계의 `follow`는 내릴 역에 가는 행선지뿐이다 (마천 / avoid: 하남검단산, 방화).
-
-도보만 가는 경로는 `walk` → `arrive` 둘이다 (`summary.lines`는 `[]`). 기존 타입 그대로라 계약 변경이 아니다.
-
-#### 변경안: 버스 단계와 경로 대안 (ADR-016)
-
-아래는 아직 `types/contracts.ts`와 `mocks/`에 없다. 위 TypeScript 블록이 지금의 계약이다. 이 변경안은 `경로 파트 확대 순서`의 3번에서 위 블록·`types/contracts.ts`·`mocks/`를 한 커밋으로 고쳐 따로 main에 올린다. 그 커밋에서 필드 이름이 달라지면 이 절도 함께 고친다.
-
-```ts
-// 변경안. 아직 계약이 아니다
-export type StepKind =
-  | "walk" | "station_entrance" | "transit_card" | "fare_gate"
-  | "platform_direction" | "board" | "ride" | "transfer" | "exit" | "arrive"
-  | "bus_stop" | "bus_board" | "bus_ride";          // 추가
-
-/** 카카오 버스 단계의 vehicles[] 한 항목 */
-export type BusRef = {
-  name: string;                 // 노선 번호. 카카오 vehicles[].name 그대로
-  type?: string;                // 카카오 vehicles[].type 그대로. 없으면 뺀다
-};
-
-export type RouteMode = "subway" | "bus_and_subway" | "bus" | "walk";   // 카카오 routes[].properties.type + 도보만
-
-export type RouteStep = {
-  // ...지금 필드 그대로
-  buses?: BusRef[];             // 추가. bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
-};
-
-export type Route = {
-  // ...지금 필드 그대로
-  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode };  // mode 추가
-  alternatives?: Route[];       // 추가. 기본 경로 밖의 다른 경로. 항목 안에는 alternatives가 없다
-};
-```
-
-- 버스 단계는 기존 필드를 이렇게 쓴다: `station`은 타는 정류장, `alightAt`은 내릴 정류장, `stopsTotal`은 내릴 때까지 정류장 수다. `line`, `exitNo`, `toward`, `trainDestination`, `signCheck`는 없다. `summary.lines`에는 지하철 노선만 넣는다.
-- `bus_stop`의 `lookFor`는 정류장 이름, `bus_board`의 `lookFor`는 버스 번호들, `bus_ride`의 `lookFor`는 내릴 정류장 이름이다. `avoid`는 `[]`다.
-- `advance`: `bus_stop`은 `geofence`(정류장 지점, 반경 30m), `bus_board`는 `manual`, `bus_ride`는 `geofence`(내릴 정류장 지점, 반경 30m)다. 버스는 지상이라 GPS로 넘긴다.
-- `DirectionsRequest`는 바뀌지 않는다. 대안은 한 응답에 함께 오고, 화면이 고른 `Route`를 앱 상태의 `route`로 바꾼다 (`OriginScreen`·`NavigateScreen`의 props 변경은 C가 정한다).
-- 목업: 기본 목업 `route.gwanghwamun-kspo`에 `summary.mode: "subway"`를 넣고, 버스가 낀 경로와 도보만 가는 경로의 변형 목업을 더한다. 파일 이름과 내용은 그 커밋에서 정한다.
-
-변경 뒤 단계 순서:
 
 ```
 지하철 구간: station_entrance → fare_gate → platform_direction → board → ride
@@ -640,8 +598,22 @@ export type Route = {
 도보만:      walk → arrive
 ```
 
-- `transit_card`는 경로에서 처음 타는 구간에만 넣는다 (지하철이면 `fare_gate` 앞, 버스면 `bus_board` 앞). `fare_gate`는 지하철 구간을 시작할 때마다 넣는다.
+- `transit_card`는 경로에서 처음 타는 구간에만 넣는다 (지하철이면 `fare_gate` 앞, 버스면 `bus_board` 앞). `fare_gate`는 지하철 구간을 시작할 때마다 넣는다. 환승은 개찰구를 다시 지나지 않는다.
 - 구간 사이의 `walk`는 카카오가 그 사이에 도보 단계를 줄 때만 넣는다.
+- `lookFor`, `staffPhrase`는 템플릿과 노선 데이터로 만든다. 모델을 부르지 않는다.
+- 근거가 없는 값(예: 출구 번호가 응답에 없음)은 지어내지 않는다. 그 필드를 비우고 `dataGaps`에 이름을 넣고, `staffPhrase`를 그 값을 묻는 문장으로 바꾼다.
+- `anchor`가 같은 지하 단계(transit_card ~ board)는 `pathIndex`도 같다.
+- 갈림길 전 승강장 단계의 `signCheck.follow`에는 같은 승강장을 쓰는 행선지를 모두 넣는다 (광화문 5호선: 마천, 하남검단산, 종로3가 / avoid: 방화, 서대문). 탑승 단계의 `follow`는 내릴 역에 가는 행선지뿐이다 (마천 / avoid: 하남검단산, 방화).
+
+도보만 가는 경로는 `walk` → `arrive` 둘이다 (`summary.lines`는 `[]`, `summary.mode`는 `"walk"`).
+
+#### 버스 단계와 경로 대안 (ADR-016)
+
+- 버스 단계는 기존 필드를 이렇게 쓴다: `station`은 타는 정류장, `alightAt`은 내릴 정류장, `stopsTotal`은 내릴 때까지 정류장 수다. `line`, `exitNo`, `toward`, `trainDestination`, `signCheck`는 없다. `summary.lines`에는 지하철 노선만 넣는다.
+- `bus_stop`의 `lookFor`는 정류장 이름, `bus_board`의 `lookFor`는 버스 번호들, `bus_ride`의 `lookFor`는 내릴 정류장 이름이다. `avoid`는 `[]`다.
+- `advance`: `bus_stop`은 `geofence`(정류장 지점, 반경 30m), `bus_board`는 `manual`, `bus_ride`는 `geofence`(내릴 정류장 지점, 반경 30m)다. 버스는 지상이라 GPS로 넘긴다.
+- `DirectionsRequest`는 바뀌지 않는다. 대안은 한 응답에 함께 오고, 화면이 고른 `Route`를 앱 상태의 `route`로 바꾼다 (`OriginScreen`·`NavigateScreen`의 props 변경은 C가 정한다).
+- `summary.mode`는 기본 경로와 대안 모두에 있다. 지금 코드는 지하철 경로에 `"subway"`, 도보만 가는 경로에 `"walk"`를 넣는다. 버스 단계와 `alternatives`는 B가 `b-bus-routes`에서 채운다. 그때까지 실제 응답에는 `alternatives`가 없고 버스 단계가 나오지 않는다.
 
 환승 단계 예시 (목업 경로에는 환승이 없어 모양만 보인다):
 
@@ -763,7 +735,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 - 스캐폴드는 API 전부를 목업을 돌려주는 상태로 먼저 만든다. 서버 환경변수 `MOCK_MODE=1`이면 모든 API가 `mocks/`의 JSON을 돌려준다. 쿼리 `?mock=<variant>`를 붙이면 `mocks/<이름>.<variant>.json`을 돌려준다. `?mock=error`는 `ApiError`(retryable: true)를 돌려준다.
 - 소유자는 실제 구현을 넣은 뒤에도 `MOCK_MODE=1` 분기를 지우지 않는다. 시연은 `MOCK_MODE`를 끄고 한다. 목업은 시연 중 실제 응답을 대신하는 폴백으로 쓰지 않는다 (ADR-006).
 - 목업의 아티스트는 가상 아티스트 `NOVA9`(핸들 `NOVA9_official`)다. 좌표·출구·시설 값은 목업 값이고 `source.label`이 "목업"이다.
-- 버스 단계와 경로 대안의 목업은 아직 없다. `경로 단계 목록`의 변경안을 계약으로 올리는 커밋에서 함께 더한다.
+- 버스 단계와 경로 대안의 목업: 기본 목업 `route.gwanghwamun-kspo`의 `alternatives`에 버스 경로 하나가 들어 있다. 변형 목업은 `route.bus`(버스만 가는 경로, 7단계)와 `route.walk`(도보만 가는 경로, 2단계)이고 `?mock=bus`, `?mock=walk`로 고른다. 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
 - 아래 표의 파일 14개는 `mocks/`에 이미 있다. `poster.needs_confirmation`과 `poster.unreadable`만 없고, A가 같은 모양으로 만든다.
 
 | API | 목업 파일 | 담아야 할 내용 |
@@ -772,7 +744,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `GET /api/x/accounts` | `x.accounts` | 후보 2개: 인용 글이 있는 `NOVA9_official`, 소개가 "fan account"인 계정 |
 | `GET /api/alerts` | `alerts` | goods 알림 1개(글 id `2130588258923446272`), `scannedPosts: 7` |
 | `GET /api/places` | `places` | "Gwanghwamun" → 광화문광장 (37.5726, 126.9769) |
-| `POST /api/directions` | `route.gwanghwamun-kspo` | 광화문광장 → KSPO DOME, 5호선 직통, 10단계(`walk, station_entrance, transit_card, fare_gate, platform_direction, board, ride, exit, walk, arrive`), `path` 13점, 승차역 anchor (37.5710, 126.9768), 하차역 anchor (37.5162, 127.1309), ride `stopsTotal` 17, 탑승 단계 `마천 ✓ / 하남검단산 ✕`, 출구 3번 |
+| `POST /api/directions` | `route.gwanghwamun-kspo` | 광화문광장 → KSPO DOME, 5호선 직통, 10단계(`walk, station_entrance, transit_card, fare_gate, platform_direction, board, ride, exit, walk, arrive`), `path` 13점, 승차역 anchor (37.5710, 126.9768), 하차역 anchor (37.5162, 127.1309), ride `stopsTotal` 17, 탑승 단계 `마천 ✓ / 하남검단산 ✕`, 출구 3번, `summary.mode: "subway"`, `alternatives`에 버스 경로 1개. 변형: `route.bus`(`walk, bus_stop, transit_card, bus_board, bus_ride, walk, arrive`, 버스 2개가 묶인 `buses`), `route.walk`(`walk, arrive`) |
 | `POST /api/sign-check` | `sign-check.follow`(기본), `.not_this_way`, `.both_listed`, `.no_target`, `.unreadable` | both_listed에는 지시문 한 줄이 함께 찍혀 `ignored`에 들어간다 |
 | `POST /api/qa` | `qa.grounded`(기본), `qa.ungrounded` | grounded: `kspo-restroom-1` 인용 "1층 3번 게이트 옆" |
 | (데이터) | `venue.kspo-dome` | 권장 출구 올림픽공원역 3번, 시설 3개(화장실, 팬클럽 부스, MD 부스), 공연 1개 |

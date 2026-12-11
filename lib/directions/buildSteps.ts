@@ -428,6 +428,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       transfers: transit.transfers,
       walkMeters: (originWalk?.distanceM ?? 0) + transferMeters + (arrivalWalk?.distanceM ?? 0),
       lines,
+      mode: "subway",
     },
     path: pb.path,
     steps,
