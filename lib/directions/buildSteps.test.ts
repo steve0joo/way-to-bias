@@ -1,0 +1,347 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
+import venueMock from "@/mocks/venue.kspo-dome.json";
+import type { Origin, Route, RouteStep, Venue } from "@/types/contracts";
+import { buildRoute } from "./buildSteps";
+import { parseTransit, parseWalk, type ParsedTransit, type ParsedWalk } from "./parseKakao";
+
+function fixture(name: string): unknown {
+  return JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/kakao", `${name}.json`), "utf8"));
+}
+const transit = (name: string): ParsedTransit => parseTransit(fixture(`transit.${name}`))!;
+const walk = (name: string): ParsedWalk => parseWalk(fixture(`walk.${name}`))!;
+
+const KSPO = venueMock as Venue;
+const GOCHEOK: Venue = {
+  id: "gocheok-sky-dome",
+  name: { ko: "고척스카이돔", en: "Gocheok Sky Dome" },
+  aliases: ["고척스카이돔"],
+  address: { ko: "서울특별시 구로구 경인로 430", en: "430 Gyeongin-ro, Guro-gu, Seoul" },
+  location: { lat: 37.4982, lng: 126.8671 },
+  arrivalRadiusM: 80,
+  access: [
+    {
+      station: { ko: "구일", en: "Guil" },
+      lines: ["1호선"],
+      exitNo: "2",
+      exitLocation: { lat: 37.4963, lng: 126.8697 },
+      walkMinutes: 8,
+    },
+  ],
+  facilities: [],
+  events: [],
+  sources: [{ label: "테스트", checkedAt: "2026-12-11" }],
+};
+
+const NOW = "2026-12-11T22:00:00+09:00";
+const origin = (label: string, lat: number, lng: number): Origin => ({
+  label,
+  location: { lat, lng },
+  source: "preset",
+});
+const GWANGHWAMUN = origin("Gwanghwamun Square", 37.5726, 126.9769);
+const HONGDAE = origin("Hongdae", 37.5563, 126.9233);
+
+const ko = (texts: { ko: string }[]) => texts.map((t) => t.ko);
+const ofKind = (route: Route, kind: RouteStep["kind"]) => route.steps.filter((s) => s.kind === kind);
+const one = (route: Route, kind: RouteStep["kind"]) => {
+  const list = ofKind(route, kind);
+  expect(list).toHaveLength(1);
+  return list[0];
+};
+
+function expectPathIndexes(route: Route) {
+  let prev = 0;
+  for (const s of route.steps) {
+    expect(s.pathIndex).toBeGreaterThanOrEqual(prev);
+    expect(s.pathIndex).toBeLessThan(route.path.length);
+    prev = s.pathIndex;
+  }
+}
+
+function gwanghwamun(overrides: Partial<Parameters<typeof buildRoute>[0]> = {}): Route {
+  return buildRoute({
+    origin: GWANGHWAMUN,
+    venue: KSPO,
+    transit: transit("gwanghwamun-kspo"),
+    originWalk: walk("origin.gwanghwamun-kspo"),
+    arrivalWalk: walk("exit3.kspo"),
+    now: NOW,
+    providerName: "kakao",
+    ...overrides,
+  });
+}
+
+describe("buildRoute: 광화문→KSPO DOME", () => {
+  const route = gwanghwamun();
+  const mockSteps = routeMock.steps;
+
+  it("단계 순서가 목업과 같다", () => {
+    expect(route.steps.map((s) => s.kind)).toEqual(mockSteps.map((s) => s.kind));
+    route.steps.forEach((s, i) => {
+      expect(s.index).toBe(i);
+      expect(s.id).toBe(`s${String(i).padStart(2, "0")}`);
+    });
+  });
+
+  it("ride: 17정거장, 올림픽공원에서 내린다", () => {
+    const ride = one(route, "ride");
+    expect(ride.stopsTotal).toBe(17);
+    expect(ride.alightAt?.ko).toBe("올림픽공원");
+    expect(ride.line?.id).toBe("5");
+  });
+
+  it("board: 첫 정거장 종로3가, 행선지 마천, ✓ 마천행 / ✕ 하남검단산행", () => {
+    const board = one(route, "board");
+    expect(board.firstStop?.ko).toBe("종로3가");
+    expect(board.trainDestination?.ko).toBe("마천");
+    expect(ko(board.lookFor)).toContain("마천행");
+    expect(ko(board.avoid)).toContain("하남검단산행");
+    expect(ko(board.lookFor)).not.toContain("급행");
+    expect(board.dataGaps).toEqual([]);
+  });
+
+  it("signCheck는 갈림길 두 단계에만 있고 목업 s04·s05와 같다", () => {
+    const withCheck = route.steps.filter((s) => s.signCheck);
+    expect(withCheck.map((s) => s.kind)).toEqual(["platform_direction", "board"]);
+    for (const step of withCheck) {
+      const mock = mockSteps.find((m) => m.kind === step.kind)!;
+      expect(step.signCheck!.stepId).toBe(step.id);
+      expect(step.signCheck!.kind).toBe(step.kind);
+      expect(step.signCheck!.atStation.ko).toBe("광화문");
+      expect(ko(step.signCheck!.follow)).toEqual(ko(mock.signCheck!.follow));
+      expect(ko(step.signCheck!.avoid)).toEqual(ko(mock.signCheck!.avoid));
+    }
+  });
+
+  it("platform_direction: 방면 표지와 toward", () => {
+    const p = one(route, "platform_direction");
+    expect(ko(p.lookFor)).toContain("마천 방면");
+    expect(ko(p.avoid)).toContain("방화 방면");
+    expect(p.toward?.ko).toBe("종로3가");
+  });
+
+  it("출구: 출발 2번, 도착 3번(공연장 데이터가 카카오 4번을 이긴다)", () => {
+    const first = route.steps[0];
+    expect(first.exitNo).toBe("2");
+    expect(first.station?.ko).toBe("광화문");
+    expect(first.advance).toBe("geofence");
+    expect(first.radiusM).toBe(30);
+    expect(one(route, "station_entrance").exitNo).toBe("2");
+    const exit = one(route, "exit");
+    expect(exit.exitNo).toBe("3");
+    expect(exit.anchor).toEqual(KSPO.access[0].exitLocation);
+    expect(exit.radiusM).toBe(40);
+    expect(exit.dataGaps).toEqual([]);
+
+    const withKakao4 = gwanghwamun({ arrivalWalk: walk("arrival.gwanghwamun-kspo") });
+    expect(one(withKakao4, "exit").exitNo).toBe("3");
+  });
+
+  it("transit_card와 fare_gate가 하나씩, fare_gate에 타는 곳과 5호선", () => {
+    one(route, "transit_card");
+    const gate = one(route, "fare_gate");
+    expect(ko(gate.lookFor)).toEqual(["타는 곳", "5호선"]);
+  });
+
+  it("pathIndex가 줄지 않고 path 안에 있다. 지하 단계의 anchor·pathIndex가 같다", () => {
+    expectPathIndexes(route);
+    const underground = route.steps.slice(0, 6);
+    for (const s of underground) {
+      expect(s.anchor).toEqual(underground[0].anchor);
+      expect(s.pathIndex).toBe(underground[0].pathIndex);
+    }
+    const last = route.path.length - 1;
+    expect(route.steps.at(-1)!.pathIndex).toBe(last);
+    expect(route.steps.at(-2)!.pathIndex).toBe(last);
+    expect(route.steps.at(-1)!.anchor).toEqual(KSPO.location);
+  });
+
+  it("path에 바로 이어지는 같은 점이 없다", () => {
+    for (let i = 1; i < route.path.length; i++) {
+      expect(route.path[i]).not.toEqual(route.path[i - 1]);
+    }
+  });
+
+  it("advance: 첫 walk·exit·마지막 walk만 geofence", () => {
+    const geo = route.steps.filter((s) => s.advance === "geofence").map((s) => s.index);
+    expect(geo).toEqual([0, 7, 8]);
+    expect(route.steps[8].radiusM).toBe(KSPO.arrivalRadiusM);
+  });
+
+  it("모든 단계에 직원용 문장이 있고, arrive 밖에는 lookFor가 있다", () => {
+    for (const s of route.steps) {
+      expect(s.staffPhrase.ko).not.toBe("");
+      expect(s.staffPhrase.en).not.toBe("");
+      if (s.kind !== "arrive") expect(s.lookFor.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("summary와 provider", () => {
+    expect(route.summary.transfers).toBe(0);
+    expect(route.summary.lines.map((l) => l.id)).toEqual(["5"]);
+    expect(route.summary.totalMinutes).toBe(52);
+    expect(route.summary.walkMeters).toBe(236 + 655);
+    expect(route.provider).toEqual({ name: "kakao", fetchedAt: NOW });
+    expect(route.createdAt).toBe(NOW);
+    expect(route.venueId).toBe("kspo-dome");
+    expect(route.origin).toEqual(GWANGHWAMUN);
+  });
+
+  it("같은 입력이면 같은 결과", () => {
+    expect(gwanghwamun()).toEqual(gwanghwamun());
+  });
+});
+
+describe("buildRoute: 홍대→고척 (환승 1회)", () => {
+  const route = buildRoute({
+    origin: HONGDAE,
+    venue: GOCHEOK,
+    transit: transit("hongdae-gocheok"),
+    originWalk: walk("origin.hongdae-gocheok"),
+    arrivalWalk: walk("arrival.hongdae-gocheok"),
+    now: NOW,
+    providerName: "kakao",
+  });
+
+  it("transfer 1개, 첫 승차역에만 transit_card·fare_gate, 갈림길 단계 2개씩", () => {
+    expect(route.steps.map((s) => s.kind)).toEqual([
+      "walk", "station_entrance", "transit_card", "fare_gate", "platform_direction", "board", "ride",
+      "transfer", "platform_direction", "board", "ride",
+      "exit", "walk", "arrive",
+    ]);
+  });
+
+  it("transfer: 신도림에서 1호선으로", () => {
+    const t = one(route, "transfer");
+    expect(t.station?.ko).toBe("신도림");
+    expect(t.alightAt?.ko).toBe("신도림");
+    expect(t.line?.id).toBe("1");
+    expect(ko(t.lookFor)).toContain("1호선 갈아타는 곳");
+  });
+
+  it("2호선 board: 행선지 데이터 없음 → dataGaps, 다음 역 합정", () => {
+    const board = ofKind(route, "board")[0];
+    expect(board.line?.id).toBe("2");
+    expect(board.trainDestination).toBeUndefined();
+    expect(board.dataGaps).toContain("trainDestination");
+    expect(board.firstStop?.ko).toBe("합정");
+    expect(ko(board.lookFor).some((t) => t.endsWith("행"))).toBe(false);
+  });
+
+  it("1호선 board: follow 인천, avoid 신창, 행선지가 둘 이상이라 trainDestination 없음(틈 아님)", () => {
+    const board = ofKind(route, "board")[1];
+    expect(board.line?.id).toBe("1");
+    expect(ko(board.signCheck!.follow)).toContain("인천");
+    expect(ko(board.signCheck!.avoid)).toContain("신창");
+    expect(board.trainDestination).toBeUndefined();
+    expect(board.dataGaps).not.toContain("trainDestination");
+    expect(board.firstStop?.ko).toBe("구로");
+  });
+
+  it("도착 출구는 공연장 데이터의 구일역 2번", () => {
+    expect(one(route, "exit").exitNo).toBe("2");
+    expect(route.steps[0].exitNo).toBe("8");
+  });
+
+  it("summary: 환승 1, 노선 2호선→1호선", () => {
+    expect(route.summary.transfers).toBe(1);
+    expect(route.summary.lines.map((l) => l.id)).toEqual(["2", "1"]);
+    expect(route.summary.walkMeters).toBe(180 + 56 + 523);
+  });
+
+  it("pathIndex 규칙", () => {
+    expectPathIndexes(route);
+    const t = one(route, "transfer");
+    const after = route.steps.slice(t.index, t.index + 3);
+    for (const s of after) {
+      expect(s.anchor).toEqual(t.anchor);
+      expect(s.pathIndex).toBe(t.pathIndex);
+    }
+  });
+});
+
+describe("buildRoute: 홍대→KSPO (9호선 급행만)", () => {
+  const route = buildRoute({
+    origin: HONGDAE,
+    venue: KSPO,
+    transit: transit("hongdae-kspo"),
+    originWalk: null,
+    arrivalWalk: null,
+    now: NOW,
+    providerName: "kakao",
+  });
+  const boards = ofKind(route, "board");
+  const rides = ofKind(route, "ride");
+
+  it("9호선 board: 급행 표지와 express 안내, 행선지 중앙보훈병원, ✕ 개화", () => {
+    const b9 = boards[1];
+    expect(b9.line?.id).toBe("9");
+    expect(ko(b9.lookFor)).toContain("급행");
+    expect(b9.instructionEn.toLowerCase()).toContain("express");
+    expect(b9.trainDestination?.ko).toBe("중앙보훈병원");
+    expect(ko(b9.signCheck!.avoid)).toContain("개화");
+  });
+
+  it("9호선 ride: 급행 기준 10정거장, 제목에 express", () => {
+    expect(rides[1].stopsTotal).toBe(10);
+    expect(rides[1].titleEn.toLowerCase()).toContain("express");
+    expect(rides[0].titleEn.toLowerCase()).not.toContain("express");
+  });
+
+  it("2호선 board에는 급행 표시가 없다", () => {
+    expect(ko(boards[0].lookFor)).not.toContain("급행");
+    expect(boards[0].instructionEn.toLowerCase()).not.toContain("express");
+  });
+
+  it("도착 출구는 공연장 데이터의 올림픽공원역 3번", () => {
+    expect(one(route, "exit").exitNo).toBe("3");
+  });
+
+  it("도보가 없으면 출발지와 공연장을 경로 끝에 바로 잇는다", () => {
+    expect(route.path[0]).toEqual(HONGDAE.location);
+    expect(route.path.at(-1)).toEqual(KSPO.location);
+    expectPathIndexes(route);
+    expect(route.summary.walkMeters).toBe(96);
+  });
+});
+
+describe("buildRoute: 출구 번호가 없을 때", () => {
+  it("originWalk가 null이면 출발 쪽 exitNo 없이 dataGaps와 입구를 묻는 문장", () => {
+    const route = gwanghwamun({ originWalk: null });
+    for (const s of route.steps.slice(0, 2)) {
+      expect(s.exitNo).toBeUndefined();
+      expect(s.dataGaps).toContain("exitNo");
+      expect(s.staffPhrase.ko).toContain("입구");
+    }
+    expect(route.steps[2].dataGaps).toEqual([]);
+  });
+
+  it("originWalk.exitNo가 null이어도 같다", () => {
+    const route = gwanghwamun({ originWalk: { ...walk("origin.gwanghwamun-kspo"), exitNo: null } });
+    expect(route.steps[0].exitNo).toBeUndefined();
+    expect(route.steps[0].dataGaps).toEqual(["exitNo"]);
+  });
+
+  const noAccess: Venue = { ...KSPO, access: [{ ...KSPO.access[0], station: { ko: "몽촌토성", en: "Mongchontoseong" } }] };
+
+  it("공연장 access가 하차역과 맞지 않으면 카카오 도보 안내문의 출구", () => {
+    const route = gwanghwamun({ venue: noAccess, arrivalWalk: walk("arrival.gwanghwamun-kspo") });
+    const exit = one(route, "exit");
+    expect(exit.exitNo).toBe("4");
+    expect(exit.dataGaps).toEqual([]);
+    expectPathIndexes(route);
+  });
+
+  it("그것도 없으면 exitNo 없이 dataGaps와 출구를 묻는 문장", () => {
+    const route = gwanghwamun({ venue: noAccess, arrivalWalk: null });
+    const exit = one(route, "exit");
+    expect(exit.exitNo).toBeUndefined();
+    expect(exit.dataGaps).toEqual(["exitNo"]);
+    expect(exit.staffPhrase.ko).toContain("출구");
+    expect(exit.staffPhrase.ko).not.toMatch(/\d번 출구/);
+    expectPathIndexes(route);
+  });
+});
