@@ -3,21 +3,35 @@
 import { useState } from "react";
 import { Button } from "./Button";
 
-export function StaffPhraseCard({ ko, en }: { ko: string; en: string }) {
+export function StaffPhraseCard({
+  ko,
+  en,
+  trigger = "card",
+}: {
+  ko: string;
+  en: string;
+  trigger?: "card" | "button";
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="min-h-touch w-full rounded-lg border border-outline-variant bg-surface-container px-gutter-lg py-gutter-md text-left"
-      >
-        <span className="block text-label-eyebrow font-bold uppercase tracking-wider text-on-surface-variant">
-          Show to staff
-        </span>
-        <span lang="ko" className="block font-ko text-title-lg font-bold text-on-surface">{ko}</span>
-        <span className="block text-body-sm text-on-surface-variant">{en}</span>
-      </button>
+      {trigger === "button" ? (
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Ask someone
+        </Button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="min-h-touch w-full rounded-lg border border-outline-variant bg-surface-container px-gutter-lg py-gutter-md text-left"
+        >
+          <span className="block text-label-eyebrow font-bold uppercase tracking-wider text-on-surface-variant">
+            Show to staff
+          </span>
+          <span lang="ko" className="block font-ko text-title-lg font-bold text-on-surface">{ko}</span>
+          <span className="block text-body-sm text-on-surface-variant">{en}</span>
+        </button>
+      )}
       {open && (
         <div
           role="dialog"
