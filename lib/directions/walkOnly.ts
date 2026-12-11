@@ -51,7 +51,7 @@ export function buildWalkRoute(input: {
     venueId: venue.id,
     origin,
     createdAt: now,
-    summary: { totalMinutes: minutes, transfers: 0, walkMeters: walk.distanceM, lines: [] },
+    summary: { totalMinutes: minutes, transfers: 0, walkMeters: walk.distanceM, lines: [], mode: "walk" },
     path: pb.path,
     steps,
     provider: { name: providerName, fetchedAt: now },
