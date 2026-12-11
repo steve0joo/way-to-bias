@@ -18,6 +18,21 @@
   ],
   "facilities": [
     {
+      "id": "kspo-md-booth-knockon2",
+      "mapQuery": "올림픽공원 만남의광장",
+      "kind": "goods_booth",
+      "name": { "ko": "공식 상품 현장 판매·위버스 현장 수령 부스", "en": "Official MD booth (on-site sales and Weverse pickup)" },
+      "where": { "ko": "KSPO DOME 만남의 광장", "en": "Meeting Square, KSPO DOME" },
+      "hoursEn": "Sales: Jul 17 12:00-18:30, Jul 18 11:00-17:30, Jul 19 10:00-16:30 (pre-sale Jul 16 10:00-18:00)",
+      "notesEn": "From the official notice for BOYNEXTDOOR TOUR 'KNOCK ON Vol.2' IN SEOUL. Items can sell out early.",
+      "eventSpecific": true,
+      "source": {
+        "label": "Weverse 공지 (BOYNEXTDOOR, 공식 상품 현장 판매 안내)",
+        "url": "https://weverse.io/boynextdoor/notice/37500",
+        "checkedAt": "2026-12-12"
+      }
+    },
+    {
       "id": "kspo-restroom-exit3",
       "mapQuery": "올림픽공원역 3번출구",
       "kind": "restroom",
