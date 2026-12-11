@@ -107,10 +107,6 @@ describe("범위 안 부품", () => {
     render(<PhotoButton source="library" variant="soft" label="Choose a photo" onFile={() => {}} />);
     expect(screen.getByText("Choose a photo").closest("label")?.getAttribute("data-variant")).toBe("soft");
   });
-  it("Input has a light tone for light screens", () => {
-    render(<Input tone="light" label="Ticket link" value="" onChange={() => {}} />);
-    expect(screen.getByLabelText("Ticket link").getAttribute("data-tone")).toBe("light");
-  });
   it("Button has a soft variant for light screens", () => {
     render(<Button variant="soft">Sample poster</Button>);
     expect(screen.getByRole("button", { name: "Sample poster" }).getAttribute("data-variant")).toBe("soft");

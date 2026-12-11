@@ -25,10 +25,10 @@ export default function DevUiPage() {
         <PhotoButton source="camera" label="Scan your poster" onFile={() => {}} />
         <PhotoButton source="library" label="Choose a photo" onFile={() => {}} />
       </Card>
-      <div data-theme="light" className="flex flex-col gap-gutter-sm rounded-lg bg-light-surface p-gutter-lg">
+      <div data-theme="light" className="flex flex-col gap-gutter-sm rounded-lg bg-background p-gutter-lg text-on-surface">
         <PhotoButton source="library" variant="soft" label="Choose a photo" onFile={() => {}} />
         <Button variant="soft">Sample poster</Button>
-        <Input tone="light" label="Or paste a ticket link" value="" onChange={() => {}} />
+        <Input label="Or paste a ticket link" value="" onChange={() => {}} />
       </div>
       <Card className="flex flex-wrap gap-gutter-sm">
         <KoSignChip kind="follow" ko="마천행" en="Macheon" />

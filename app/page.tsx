@@ -133,7 +133,7 @@ export default function Home() {
 
   if (starting) {
     return (
-      <div data-theme="light" className="relative min-h-dvh overflow-hidden bg-light-surface text-light-on-surface">
+      <div data-theme="light" className="relative min-h-dvh overflow-hidden bg-background text-on-surface">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96">
           <span className="absolute -left-16 -top-20 size-72 rounded-full bg-light-glow-violet opacity-80 blur-3xl" />
           <span className="absolute -right-20 -top-16 size-64 rounded-full bg-light-glow-pink opacity-80 blur-3xl" />

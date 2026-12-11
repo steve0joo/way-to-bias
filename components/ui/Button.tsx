@@ -6,7 +6,7 @@ export const buttonVariants: Record<ButtonVariant, string> = {
   primary: "bg-primary-container text-on-primary-container",
   secondary: "bg-secondary-container text-on-secondary-container",
   ghost: "bg-transparent text-primary border border-outline-variant",
-  soft: "bg-light-surface-dim text-light-on-surface",
+  soft: "bg-surface-high text-on-surface",
 };
 
 export const buttonBase =

@@ -1054,8 +1054,11 @@ PRD `디자인`은 어두운 테마만 쓰고 `DEMO` 뱃지·샘플 같은 데�
 ### 결정 (required)
 선택지 B (사용자 결정, 2026-12-12).
 - 앱 상태가 `poster`이거나 공연장이 없을 때 셸은 밝은 화면(`data-theme="light"`, `light-*` 토큰)과 시작 헤더(`components/nav/StartHeader`)를 쓴다. 헤더에는 앱 이름, **Demo** 버튼(누르면 숨은 메뉴 Presenter menu가 열린다), 언어 선택(English 하나뿐)이 있다. 공연장이 정해지면 지금의 어두운 헤더와 테마로 돌아간다.
-- 시작 화면: 겹친 포스터 카드 그림과 칩 3개("KSPO DOME", "Sat, Dec 12", "Doors 16:30"), 두 줄 제목 "Your concert, from hotel to gate.", 설명 한 줄, **Scan your poster**(뒤 카메라), **Choose a photo**(앨범), **Sample poster**, "Have a ticket link?"(누르면 링크 입력이 열린다), "No sign-up. Photos are read and not stored."
-- 칩은 그림의 일부(`aria-hidden`)이고 공연 정보가 아니다. 샘플 포스터와 같은 날짜·공연장을 보인다.
+- 시작 화면: 겹친 포스터 카드 그림과 칩 3개("KSPO DOME", "Sat, Dec 12", "NOVA9"), 두 줄 제목 "Your concert, from hotel to gate.", 설명 한 줄, **Scan your poster**(뒤 카메라), **Choose a photo**(앨범), **Sample poster**, "Have a ticket link?"(누르면 링크 입력이 열린다), "No sign-up. Photos are read and not stored."
+- 시작 화면의 칩은 예시이고 공연 정보가 아니다. 샘플 포스터와 같은 공연장·날짜·아티스트를 보인다. 판독이 끝나면 칩이 포스터에서 읽은 공연장·날짜·아티스트로 바뀐다.
+- 포스터 그림은 올린 사진의 미리보기 자리이고, 사진 파일이나 예매처 링크를 끌어다 놓아도 같은 길로 판독한다. 판독하는 동안 그림 아래에 진행 문장("Reading your poster…" 또는 "Opening the ticket page…")을 보인다. 미리보기는 브라우저 안의 임시 주소이고 서버로 보내지 않는다.
+- 밝은 화면은 `[data-theme="light"]` 범위에서 표준 토큰(`background`, `surface-*`, `on-surface`, `primary` 등)을 밝은 값으로 다시 정한다. `light-surface`·`light-on-surface` 같은 별도 이름은 두지 않고, 배경 번짐과 그림용 `light-glow-*`·`light-card-*`·`light-poster-*`만 남긴다. 그래서 `Button`·`PhotoButton`의 `soft`와 `Input`은 어두운 화면과 같은 부품이고 `Input`에 `tone`이 없다.
+- 티켓 링크는 `components/prep/ticketLink.ts`의 `checkTicketLink`가 검사한다. 주소 모양이 아니면 "Paste the whole ticket page link.", 지원하지 않는 예매처면 "This ticket site isn't supported yet."를 보이고, 지원하는 예매처(NOL Ticket·Interpark·Melon Ticket)는 `https://`를 붙여 읽는다.
 - **Sample poster**는 `public/sample-poster.png`(가상의 아티스트 NOVA9, KSPO DOME, 2026-12-12)를 불러 사진을 올린 것과 똑같이 `/api/poster`로 실제 판독한다. 응답을 대신하는 목업이 아니다.
 - 하단 링크(Location terms·Privacy policy·Data sources)와 포스터 넘기기 점(캐러셀)은 넣지 않는다.
 

@@ -14,7 +14,7 @@
 
 1. 색·글꼴·간격·모서리·모션은 **토큰 이름으로만** 쓴다. `bg-green-500`, `#hex`, 임의 `px`(`w-[13px]`)를 쓰지 않는다. `--color-*: initial`로 기본 팔레트를 지웠으므로 기본 색 클래스는 동작하지도 않는다.
 2. 예외는 **노선 색**뿐이다. 노선 데이터의 값을 `style={{ backgroundColor }}`로 쓴다.
-3. 어두운 테마 하나만 쓴다. 예외는 P1 시작 화면이고 그 화면만 `light-*` 토큰과 `Button`·`PhotoButton`의 `soft`, `Input`의 `tone="light"`를 쓴다 (ADR-027).
+3. 어두운 테마 하나만 쓴다. 예외는 P1 시작 화면이고 그 화면만 `[data-theme="light"]`로 표준 토큰을 밝은 값으로 다시 정하고 `Button`·`PhotoButton`의 `soft`를 쓴다. `light-*` 이름의 색 토큰은 배경 번짐과 그림용 장식에만 둔다 (ADR-027).
 4. 판정 색은 4가지로 고정이다: `verdict-follow`(초록), `verdict-not-this-way`(빨강), `verdict-both`(노랑), `verdict-neutral`(회색). 각각 `-bg`와 `-text`가 짝이다.
 5. 한국어 표지 글자는 `text-sign`, 직원용 문장은 `text-staff`(32px 이상)다. 영어는 작게 붙인다.
    - 글자 크기는 폰에서 걸으며 읽는다는 전제로 정했다. 본문, 버튼, 입력칸은 `text-body-md`(16px)다. iOS Safari는 입력칸 글자가 16px보다 작으면 초점이 갈 때 화면을 확대하므로, 입력칸에는 이보다 작은 크기를 쓰지 않는다. 보조 문장은 `text-body-sm`(14px), 라벨은 `text-label-md`(13px)이고, 가장 작은 글자는 `text-label-eyebrow`(12px)다. 크기 토큰은 `rem`이라 사용자가 브라우저 글자 크기를 키우면 함께 커진다.

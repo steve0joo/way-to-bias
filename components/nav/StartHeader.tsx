@@ -4,10 +4,10 @@ export function StartHeader({ onDemo }: { onDemo(): void }) {
   return (
     <header className="flex items-center justify-between gap-gutter-sm px-page-margin py-gutter-lg">
       <div className="flex items-center gap-gutter-sm">
-        <span className="flex size-10 items-center justify-center rounded-md bg-light-on-surface text-light-surface">
+        <span className="flex size-10 items-center justify-center rounded-md bg-on-surface text-surface">
           <SparkleIcon className="size-5" />
         </span>
-        <p className="font-display text-title-md font-bold text-light-on-surface">Road to Bias</p>
+        <p className="font-display text-title-md font-bold text-on-surface">Road to Bias</p>
       </div>
       <div className="flex items-center gap-gutter-xs">
         <button
@@ -21,7 +21,7 @@ export function StartHeader({ onDemo }: { onDemo(): void }) {
         <select
           aria-label="Language"
           defaultValue="en"
-          className="min-h-touch rounded-full border border-light-outline bg-light-surface px-gutter-md text-body-sm font-semibold text-light-on-surface"
+          className="min-h-touch rounded-full border border-outline-variant bg-surface px-gutter-md text-body-sm font-semibold text-on-surface"
         >
           <option value="en">English</option>
         </select>

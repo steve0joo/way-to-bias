@@ -6,7 +6,3 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { args: { label: "Search a place", value: "", onChange: () => {} } };
-export const Light: Story = {
-  args: { label: "Or paste a ticket link", value: "", onChange: () => {}, tone: "light" },
-  parameters: { backgrounds: { default: "light" } },
-};
