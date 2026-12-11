@@ -51,6 +51,7 @@ describe("buildWalkRoute", () => {
     expect(route.summary.transfers).toBe(0);
     expect(route.summary.walkMeters).toBe(walk.distanceM);
     expect(route.summary.totalMinutes).toBeGreaterThanOrEqual(1);
+    expect(route.summary).not.toHaveProperty("fareWon");
   });
 
   it("path는 출발지에서 시작하고 pathIndex는 path 안에서 줄어들지 않는다", () => {

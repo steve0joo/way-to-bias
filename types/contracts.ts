@@ -245,7 +245,10 @@ export type Route = {
   venueId: VenueId;
   origin: Origin;
   createdAt: string;
-  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode };  // lines에는 지하철 노선만
+  summary: {
+    totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode;  // lines에는 지하철 노선만
+    fareWon?: { min: number; max: number };  // 카카오가 준 경로 총 요금(원). 값이 하나면 min과 max가 같다. 응답에 없으면 비운다
+  };
   path: LatLng[];               // 출발지부터 공연장까지 이어진 전체 선. 지도 Polyline과 Simulated walk가 쓴다
   steps: RouteStep[];
   provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
