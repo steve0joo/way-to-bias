@@ -32,3 +32,4 @@ phases/**/step*-output.json
 .claude/
 scripts/
 phases/
+storybook-static

@@ -1,0 +1,62 @@
+# DESIGN.md — 디자인 시스템 사용 규칙
+
+사람과 Claude Code가 같은 기준으로 UI를 만들기 위한 문서다. 결정의 이유는 `docs/ADR.md` ADR-013·014, 범위는 `docs/PRD.md` `디자인`에 있다. 이 문서와 코드가 다르면 **코드(`app/globals.css`)가 이긴다**.
+
+| 보는 곳 | 내용 |
+|---|---|
+| `app/globals.css` | 토큰 정본 (`@theme`) |
+| `components/ui/*.tsx` | 부품. 파일 맨 위 `/** 용도: ... */` 주석이 용도 설명이다 |
+| `npm run storybook` (포트 6006) | 부품별 용도·props·예시. 주석이 자동으로 문서가 된다 |
+| `/dev/ui` (개발 서버) | PRD 필수 부품을 한 화면에 모아 본 것 |
+| `docs/design/` | Stitch 산출물. 참고 자료일 뿐 기준이 아니다 |
+
+## 규칙
+
+1. 색·글꼴·간격·모서리·모션은 **토큰 이름으로만** 쓴다. `bg-green-500`, `#hex`, 임의 `px`(`w-[13px]`)를 쓰지 않는다. `--color-*: initial`로 기본 팔레트를 지웠으므로 기본 색 클래스는 동작하지도 않는다.
+2. 예외는 **노선 색**뿐이다. 노선 데이터의 값을 `style={{ backgroundColor }}`로 쓴다.
+3. 어두운 테마 하나만 쓴다. `light-*`를 만들지 않는다.
+4. 판정 색은 4가지로 고정이다: `verdict-follow`(초록), `verdict-not-this-way`(빨강), `verdict-both`(노랑), `verdict-neutral`(회색). 각각 `-bg`와 `-text`가 짝이다.
+5. 한국어 표지 글자는 `text-sign`, 직원용 문장은 `text-staff`(32px 이상)다. 영어는 작게 붙인다.
+6. 터치할 수 있는 요소는 `min-h-touch`(44px) 이상이다.
+7. 공용 부품은 `components/ui/`에만 둔다. 화면에서 같은 모양을 또 만들지 않는다. 새 부품·토큰이 필요하면 소유자(C)에게 요청한다.
+8. `DEMO` 뱃지, 샘플 공지, 시계 뱃지 같은 데모 표시는 만들지 않는다 (ADR-006).
+9. 부품이나 props를 바꾸면 테스트(`*.test.tsx`)와 스토리(`*.stories.tsx`)와 `/dev/ui`를 같은 커밋에서 고친다. 새 부품은 **테스트를 먼저** 쓴다.
+
+## 토큰
+
+| 묶음 | 이름 | 값·용도 |
+|---|---|---|
+| 바탕 | `background` `surface` `surface-lowest/low/container/high/highest/bright` | 어두운 보라 계열 (`#14121b`~`#3a3842`). 카드는 `surface-low`, 시트는 `surface-container` |
+| 글자 | `on-surface` `on-surface-variant` `outline` `outline-variant` | 본문 / 보조 글자 / 경계 |
+| 브랜드 | `primary` `on-primary` `primary-container` `on-primary-container` `secondary-container` | 주 버튼은 `primary-container`, 선택 상태는 `primary` |
+| 오류 | `error` `error-container` `on-error-container` | `ErrorState` 전용 |
+| 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` | 표지판 판정, ✓/✕ 칩, 배지 |
+| 글꼴 | `font-display` `font-sans` `font-ko` | Red Hat Display / Instrument Sans / Noto Sans KR |
+| 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-sign`(24px), `text-staff`(32px) | 한국어 표지 글자를 가장 크게 |
+| 모서리 | `rounded-sm/md/lg/xl` | 6 / 12 / 16 / 24px. 카드 `lg`, 버튼 `md`, 시트 위쪽 `xl` |
+| 간격 | `gutter-xs…xl` `section` `page-margin` `touch` | 4~20px, 24px, 16px, 44px |
+
+## 부품: 언제 무엇을 쓰나
+
+**공용 (PRD가 이름을 정함)** — 모든 화면이 같은 것을 쓴다.
+
+| 부품 | 용도 | 쓰지 말아야 할 때 |
+|---|---|---|
+| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본 | 링크 이동은 `<a>` |
+| `Card` | 내용 묶음 | 클릭 대상 전체 카드는 아직 없다 (필요하면 요청) |
+| `KoSignChip` | ✓ 찾을 표지 / ✕ 아닌 표지 (한국어 크게 + 영어 작게) | 일반 라벨 (→ `Badge`) |
+| `StaffPhraseCard` | 직원에게 보여 줄 한국어 문장. 누르면 전체 화면 | 영어 안내문 |
+| `ErrorState` | 오류 한 줄 + Retry + (있으면) 직원용 문장 | 근거 없음 안내 (→ `Alert` + `StaffPhraseCard`) |
+| `VerdictBanner` | 표지판 판정 5가지 문구와 색 | 다른 상태 표시 |
+
+**범위 안 (카탈로그)** — PRD 화면에 필요하다.
+`Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 촬영).
+
+**범위 밖 (ADR-014)** — 만들어만 두었고 어느 화면에서도 쓰지 않는다. 쓰려면 PRD를 먼저 바꾼다.
+`AppHeader` · `ChatBubble` · `ChatComposer` · `Carousel` · `RadioCard` · `Select` · `SegmentedProgress` · `MapToggle` · `ShareCard`(네이버 연결 대신 일반 링크).
+
+## 알려진 한계
+
+- 카탈로그 원본 HTML의 마크업을 끝까지 대조하지는 못했다. 모양은 토큰 기준으로 만들었고 카탈로그와 픽셀 단위로 같지 않을 수 있다.
+- 아이콘 폰트(Material Symbols)는 쓰지 않는다. 아이콘이 필요하면 부품의 `children`으로 넣는다.
+- Storybook에서는 `next/font` 글꼴이 로드되지 않을 수 있어 글꼴이 대체 글꼴로 보일 수 있다.

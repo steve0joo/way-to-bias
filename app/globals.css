@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * 디자인 토큰 정본 (ADR-013). Iris Blue Venue 어두운 테마만 쓴다.
+ * 출처: docs/design/code_596029.html 의 dark-* 토큰. 색을 직접 쓰지 말고 이 이름만 쓴다.
+ * 노선 색은 토큰이 아니라 노선 데이터의 값을 인라인 스타일로 쓴다.
+ */
+@theme {
+  --color-*: initial;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* surface */
+  --color-background: #14121b;
+  --color-surface: #14121b;
+  --color-surface-lowest: #0e0d16;
+  --color-surface-low: #1c1a24;
+  --color-surface-container: #201e28;
+  --color-surface-high: #2a2933;
+  --color-surface-highest: #35333e;
+  --color-surface-bright: #3a3842;
+  --color-on-surface: #e5e0ee;
+  --color-on-surface-variant: #c9c4d8;
+  --color-outline: #928ea1;
+  --color-outline-variant: #474555;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* brand */
+  --color-primary: #c8bfff;
+  --color-on-primary: #2d009d;
+  --color-primary-container: #6246ea;
+  --color-on-primary-container: #ffffff;
+  --color-secondary-container: #493f85;
+  --color-on-secondary-container: #b9affe;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  /* 판정 색 4가지 고정 (PRD 디자인). follow/not-this-way는 Iris direction-* 값 */
+  --color-verdict-follow-bg: #162b1e;
+  --color-verdict-follow-text: #6ee79a;
+  --color-verdict-not-this-way-bg: #2e181b;
+  --color-verdict-not-this-way-text: #fca5a5;
+  --color-verdict-both-bg: #332914;
+  --color-verdict-both-text: #e5b84b;
+  --color-verdict-neutral-bg: #2a2933;
+  --color-verdict-neutral-text: #c9c4d8;
+
+  /* 글꼴 */
+  --font-display: var(--font-red-hat-display), var(--font-noto-sans-kr), sans-serif;
+  --font-sans: var(--font-instrument-sans), var(--font-noto-sans-kr), sans-serif;
+  --font-ko: var(--font-noto-sans-kr), sans-serif;
+
+  /* 글자 크기. sign = 한국어 표지 글자(가장 크게), staff = 직원용 문장(최소 32px) */
+  --text-label-eyebrow: 11px;
+  --text-label-md: 12px;
+  --text-body-sm: 13px;
+  --text-body-md: 14px;
+  --text-title-md: 16px;
+  --text-title-lg: 18px;
+  --text-headline-md: 22px;
+  --text-display-md-mobile: 28px;
+  --text-sign: 24px;
+  --text-staff: 32px;
+
+  /* 모서리 */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* 간격 */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 20px;
+  --spacing-section: 24px;
+  --spacing-page-margin: 16px;
+  --spacing-touch: 44px;
+
+  /* 모션 */
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
 }

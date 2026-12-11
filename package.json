@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -16,7 +18,10 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "^11.0.5",
+    "@storybook/nextjs-vite": "^11.0.5",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
@@ -26,8 +31,10 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "jsdom": "^31.2.0",
+    "storybook": "^11.0.5",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }
