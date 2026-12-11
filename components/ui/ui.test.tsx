@@ -28,6 +28,16 @@ describe("KoSignChip", () => {
     render(<KoSignChip kind="avoid" ko="하남검단산행" en="Hanam Geomdansan" />);
     expect(screen.getByText("✕")).toBeTruthy();
   });
+  it("announces the mark as text, since aria-label on a span is not read reliably", () => {
+    render(<KoSignChip kind="follow" ko="마천행" en="Macheon" />);
+    expect(screen.getByText("Follow")).toBeTruthy();
+    expect(screen.getByText("✓").getAttribute("aria-hidden")).toBe("true");
+  });
+  it("shows Korean alone when the sign text has no English gloss", () => {
+    render(<KoSignChip kind="avoid" ko="방화 방면" />);
+    expect(screen.getByText("Avoid")).toBeTruthy();
+    expect(screen.getByText("방화 방면").nextElementSibling).toBeNull();
+  });
 });
 
 describe("StaffPhraseCard", () => {
