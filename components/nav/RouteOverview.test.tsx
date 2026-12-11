@@ -203,6 +203,21 @@ describe("RouteOverviewBody", () => {
     expect(within(direct).getByText("9 stops")).toBeTruthy();
   });
 
+  it("draws walking legs as a decorative svg and names them for screen readers", () => {
+    renderBody(criteriaRoute);
+    for (const leg of within(rows()[0]).getAllByTestId("leg-walk")) {
+      expect(leg.getAttribute("role")).toBe("img");
+      expect(leg.getAttribute("aria-label")).toBe("Walk");
+      expect(leg.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      expect(leg.getAttribute("aria-hidden")).toBeNull();
+    }
+  });
+
+  it("keeps criterion badges off the verdict colors", () => {
+    renderBody(criteriaRoute);
+    expect(within(rows()[0]).getByText("Fastest").getAttribute("data-tone")).toBe("brand");
+  });
+
   it("says Direct without transfers and counts them otherwise", () => {
     renderBody(criteriaRoute);
     const [current, direct] = rows();
