@@ -54,13 +54,13 @@ export function PosterStack({ chips, chipsLabel, previewSrc, status, onFile, onL
       <div aria-hidden className="absolute left-8 top-6 h-64 w-44 -rotate-3 rounded-lg bg-light-card-bottom shadow-xl" />
       <label
         htmlFor={busy ? undefined : inputId}
-        className={`absolute left-12 top-2 block h-64 w-44 overflow-hidden rounded-lg bg-surface shadow-2xl ring-1 transition-[box-shadow,transform] duration-120 ease-out ${
+        className={`absolute left-12 top-2 block h-64 w-44 overflow-hidden rounded-lg bg-surface border border-transparent shadow-2xl ring-1 transition-[box-shadow,scale] duration-120 ease-out ${
           dragging ? "scale-105 ring-4 ring-primary-container" : previewSrc || busy ? "ring-outline-variant" : "ring-2 ring-primary/60"
         } ${busy ? "" : "cursor-pointer focus-within:ring-4 focus-within:ring-primary-container"}`}
       >
         {previewSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- the preview is a local blob URL, which next/image can't optimize
-          <img src={previewSrc} alt="Your poster" className="size-full object-cover" />
+          <img src={previewSrc} alt="Your poster" className="size-full object-cover outline outline-1 -outline-offset-1 outline-black/10" />
         ) : (
           <span className="flex size-full flex-col items-center justify-center gap-gutter-sm px-gutter-md text-center">
             <PhotoIcon className="size-10 text-primary" />
