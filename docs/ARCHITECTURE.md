@@ -127,7 +127,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 2 | 서울 열린데이터로 1~9호선 행선지·방면 | 없음 | 인증키 두 개 (사용자가 12/12 오전 발급) | 손으로 쓴 3개 노선(5·1·9호선)으로 찍는다 |
 | 3 | 버스 단계와 경로 대안 | 있음 (`데이터 모델 > 경로 단계 목록`) | 계약·목업 변경 커밋이 main에 있어야 한다. 그 위에서 B가 구현하고 C가 `StepCard`·Other routes 시트를 고친다 | 지하철 경로만 찍는다 |
 | 4 | 출구 표지·환승 표지 판정과 환승 카드 (영상 장면 두 개, ADR-021·022) | 있음 (`데이터 모델`의 `판정 확대, 환승 상세, 경로 기준 선택`과 `표지 종류별 판정`). 모두 선택 필드이거나 값이 느는 것이다 | 4~6번의 계약·목업 변경 커밋 하나가 main에 있어야 한다 | 된 판정만 넣어 찍는다 |
-| 5 | 경로 기준 선택 (ADR-023) | 있음 (`Route.criteria`) | 위와 같은 커밋. C의 기준 메뉴 | 탈것 종류별 경로 대안(3번)으로 찍는다 |
+| 5 | 경로 기준 선택 (ADR-023) | 있음 (`Route.criteria`) | 위와 같은 커밋. C의 기준 메뉴 (ADR-031 뒤로는 경로 추천 화면) | 탈것 종류별 경로 대안(3번)으로 찍는다 |
 | 6 | 노선 표지·버스 정류장 표지 판정 (ADR-021) | 없음 (4번의 계약에 들어 있다) | 4번 | 넣지 않는다. 영상에 나오지 않는다 |
 | 7 | 화면 시안이 쓰는 값: 걷는 단계의 거리·시간, 이동 단계의 탄 역과 행선지, 환승 단계의 타고 온 노선, 영어만 쓴 짧은 단계 제목, 결제 안내 데이터 (ADR-030·031·032) | 있음 (`데이터 모델`의 `화면 시안 반영`과 `결제 안내`). 선택 필드 하나(`fromLine`)와 타입(`PayGuide`)을 더하고, 있던 선택 필드를 다른 단계에도 채운다 | 계약·목업 변경 커밋이 main에 있어야 한다. 화면은 A와 C가 만든다 | 값은 선택 필드라 화면이 쓰지 않아도 지금 화면이 그대로 동작한다. 새 화면이 늦으면 지금 화면으로 찍는다 (PRD `12/12 시연일`) |
 
@@ -737,7 +737,7 @@ export type Route = {
 | 판정 단계가 늘어남 | `StepCard`는 `signCheck`가 있으면 Check a sign 버튼을 보이므로 고치지 않아도 출구·환승 단계에 버튼이 생긴다. `SignCheckSheet`는 응답의 문구를 그대로 보인다 | `SignCheckTarget.line`이 선택 필드가 된다. `target.line`을 읽는 곳이 생기면 없을 때를 다룬다 |
 | Simulated walk | `simulate`는 `signCheck`가 있는 단계에서 멈춘다. 출구·환승 단계(4번), 개찰구·버스 정류장 단계(6번)에서도 멈추게 된다 | 그대로 두거나(영상의 출구·환승 장면에는 멈추는 쪽이 맞다) 갈림길에서만 멈추게 바꾼다. C가 정한다 |
 | 환승 카드 | `walkMeters`·`walkMinutes`·`toward`·`trainDestination`은 안내 문장(`instructionEn`)에도 들어 있어 고치지 않아도 글로 보인다 | 사실 줄로 따로 보일지 정한다 |
-| 경로 기준 메뉴 | Other routes 시트가 `alternatives`를 탈것 종류 이름(`MODE_LABELS[summary.mode]`)으로 보인다. 5번이 들어가도 그대로 동작한다 | 경로에 `criteria`가 있으면 기준 세 개(Fastest, Fewest transfers, Least walking)를 고르는 메뉴와 경로마다의 기준 이름표를 보인다. 기준 X의 경로는 `[route, ...route.alternatives]`에서 `criteria`에 X가 든 경로다. 맞바꾸기(`routeSwitched`)는 그대로 쓸 수 있다. `criteria`가 없으면(5번 전) 지금 시트를 보인다 |
+| 경로 기준 메뉴 | Other routes 시트가 `alternatives`를 탈것 종류 이름(`MODE_LABELS[summary.mode]`)으로 보인다. 5번이 들어가도 그대로 동작한다 | 경로에 `criteria`가 있으면 기준 세 개(Fastest, Fewest transfers, Least walking)를 고르는 메뉴와 경로마다의 기준 이름표를 보인다. 기준 X의 경로는 `[route, ...route.alternatives]`에서 `criteria`에 X가 든 경로다. 맞바꾸기(`routeSwitched`)는 그대로 쓸 수 있다. `criteria`가 없으면(5번 전) 지금 시트를 보인다. (2026-12-12: 이 메뉴는 안내를 시작하기 전의 경로 추천 화면이 대신한다. ADR-031, 아래 `화면 시안 반영`. 경로를 고르는 규칙은 같다) |
 | 요금 | 경로 기준 메뉴와 단계 화면에 요금이 없다 | `summary.fareWon`이 있으면 경로 총액으로 보인다. `min`과 `max`가 같으면 값 하나, 다르면 범위다. 없으면 요금 줄을 뺀다. 응답에 없는 구간별·결제 수단별·연령별 요금은 만들어 보이지 않는다. 1회권 금액은 계산해 보이지 않는다 (ADR-032) |
 
 #### 화면 시안 반영 (ADR-029, ADR-030, ADR-031, ADR-032)
@@ -798,6 +798,7 @@ export type Route = {
 | `bus_ride` | `Ride 24 stops to Olympic Park` | |
 | `arrive` | `You're at KSPO DOME` | |
 
+- 공연장 이름은 공연장 데이터의 `name.en` 그대로다. KSPO DOME은 `KSPO DOME (Olympic Gymnastics Arena)`라서 실제 제목은 `Walk to KSPO DOME (Olympic Gymnastics Arena)`다. 줄이려면 공연장 데이터(A)에 짧은 이름이 있어야 한다.
 - 목업의 `titleEn`은 옛 문구 그대로다(예: "Board a train bound for 마천 Macheon"). `components/nav/StepCard.test.tsx`가 그 문구를 단언하고 있어 B가 바꾸지 못했다. 실제 응답은 위 규칙을 따른다.
 - 안내 문장(`instructionEn`)과 직원용 문장은 그대로다.
 
