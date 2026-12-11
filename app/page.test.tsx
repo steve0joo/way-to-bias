@@ -9,6 +9,7 @@ import type { PosterScreenProps } from "@/components/prep/PosterScreen";
 import posterMock from "@/mocks/poster.matched.json";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
 import type { PosterReadResult, Route, Subscription } from "@/types/contracts";
+import { saveState } from "@/lib/state/storage";
 import Home from "./page";
 
 const poster = posterMock as PosterReadResult;
@@ -51,12 +52,16 @@ vi.mock("@/components/nav/OriginScreen", () => ({
 }));
 
 vi.mock("@/components/nav/NavigateScreen", () => ({
-  NavigateScreen: ({ simSegmentSec, onArrived, onChangeOrigin }: NavigateScreenProps) => (
+  NavigateScreen: ({ route: followed, stepIndex, simSegmentSec, onArrived, onChangeOrigin, onSwitchRoute }: NavigateScreenProps) => (
     <section>
       <h1>Navigate</h1>
       <p>simSegmentSec {simSegmentSec}</p>
+      <p>
+        Step {stepIndex + 1} of {followed.steps.length}
+      </p>
       <button onClick={() => onArrived()}>arrived</button>
       <button onClick={() => onChangeOrigin()}>change origin</button>
+      <button onClick={() => onSwitchRoute(0)}>switch route 0</button>
     </section>
   ),
 }));
@@ -144,6 +149,16 @@ describe("Home app shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "subscribe on arrival" }));
     expect(screen.getByRole("heading", { name: "Arrival" })).toBeTruthy();
     expect(screen.getByText("AlertBanner @NOVA9_official pollSeconds 60")).toBeTruthy();
+  });
+
+  it("switch route 0 follows the bus route from its first step and switching again returns to the subway route", async () => {
+    saveState(localStorage, { phase: "navigate", venueId: "kspo-dome", origin: route.origin, route, stepIndex: 2, mode: "gps" });
+    render(<Home />);
+    expect(await screen.findByText("Step 3 of 10")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "switch route 0" }));
+    expect(screen.getByText("Step 1 of 7")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "switch route 0" }));
+    expect(screen.getByText("Step 1 of 10")).toBeTruthy();
   });
 
   it("change origin goes back to the origin screen", async () => {

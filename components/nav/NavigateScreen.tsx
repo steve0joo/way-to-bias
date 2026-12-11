@@ -11,6 +11,7 @@ import { routeSegments } from "@/lib/geo/segments";
 import { useHeading } from "@/lib/heading/heading";
 import { simulate, type SimFrame } from "@/lib/sim/simulate";
 import type { MoveMode, Route, SignCheckResult } from "@/types/contracts";
+import { OtherRoutesSheet } from "./OtherRoutesSheet";
 import { SignCheckSheet } from "./SignCheckSheet";
 import { StepCard } from "./StepCard";
 
@@ -23,6 +24,7 @@ export type NavigateScreenProps = {
   onMode(m: MoveMode): void;
   onArrived(): void;
   onChangeOrigin(): void;
+  onSwitchRoute(index: number): void;
 };
 
 type SimState = { fromStep: number; frame: SimFrame };
@@ -36,6 +38,7 @@ export function NavigateScreen({
   onMode,
   onArrived,
   onChangeOrigin,
+  onSwitchRoute,
 }: NavigateScreenProps) {
   const { fix, error } = useGeolocation(mode === "gps");
   const { headingDeg, needsPermission, requestPermission } = useHeading();
@@ -44,6 +47,7 @@ export function NavigateScreen({
   const arrivedRef = useRef(false);
   const [sim, setSim] = useState<SimState | null>(null);
   const [sheetStep, setSheetStep] = useState<number | null>(null);
+  const [routesOpen, setRoutesOpen] = useState(false);
   const lastSignResultRef = useRef<SignCheckResult | null>(null);
   const onStepRef = useRef(onStep);
 
@@ -54,6 +58,7 @@ export function NavigateScreen({
   const step = route.steps[stepIndex];
   const isFirstStep = stepIndex === 0;
   const isLastStep = stepIndex >= route.steps.length - 1;
+  const hasAlternatives = (route.alternatives?.length ?? 0) > 0;
 
   useEffect(() => {
     if (!fix) return;
@@ -125,10 +130,26 @@ export function NavigateScreen({
         )}
         <StepCard step={step} total={route.steps.length} onCheckSign={openSignCheck} />
         <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
+        {hasAlternatives && (
+          <Button variant="secondary" onClick={() => setRoutesOpen(true)}>
+            Other routes
+          </Button>
+        )}
         <Button variant="ghost" onClick={() => onChangeOrigin()}>
           Change start
         </Button>
       </div>
+      {hasAlternatives && (
+        <OtherRoutesSheet
+          route={route}
+          open={routesOpen}
+          onClose={() => setRoutesOpen(false)}
+          onPick={(index) => {
+            setRoutesOpen(false);
+            onSwitchRoute(index);
+          }}
+        />
+      )}
       {step.signCheck && (
         <SignCheckSheet
           key={stepIndex}
