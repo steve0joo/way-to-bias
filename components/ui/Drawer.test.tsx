@@ -136,6 +136,17 @@ describe("Drawer", () => {
     expect(document.activeElement).toBe(handle);
   });
 
+  it("moves focus to the handle when a downward drag or a tap collapses it", () => {
+    const dragged = renderDrawer(true);
+    fireEvent.pointerDown(dragged.handle, { clientY: 200 });
+    fireEvent.pointerUp(dragged.handle, { clientY: 260 });
+    expect(document.activeElement).toBe(dragged.handle);
+    cleanup();
+    const tapped = renderDrawer(true);
+    fireEvent.click(tapped.handle);
+    expect(document.activeElement).toBe(tapped.handle);
+  });
+
   it("ignores Escape when collapsed", () => {
     const { onExpandedChange } = renderDrawer(false);
     fireEvent.keyDown(screen.getByText("Peek text"), { key: "Escape" });
