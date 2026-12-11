@@ -21,12 +21,12 @@ export const SIGN_READ_SYSTEM = [
   "- Never guess text you cannot see clearly. Leave it out.",
 ].join("\n");
 
-const ARROWS = ["left", "right", "up", "down", null];
+export const ARROW_DIRECTIONS = ["left", "right", "up", "down"] as const;
 const ROLES = ["destination", "line", "exit", "instruction", "other"];
 
-/** lib/llm/claude.ts의 validate가 보는 키워드(type, required, properties, items, enum)만 쓴다 */
 export const SIGN_READ_SCHEMA: Record<string, unknown> = {
   type: "object",
+  additionalProperties: false,
   required: ["legible", "texts"],
   properties: {
     legible: { type: "boolean" },
@@ -34,11 +34,12 @@ export const SIGN_READ_SCHEMA: Record<string, unknown> = {
       type: "array",
       items: {
         type: "object",
+        additionalProperties: false,
         required: ["text", "role", "arrow"],
         properties: {
           text: { type: "string" },
           role: { type: "string", enum: ROLES },
-          arrow: { type: ["string", "null"], enum: ARROWS },
+          arrow: { anyOf: [{ type: "string", enum: [...ARROW_DIRECTIONS] }, { type: "null" }] },
         },
       },
     },

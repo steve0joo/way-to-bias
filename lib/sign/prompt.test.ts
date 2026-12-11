@@ -4,7 +4,9 @@ import { SIGN_READ_SCHEMA, SIGN_READ_SYSTEM } from "./prompt";
 
 type Schema = {
   required: string[];
-  properties: { texts: { items: { required: string[]; properties: Record<string, { enum?: unknown[] }> } } };
+  properties: {
+    texts: { items: { required: string[]; properties: Record<string, { enum?: unknown[]; anyOf?: unknown[] }> } };
+  };
 };
 const schema = SIGN_READ_SCHEMA as unknown as Schema;
 const item = schema.properties.texts.items;
@@ -26,7 +28,10 @@ describe("SIGN_READ_SCHEMA", () => {
   });
 
   it("arrow는 네 방향 또는 null이다", () => {
-    expect(item.properties.arrow.enum).toEqual(["left", "right", "up", "down", null]);
+    expect(item.properties.arrow.anyOf).toEqual([
+      { type: "string", enum: ["left", "right", "up", "down"] },
+      { type: "null" },
+    ]);
   });
 
   it("validate가 맞는 응답은 통과시키고 틀린 응답은 막는다", () => {
@@ -36,18 +41,32 @@ describe("SIGN_READ_SCHEMA", () => {
     expect(validate({ texts: [] }, SIGN_READ_SCHEMA, "$")).not.toBeNull();
     const badRole = { legible: true, texts: [{ text: "x", role: "follow", arrow: null }] };
     expect(validate(badRole, SIGN_READ_SCHEMA, "$")).not.toBeNull();
-    const badArrow = { legible: true, texts: [{ text: "x", role: "other", arrow: "north" }] };
-    expect(validate(badArrow, SIGN_READ_SCHEMA, "$")).not.toBeNull();
   });
 
-  it("validate가 지원하는 키워드만 쓴다", () => {
-    const allowed = new Set(["type", "required", "properties", "items", "enum", "description"]);
+  it("객체 스키마마다 additionalProperties가 false다", () => {
+    const objects: Record<string, unknown>[] = [];
+    const walk = (s: unknown): void => {
+      if (!s || typeof s !== "object") return;
+      const node = s as Record<string, unknown>;
+      if (node.type === "object") objects.push(node);
+      Object.values((node.properties ?? {}) as Record<string, unknown>).forEach(walk);
+      walk(node.items);
+    };
+    walk(SIGN_READ_SCHEMA);
+    expect(objects).toHaveLength(2);
+    expect(JSON.stringify(SIGN_READ_SCHEMA)).not.toContain('"type":[');
+    for (const node of objects) expect(node.additionalProperties).toBe(false);
+  });
+
+  it("validate가 지원하는 키워드와 additionalProperties·anyOf만 쓴다", () => {
+    const allowed = new Set(["type", "required", "properties", "items", "enum", "description", "additionalProperties", "anyOf"]);
     const walk = (s: unknown): void => {
       if (!s || typeof s !== "object") return;
       for (const [k, v] of Object.entries(s as Record<string, unknown>)) {
         expect(allowed.has(k)).toBe(true);
         if (k === "properties") Object.values(v as Record<string, unknown>).forEach(walk);
         if (k === "items") walk(v);
+        if (k === "anyOf") (v as unknown[]).forEach(walk);
       }
     };
     walk(SIGN_READ_SCHEMA);

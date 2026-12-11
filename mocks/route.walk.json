@@ -1,0 +1,42 @@
+{
+  "id": "route-mock-walk",
+  "venueId": "kspo-dome",
+  "origin": { "label": "Olympic Park Station", "location": { "lat": 37.5162, "lng": 127.1309 }, "source": "search" },
+  "createdAt": "2026-12-12T16:05:00+09:00",
+  "summary": {
+    "totalMinutes": 9,
+    "transfers": 0,
+    "walkMeters": 600,
+    "lines": [],
+    "mode": "walk"
+  },
+  "path": [
+    { "lat": 37.5162, "lng": 127.1309 },
+    { "lat": 37.5163, "lng": 127.1307 },
+    { "lat": 37.5180, "lng": 127.1290 },
+    { "lat": 37.5194, "lng": 127.1272 }
+  ],
+  "steps": [
+    {
+      "id": "s00", "index": 0, "kind": "walk",
+      "titleEn": "Walk to KSPO DOME",
+      "instructionEn": "Walk about 9 minutes (600 m) into Olympic Park toward KSPO DOME.",
+      "lookFor": [{ "ko": "KSPO DOME", "en": "KSPO DOME" }, { "ko": "체조경기장", "en": "Gymnastics Arena" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "KSPO DOME(체조경기장)이 어디예요?", "en": "Where is KSPO DOME (Gymnastics Arena)?" },
+      "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 3,
+      "advance": "geofence", "radiusM": 80, "dataGaps": []
+    },
+    {
+      "id": "s01", "index": 1, "kind": "arrive",
+      "titleEn": "You're at KSPO DOME",
+      "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+      "lookFor": [],
+      "avoid": [],
+      "staffPhrase": { "ko": "KSPO DOME 입구가 어디예요?", "en": "Where is the KSPO DOME entrance?" },
+      "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 3,
+      "advance": "manual", "dataGaps": []
+    }
+  ],
+  "provider": { "name": "mock", "fetchedAt": "2026-12-12T16:05:00+09:00" }
+}
