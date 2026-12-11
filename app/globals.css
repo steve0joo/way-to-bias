@@ -1,10 +1,5 @@
 @import "tailwindcss";
 
-/*
- * 디자인 토큰 정본 (ADR-013). Iris Blue Venue 어두운 테마만 쓴다.
- * 출처: docs/design/code_596029.html 의 dark-* 토큰. 색을 직접 쓰지 말고 이 이름만 쓴다.
- * 노선 색은 토큰이 아니라 노선 데이터의 값을 인라인 스타일로 쓴다.
- */
 @theme {
   --color-*: initial;
 
@@ -34,6 +29,14 @@
   --color-error-container: #93000a;
   --color-on-error-container: #ffdad6;
 
+  --color-light-glow-violet: #cfc8ff;
+  --color-light-glow-pink: #fbd5ea;
+  --color-light-glow-sky: #cfe4ff;
+  --color-light-card-top: #f5f1e6;
+  --color-light-card-bottom: #e9f1ff;
+  --color-light-poster-ink: #1d1533;
+  --color-light-poster-sun: #f0883e;
+
   /* 판정 색 4가지 고정 (PRD 디자인). follow/not-this-way는 Iris direction-* 값 */
   --color-verdict-follow-bg: #162b1e;
   --color-verdict-follow-text: #6ee79a;
@@ -57,6 +60,9 @@
   --text-title-lg: 1.25rem;
   --text-headline-md: 1.5rem;
   --text-display-md-mobile: 1.75rem;
+  --text-display-lg-mobile: 2.5rem;
+  --text-display-lg-mobile--line-height: 1.05;
+  --text-display-lg-mobile--letter-spacing: -0.03em;
   --text-sign: 1.5rem;
   --text-staff: 2rem;
 
@@ -79,6 +85,29 @@
   /* 모션 */
   --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+[data-theme="light"] {
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-lowest: #ffffff;
+  --color-surface-low: #f7f6fb;
+  --color-surface-container: #f3f2f8;
+  --color-surface-high: #efeef4;
+  --color-surface-highest: #e6e4ee;
+  --color-surface-bright: #ffffff;
+  --color-on-surface: #15141f;
+  --color-on-surface-variant: #5f5d70;
+  --color-outline: #8a8899;
+  --color-outline-variant: #e3e2ec;
+  --color-primary: #5536e0;
+  --color-on-primary: #ffffff;
+  --color-secondary-container: #ebe8ff;
+  --color-on-secondary-container: #3d2fa3;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
 }
 
 body {

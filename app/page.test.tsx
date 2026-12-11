@@ -193,6 +193,30 @@ describe("Home app shell", () => {
   });
 });
 
+describe("Home start screen", () => {
+  it("shows a light start layout with a Demo button and a language picker on the poster screen", async () => {
+    await goTo();
+    expect(screen.getByRole("main").closest("[data-theme]")?.getAttribute("data-theme")).toBe("light");
+    expect(screen.getByRole("button", { name: "Demo" })).toBeTruthy();
+    const language = screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement;
+    expect(language.value).toBe("en");
+    expect([...language.options].map((o) => o.text)).toEqual(["English"]);
+  });
+
+  it("Demo opens the presenter menu", async () => {
+    await goTo();
+    fireEvent.click(screen.getByRole("button", { name: "Demo" }));
+    expect(screen.getByRole("dialog", { name: "Presenter menu" })).toBeTruthy();
+  });
+
+  it("goes back to the dark header without Demo after the poster is confirmed", async () => {
+    await goTo("confirm");
+    expect(screen.getByRole("main").closest("[data-theme]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Demo" })).toBeNull();
+    expect(screen.getByText("Road to Bias")).toBeTruthy();
+  });
+});
+
 describe("Home presenter menu", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());

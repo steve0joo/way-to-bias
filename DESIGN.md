@@ -14,13 +14,13 @@
 
 1. 색·글꼴·간격·모서리·모션은 **토큰 이름으로만** 쓴다. `bg-green-500`, `#hex`, 임의 `px`(`w-[13px]`)를 쓰지 않는다. `--color-*: initial`로 기본 팔레트를 지웠으므로 기본 색 클래스는 동작하지도 않는다.
 2. 예외는 **노선 색**뿐이다. 노선 데이터의 값을 `style={{ backgroundColor }}`로 쓴다.
-3. 어두운 테마 하나만 쓴다. `light-*`를 만들지 않는다.
+3. 어두운 테마 하나만 쓴다. 예외는 P1 시작 화면이고 그 화면만 `[data-theme="light"]`로 표준 토큰을 밝은 값으로 다시 정하고 `Button`·`PhotoButton`의 `soft`를 쓴다. `light-*` 이름의 색 토큰은 배경 번짐과 그림용 장식에만 둔다 (ADR-027).
 4. 판정 색은 4가지로 고정이다: `verdict-follow`(초록), `verdict-not-this-way`(빨강), `verdict-both`(노랑), `verdict-neutral`(회색). 각각 `-bg`와 `-text`가 짝이다.
 5. 한국어 표지 글자는 `text-sign`, 직원용 문장은 `text-staff`(32px 이상)다. 영어는 작게 붙인다.
    - 글자 크기는 폰에서 걸으며 읽는다는 전제로 정했다. 본문, 버튼, 입력칸은 `text-body-md`(16px)다. iOS Safari는 입력칸 글자가 16px보다 작으면 초점이 갈 때 화면을 확대하므로, 입력칸에는 이보다 작은 크기를 쓰지 않는다. 보조 문장은 `text-body-sm`(14px), 라벨은 `text-label-md`(13px)이고, 가장 작은 글자는 `text-label-eyebrow`(12px)다. 크기 토큰은 `rem`이라 사용자가 브라우저 글자 크기를 키우면 함께 커진다.
 6. 터치할 수 있는 요소는 `min-h-touch`(44px) 이상이다.
 7. 공용 부품은 `components/ui/`에만 둔다. 화면에서 같은 모양을 또 만들지 않는다. 새 부품·토큰이 필요하면 소유자(C)에게 요청한다.
-8. `DEMO` 뱃지, 샘플 공지, 시계 뱃지 같은 데모 표시는 만들지 않는다 (ADR-006).
+8. `DEMO` 뱃지, 샘플 공지, 시계 뱃지 같은 데모 표시는 만들지 않는다 (ADR-006). 예외는 P1 시작 화면의 Demo 버튼과 Sample poster다 (ADR-027).
 9. 부품이나 props를 바꾸면 테스트(`*.test.tsx`)와 스토리(`*.stories.tsx`)와 `/dev/ui`를 같은 커밋에서 고친다. 새 부품은 **테스트를 먼저** 쓴다.
 
 ## 토큰
@@ -51,7 +51,7 @@
 | `VerdictBanner` | 표지판 판정 5가지 문구와 색 | 다른 상태 표시 |
 
 **범위 안 (카탈로그)** — PRD 화면에 필요하다.
-`Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `Drawer`(지도 위 이동 화면 서랍. 손잡이 누르기·끌기·Escape로 접고 펼침, 위치는 부모가 정함) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 사진 찍기 또는 고르기. 시연 표지판은 저장된 이미지를 고르므로 카메라만 여는 `capture`를 두지 않는다) · `AppHeader`(화면 맨 위 로고. 길게 누르면 숨은 메뉴, PRD `시연 보조`).
+`Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `Drawer`(지도 위 이동 화면 서랍. 손잡이 누르기·끌기·Escape로 접고 펼침, 위치는 부모가 정함) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 사진 찍기 또는 고르기. 시연 표지판은 저장된 이미지를 고르므로 카메라만 여는 `capture`를 두지 않는다) · `PhotoButton`(P1 시작 화면의 Scan your poster·Choose a photo. `camera`는 뒤 카메라를 바로 연다) · `AppHeader`(화면 맨 위 로고. 길게 누르면 숨은 메뉴, PRD `시연 보조`).
 
 **범위 밖 (ADR-014)** — 만들어만 두었고 어느 화면에서도 쓰지 않는다. 쓰려면 PRD를 먼저 바꾼다.
 `ChatBubble` · `ChatComposer` · `Carousel` · `RadioCard` · `Select` · `SegmentedProgress` · `MapToggle` · `ShareCard`(네이버 연결 대신 일반 링크).

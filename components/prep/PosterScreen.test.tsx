@@ -16,12 +16,13 @@ import { PosterScreen } from "./PosterScreen";
 const image = { imageBase64: "aA==", mediaType: "image/jpeg" };
 
 function upload() {
-  const input = screen.getByLabelText("Upload a poster photo");
+  const input = screen.getByLabelText("Choose a photo");
   fireEvent.change(input, { target: { files: [new File(["x"], "p.jpg", { type: "image/jpeg" })] } });
 }
 
 beforeEach(() => {
   resizeImage.mockResolvedValue(image);
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:poster"), revokeObjectURL: vi.fn() }));
 });
 afterEach(() => {
   cleanup();
@@ -37,7 +38,7 @@ describe("PosterScreen", () => {
     await screen.findByText("Is this your venue?");
     expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
     expect(screen.getByText(matched.evidenceEn)).toBeTruthy();
-    expect(screen.getByText("NOVA9")).toBeTruthy();
+    expect(screen.getByText("Artist").nextElementSibling?.textContent).toBe("NOVA9");
     expect(screen.getByText(/424 Olympic-ro/)).toBeTruthy();
   });
 
@@ -106,7 +107,7 @@ describe("PosterScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: /KSPO DOME/ }));
     expect(onConfirmed).toHaveBeenCalledWith("kspo-dome", needs as PosterReadResult, undefined);
     fireEvent.click(screen.getByRole("button", { name: "None of these" }));
-    expect(screen.getByLabelText("Upload a poster photo")).toBeTruthy();
+    expect(screen.getByLabelText("Choose a photo")).toBeTruthy();
   });
 
   it("stops at an unsupported venue and lists the supported ones", async () => {
@@ -117,7 +118,7 @@ describe("PosterScreen", () => {
     expect(screen.getByText(/Gocheok Sky Dome/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try another poster" }));
-    expect(screen.getByLabelText("Upload a poster photo")).toBeTruthy();
+    expect(screen.getByLabelText("Choose a photo")).toBeTruthy();
   });
 
   it("asks for a clearer photo when unreadable", async () => {
@@ -125,7 +126,7 @@ describe("PosterScreen", () => {
     render(<PosterScreen onConfirmed={vi.fn()} />);
     upload();
     await screen.findByText("Couldn't read the poster. Try a clearer photo.");
-    expect(screen.getByLabelText("Upload a poster photo")).toBeTruthy();
+    expect(screen.getByLabelText("Choose a photo")).toBeTruthy();
   });
 
   it("shows ignored instructions from the poster", async () => {
@@ -156,10 +157,126 @@ describe("PosterScreen", () => {
   });
 });
 
+describe("PosterScreen start", () => {
+  it("opens with a headline and both ways to start", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your concert, from hotel to gate.");
+    expect(screen.getByLabelText("Scan your poster").getAttribute("capture")).toBe("environment");
+    expect(screen.getByLabelText("Choose a photo").hasAttribute("capture")).toBe(false);
+    expect(screen.getByRole("button", { name: "Sample poster" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Have a ticket link?" })).toBeTruthy();
+  });
+
+  it("reads the built-in sample poster like any other photo", async () => {
+    const fetchSample = vi.fn().mockResolvedValue(new Response(new Blob(["x"], { type: "image/png" })));
+    vi.stubGlobal("fetch", fetchSample);
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sample poster" }));
+    await screen.findByText("Is this your venue?");
+    expect(fetchSample).toHaveBeenCalledWith("/sample-poster.png");
+    expect((resizeImage.mock.calls[0][0] as File).name).toBe("sample-poster.png");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
+    vi.unstubAllGlobals();
+  });
+
+  it("says so when the sample poster can't be loaded", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sample poster" }));
+    await screen.findByText("Couldn't load the sample poster.");
+    expect(fetchApi).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the ticket link field on request", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.queryByLabelText("Or paste a ticket link")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Have a ticket link?" }));
+    expect(screen.getByLabelText("Or paste a ticket link")).toBeTruthy();
+  });
+
+  it("sends a photo taken with the camera", async () => {
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Scan your poster"), {
+      target: { files: [new File(["x"], "p.jpg", { type: "image/jpeg" })] },
+    });
+    await screen.findByText("Is this your venue?");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
+  });
+
+  it("says photos are read and not stored", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    expect(screen.getByText("No sign-up. Photos are read and not stored.")).toBeTruthy();
+  });
+
+  it("drops the headline once a poster is being read", async () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Your concert, from hotel to gate." })).toBeNull());
+  });
+});
+
+describe("PosterScreen drop area", () => {
+  const drop = (dataTransfer: object) => fireEvent.drop(screen.getByTestId("poster-drop-area"), { dataTransfer });
+
+  it("reads a poster image dropped on the card stack", async () => {
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    drop({ files: [new File(["x"], "p.jpg", { type: "image/jpeg" })], types: ["Files"], getData: () => "" });
+    await screen.findByText("Is this your venue?");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
+  });
+
+  it("reads a ticket link dropped on the card stack", async () => {
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    const url = "https://nol.yanolja.com/ticket/products/1";
+    drop({ files: [], types: ["text/uri-list"], getData: () => url });
+    await screen.findByText("Is this your venue?");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: { noticeUrl: url } });
+  });
+
+  it("opens the link field with the problem when a dropped link isn't supported", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    drop({ files: [], types: ["text/uri-list"], getData: () => "https://popga.co.kr/popup/12760" });
+    expect((screen.getByLabelText("Or paste a ticket link") as HTMLInputElement).value).toBe("https://popga.co.kr/popup/12760");
+    expect(screen.getByText("This ticket site isn't supported yet.")).toBeTruthy();
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
+
+  it("shows the chosen photo on the stack while it is read", async () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    expect((await screen.findByRole("img", { name: "Your poster" })).getAttribute("src")).toBe("blob:poster");
+    expect(screen.getByRole("status").textContent).toBe("Reading your poster…");
+  });
+
+  it("says it is opening the page while a ticket link is read", async () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    drop({ files: [], types: ["text/uri-list"], getData: () => "https://nol.yanolja.com/ticket/products/1" });
+    expect((await screen.findByRole("status")).textContent).toBe("Opening the ticket page…");
+  });
+
+  it("shows what was read as chips on the stack", async () => {
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    await screen.findByText("Is this your venue?");
+    const chips = screen.getByRole("list", { name: "Read from the poster" });
+    expect([...chips.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["KSPO DOME", "Sat, Dec 12", "NOVA9"]);
+  });
+});
+
 describe("PosterScreen with a ticket link", () => {
   const NOL = "https://nol.yanolja.com/ticket/products/26007138";
 
   function pasteLink(value: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Have a ticket link?" }));
     fireEvent.change(screen.getByLabelText("Or paste a ticket link"), { target: { value } });
   }
 
@@ -190,6 +307,36 @@ describe("PosterScreen with a ticket link", () => {
     pasteLink(NOL);
     fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
     await screen.findByText("Couldn't find the venue on this page.");
+  });
+
+  it("names the ticket sites that work", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Have a ticket link?" }));
+    expect(screen.getByText("Works with NOL Ticket, Interpark and Melon Ticket pages.")).toBeTruthy();
+  });
+
+  it("accepts the http link Interpark shares and sends it as https", async () => {
+    fetchApi.mockResolvedValue(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    pasteLink("http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26013161");
+    fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
+    await screen.findByText("Is this your venue?");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", {
+      method: "POST",
+      body: { noticeUrl: "https://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26013161" },
+    });
+  });
+
+  it("asks for the whole link when the text isn't a link", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    pasteLink("KSPO DOME");
+    expect(screen.getByText("Paste the whole ticket page link.")).toBeTruthy();
+  });
+
+  it("puts the cursor in the link field when it opens", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Have a ticket link?" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Or paste a ticket link"));
   });
 
   it("retries the same link after an error", async () => {

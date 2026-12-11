@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Input } from "@/components/ui/Input";
 import { KoSignChip } from "@/components/ui/KoSignChip";
+import { PhotoButton } from "@/components/ui/PhotoButton";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { VerdictBanner } from "@/components/ui/VerdictBanner";
 import type { SignVerdict } from "@/types/contracts";
@@ -40,6 +42,15 @@ export default function DevUiPage() {
         <Button variant="secondary">Secondary</Button>
         <Button variant="ghost">Ghost</Button>
       </Card>
+      <Card className="flex flex-col gap-gutter-sm">
+        <PhotoButton source="camera" label="Scan your poster" onFile={() => {}} />
+        <PhotoButton source="library" label="Choose a photo" onFile={() => {}} />
+      </Card>
+      <div data-theme="light" className="flex flex-col gap-gutter-sm rounded-lg bg-background p-gutter-lg text-on-surface">
+        <PhotoButton source="library" variant="soft" label="Choose a photo" onFile={() => {}} />
+        <Button variant="soft">Sample poster</Button>
+        <Input label="Or paste a ticket link" value="" onChange={() => {}} />
+      </div>
       <Card className="flex flex-wrap gap-gutter-sm">
         <KoSignChip kind="follow" ko="마천행" en="Macheon" />
         <KoSignChip kind="avoid" ko="하남검단산행" en="Hanam Geomdansan" />
