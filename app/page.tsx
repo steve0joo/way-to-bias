@@ -10,7 +10,13 @@ import { AppHeader } from "@/components/ui/AppHeader";
 import type { AppAction } from "@/lib/state/reducer";
 import type { DemoSettings } from "@/lib/state/storage";
 import { useAppState } from "@/lib/state/useAppState";
-import type { AppState } from "@/types/contracts";
+import type { AppState, Route, VenueId } from "@/types/contracts";
+
+type NavigateState = AppState & { venueId: VenueId; route: Route };
+
+function showsNavigate(state: AppState): state is NavigateState {
+  return state.phase === "navigate" && Boolean(state.venueId) && state.route !== undefined;
+}
 
 function PhaseScreen({
   state,
@@ -21,7 +27,7 @@ function PhaseScreen({
   demo: DemoSettings;
   dispatch(a: AppAction): void;
 }) {
-  const { phase, venueId, route } = state;
+  const { phase, venueId } = state;
 
   if (phase === "poster" || !venueId) {
     return <PosterScreen onConfirmed={(id, poster) => dispatch({ type: "posterConfirmed", venueId: id, poster })} />;
@@ -45,10 +51,10 @@ function PhaseScreen({
       />
     );
   }
-  if (phase === "navigate" && route) {
+  if (showsNavigate(state)) {
     return (
       <NavigateScreen
-        route={route}
+        route={state.route}
         stepIndex={state.stepIndex}
         mode={state.mode}
         simSegmentSec={demo.simSegmentSec}
@@ -72,11 +78,13 @@ export default function Home() {
 
   if (state === null) return null;
 
+  const fillsViewport = showsNavigate(state);
+
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className={fillsViewport ? "flex h-dvh flex-col" : "flex flex-col gap-gutter-md"}>
       <AppHeader title="Road to Bias" />
       {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
-      <main className="px-page-margin">
+      <main className={fillsViewport ? "min-h-0 flex-1" : "px-page-margin"}>
         <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>
     </div>

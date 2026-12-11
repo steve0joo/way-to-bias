@@ -55,7 +55,7 @@ function setup(stepIndex: number, mode: MoveMode = "gps") {
     <NavigateScreen route={route} stepIndex={i} mode={mode} simSegmentSec={6} {...handlers} />
   );
   const utils = render(screenAt(stepIndex));
-  return { ...handlers, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
+  return { ...handlers, root: utils.container.firstElementChild, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
 }
 
 beforeEach(() => {
@@ -71,6 +71,12 @@ afterEach(() => {
 });
 
 describe("NavigateScreen", () => {
+  it("fills the height its parent gives it instead of the whole viewport", () => {
+    const { root } = setup(0);
+    expect(root?.classList.contains("h-full")).toBe(true);
+    expect(root?.classList.contains("h-dvh")).toBe(false);
+  });
+
   it("shows the current step out of the total with Back disabled on the first step", () => {
     setup(0);
     expect(screen.getByText("Step 1 of 10")).toBeTruthy();

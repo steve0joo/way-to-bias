@@ -51,7 +51,7 @@ export function NavigateScreen({ route, stepIndex, mode, onStep, onMode, onArriv
   const me = fix ? { position: fix.position, accuracyM: fix.accuracyM, headingDeg } : null;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-full flex-col">
       <div className="basis-2/5 shrink-0">
         <KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={me} />
       </div>
