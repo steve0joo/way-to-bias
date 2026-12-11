@@ -174,13 +174,54 @@ describe("decideSign BOTH_LISTED 방향", () => {
     expect(r.staffPhrase).toBeUndefined();
   });
 
-  it("avoid에만 화살표가 있으면 방향을 말하지 않는다", () => {
+  it("avoid에만 화살표가 있으면 반대쪽이라고 말한다", () => {
     const r = decide([
       { text: "마천", role: "destination" },
       { text: "방화", role: "destination", arrow: "left" },
     ]);
+    expect(r.verdict).toBe("BOTH_LISTED");
+    expect(r.nextActionEn).toBe(
+      "Not this side. The arrow points to 방화 Banghwa. Go the opposite way, toward 마천 Macheon.",
+    );
     expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
     expect(r.staffPhrase).toBeDefined();
+  });
+
+  it("반대 승강장의 역명판: 화살표가 붙은 avoid 이름과 표지에 적힌 follow 이름을 말한다", () => {
+    const r = decide(
+      [
+        { text: "종로3가", role: "destination", arrow: null },
+        { text: "Jongno 3(sam)-ga", role: "destination", arrow: null },
+        { text: "광화문", role: "destination", arrow: null },
+        { text: "서대문", role: "destination", arrow: "right" },
+        { text: "Seodaemun", role: "destination", arrow: "right" },
+      ],
+      platform,
+    );
+    expect(r.verdict).toBe("BOTH_LISTED");
+    expect(r.nextActionEn).toContain("Not this side");
+    expect(r.nextActionEn).toContain("points to 서대문");
+    expect(r.nextActionEn).toContain("toward 종로3가");
+    expect(r.nextActionEn).not.toContain("마천");
+    expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
+  });
+
+  it("avoid 화살표가 두 방향이면 반대쪽이라고 말하지 않는다", () => {
+    const r = decide([
+      { text: "마천", role: "destination" },
+      { text: "방화", role: "destination", arrow: "left" },
+      { text: "하남검단산", role: "destination", arrow: "right" },
+    ]);
+    expect(r.nextActionEn).toContain("Both are on this side");
+    expect(r.staffPhrase).toBeDefined();
+  });
+
+  it("follow가 avoid와 한 줄에 적혀 화살표를 가지면 반대쪽이라고 말하지 않는다", () => {
+    const r = decide([
+      { text: "방화 방면", role: "destination", arrow: "left" },
+      { text: "하남검단산·마천 방면", role: "destination", arrow: "right" },
+    ]);
+    expect(r.nextActionEn).toContain("Both are on this side");
   });
 
   it("follow 화살표가 두 방향이면 방향을 말하지 않는다", () => {
