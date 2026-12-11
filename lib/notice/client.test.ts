@@ -14,6 +14,23 @@ describe("isAllowedNoticeUrl", () => {
     expect(isAllowedNoticeUrl("https://nol.yanolja.com:8443/")).toBe(false);
     expect(isAllowedNoticeUrl("not a url")).toBe(false);
   });
+
+  it("accepts Interpark and Melon ticket pages", () => {
+    for (const u of [
+      "https://tickets.interpark.com/goods/25000001",
+      "https://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=1",
+      "https://ticket.melon.com/performance/index.htm?prodId=1",
+    ]) {
+      expect(isAllowedNoticeUrl(u)).toBe(true);
+    }
+    expect(isAllowedNoticeUrl("https://ticket.melon.com.evil.com/")).toBe(false);
+  });
+
+  it("rejects sites whose pages the server cannot read", () => {
+    for (const u of ["https://ticket.yes24.com/Perf/1", "https://www.ticketlink.co.kr/product/1", "https://popga.co.kr/popup/12760"]) {
+      expect(isAllowedNoticeUrl(u)).toBe(false);
+    }
+  });
 });
 
 describe("fetchNotice", () => {
