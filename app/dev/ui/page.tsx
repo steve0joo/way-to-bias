@@ -9,7 +9,6 @@ import type { SignVerdict } from "@/types/contracts";
 
 const verdicts: SignVerdict[] = ["FOLLOW", "NOT_THIS_WAY", "BOTH_LISTED", "NO_TARGET", "UNREADABLE"];
 
-// 개발용 부품 목록 (CLAUDE.md 디자인 시스템). 배포 환경에서는 숨긴다.
 export default function DevUiPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
@@ -23,6 +22,7 @@ export default function DevUiPage() {
       <Card className="flex flex-wrap gap-gutter-sm">
         <KoSignChip kind="follow" ko="마천행" en="Macheon" />
         <KoSignChip kind="avoid" ko="하남검단산행" en="Hanam Geomdansan" />
+        <KoSignChip kind="avoid" ko="방화 방면" />
       </Card>
       <StaffPhraseCard ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
       <ErrorState
