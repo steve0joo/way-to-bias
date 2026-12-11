@@ -31,6 +31,35 @@ describe("GuideBanner", () => {
     expect(screen.getByRole("button", { name: "All steps" }).textContent).toContain(`2 / ${steps.length}`);
   });
 
+  it("describes All steps with the current step out of the total", () => {
+    setup(1);
+    const button = screen.getByRole("button", { name: "All steps" });
+    const describedBy = button.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)?.textContent).toBe(`Step 2 of ${steps.length}`);
+  });
+
+  it("moves focus to the current step when the list opens", () => {
+    setup(3);
+    openList();
+    expect(document.activeElement?.getAttribute("aria-current")).toBe("step");
+    expect(document.activeElement?.textContent).toContain(steps[3].titleEn);
+  });
+
+  it("returns focus to All steps after closing the sheet", () => {
+    setup(3);
+    const sheet = openList();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "All steps" }));
+  });
+
+  it("returns focus to All steps after picking a step", () => {
+    setup(3);
+    const sheet = openList();
+    fireEvent.click(within(sheet).getByRole("button", { name: new RegExp(steps[6].titleEn) }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "All steps" }));
+  });
+
   it("shows only the first lookFor sign as a follow chip", () => {
     setup(0);
     const [first, second] = steps[0].lookFor;
