@@ -84,7 +84,7 @@ walk → station_entrance → transit_card → fare_gate → platform_direction 
 
 ### 요약
 
-- `summary.totalMinutes`: `(transit.totalSec + 두 도보의 durationSec) / 60`을 반올림.
+- `summary.totalMinutes`: `transit.totalSec / 60`을 반올림. 도보 시간을 더하지 않는다. 카카오의 총 시간은 출발·도착 도보를 이미 포함한다 (픽스처 2건에서 총 거리 = 단계 거리 합 + 두 도보 거리, 오차 16m 이내).
 - `summary.transfers`: `transit.transfers`. `summary.walkMeters`: 두 도보와 환승 구간의 `distanceM` 합.
 - `summary.lines`: 탄 노선의 `LineRef`를 탄 순서대로, 중복 없이.
 - `id`는 `venue.id`와 `now`로 만든다 (같은 입력이면 같은 값). `createdAt`과 `provider.fetchedAt`은 `now`, `provider.name`은 `providerName`.
@@ -100,7 +100,7 @@ walk → station_entrance → transit_card → fare_gate → platform_direction 
   - 첫 `walk`의 `exitNo` "2", `exit`의 `exitNo` "3" (카카오 도보 안내문은 4번을 말하지만 공연장 데이터가 이긴다. `walk.arrival.gwanghwamun-kspo`를 `arrivalWalk`로 넣어도 "3"이다)
   - `transit_card`와 `fare_gate`가 하나씩
   - `pathIndex`가 줄어들지 않고 모두 `path.length`보다 작다. 지하 단계의 `anchor`가 서로 같다
-  - `summary.transfers` 0, `summary.lines`가 5호선 하나, `provider.name` "kakao"
+  - `summary.transfers` 0, `summary.lines`가 5호선 하나, `provider.name` "kakao", `summary.totalMinutes` 52 (카카오 총 시간 3106초)
 - 홍대→고척 (픽스처 `transit.hongdae-gocheok`, `walk.origin.hongdae-gocheok`, `walk.arrival.hongdae-gocheok`. 공연장은 테스트 안에서 만든 `Venue`: `id: "gocheok-sky-dome"`, `access[0]`은 구일역 2번 출구):
   - `transfer`가 정확히 1개, `transit_card`·`fare_gate`는 첫 승차역에만 1개씩
   - `platform_direction`과 `board`가 2개씩
