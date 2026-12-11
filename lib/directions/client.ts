@@ -47,10 +47,9 @@ export async function kakaoGet(
     clearTimeout(timer);
   }
 
-  // 카카오의 오류 본문은 키를 되돌려 보낼 수 있어 오류 문장에 넣지 않는다
   const errorCode = typeof body === "object" && body !== null && "code" in body ? body.code : undefined;
   if (status === 429 || errorCode === QUOTA_EXCEEDED) {
-    throw new KakaoError("RATE_LIMITED", "Kakao rate limit reached", false);
+    throw new KakaoError("RATE_LIMITED", "Kakao rate limit reached", true);
   }
   if (status < 200 || status >= 300) {
     throw new KakaoError("UPSTREAM_ERROR", `Kakao API error ${status}`, status >= 500);

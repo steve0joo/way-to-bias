@@ -186,7 +186,7 @@ B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는
 
 **카카오 경로 (B, `lib/directions`)** — ADR-001, ADR-015, ADR-016
 - 호출은 `lib/directions/client.ts`의 `fetchTransit(from, to, { restKey, fetch })`(대중교통)와 `fetchWalk(from, to, { restKey, fetch })`(도보)만 한다. `restKey`는 Route Handler가 `KAKAO_REST_KEY`에서 읽어 넘긴다. 응답 JSON을 그대로 돌려주고 해석은 `parseKakao`가 한다.
-- 실패는 `KakaoError{ code, retryable }`로 던진다. 5초 안에 응답이 없으면 요청을 끊고 `UPSTREAM_TIMEOUT`(다시 시도 가능). HTTP 429이거나 본문 `code`가 -10이면 `RATE_LIMITED`. 그 밖의 2xx 아닌 응답, 네트워크 오류, JSON이 아닌 본문은 `UPSTREAM_ERROR`(5xx와 네트워크 오류만 다시 시도 가능). 카카오 오류 본문은 키를 되돌려 보낼 수 있어 오류 문장에 넣지 않는다. Route Handler가 `ApiError`로 바꾼다.
+- 실패는 `KakaoError{ code, retryable }`로 던진다. 5초 안에 응답이 없으면 요청을 끊고 `UPSTREAM_TIMEOUT`(다시 시도 가능). HTTP 429이거나 본문 `code`가 -10이면 `RATE_LIMITED`(다시 시도 가능). 그 밖의 2xx 아닌 응답, 네트워크 오류, JSON이 아닌 본문은 `UPSTREAM_ERROR`(5xx와 네트워크 오류만 다시 시도 가능). 카카오 오류 본문은 키를 되돌려 보낼 수 있어 오류 문장에 넣지 않는다. Route Handler가 `ApiError`로 바꾼다.
 - **영어 이름**: 대중교통 경로를 한국어로 한 번, 같은 좌표에 `lang=en`을 붙여 한 번 부른다 (`fetchTransit`의 옵션에 `lang`을 더한다). 두 응답을 순서로 짝짓는다: `routes[i]` ↔ `routes[i]`, 그 안의 `steps[j]` ↔ `steps[j]`, `stops[k]` ↔ `stops[k]`, `vehicles[k]` ↔ `vehicles[k]`. 한국어 이름은 표지 글자·노선 데이터 맞추기·열린데이터 조회에, 영어 이름은 `KoText.en`에 쓴다.
   - 짝짓기 전에 경로 수, 경로마다의 단계 수와 단계 종류, 단계마다의 정차역 수가 같은지 본다. 하나라도 다르거나 영어 호출이 실패하면 영어 응답 전체를 버리고 한국어 응답만으로 경로를 만든다. 경로 응답은 실패시키지 않는다.
   - 영어 응답을 버렸을 때 `en`은 `data/lines/seoul.json`의 `stationEn`에 있으면 그 값, 없으면 한국어 이름 그대로다. 로마자 변환을 하지 않는다.
