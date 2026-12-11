@@ -1,7 +1,7 @@
 import type { KoText, ReadText, SignCheckResult, SignCheckTarget, SignVerdict } from "@/types/contracts";
 import { normalizeName, splitNames, stripParens } from "./normalize";
 import { signCheckStaffPhrase } from "./signCheckRequest";
-import { exitNumbers, hasLineMark, lineKeys } from "./signKeys";
+import { busNumbers, exitNumbers, hasLineMark, lineKeys } from "./signKeys";
 
 export type ModelReadText = { text: string; role: ReadText["role"]; arrow?: ReadText["arrow"] };
 
@@ -51,8 +51,15 @@ const LINE_KEYS: KeyReader = {
   keysOfName: (name) => [...lineKeys(name.ko, "line"), ...lineKeys(name.en, "line")],
 };
 
+const BUS_KEYS: KeyReader = {
+  keysOfText: (text) => (text.role === "line" || text.role === "other" ? busNumbers(text.text) : null),
+  keysOfPiece: busNumbers,
+  keysOfName: (name) => busNumbers(name.ko),
+};
+
 function keyReaderFor(kind: SignCheckTarget["kind"]): KeyReader {
   if (kind === "exit") return EXIT_KEYS;
+  if (kind === "bus_stop") return BUS_KEYS;
   if (kind === "transfer" || kind === "line") return LINE_KEYS;
   return DESTINATION_KEYS;
 }
@@ -255,10 +262,37 @@ function markerAction(verdict: SignVerdict, items: Classified[], target: SignChe
   }
 }
 
+function busStopAction(verdict: SignVerdict, items: Classified[], target: SignCheckTarget): NextAction {
+  const wanted = target.follow[0].ko;
+  if (verdict === "FOLLOW") {
+    const found = foundFollowName(items, target, BUS_KEYS).ko;
+    return {
+      nextActionEn: `Bus ${found} is listed on this stop sign. Stops with the same name can be on both sides of the road. Check the direction on the map or ask the driver.`,
+      needsStaff: false,
+    };
+  }
+  if (verdict === "UNREADABLE") {
+    return {
+      nextActionEn: `Retake the photo closer and steadier, look for a stop sign with ${wanted}, or ask staff.`,
+      needsStaff: true,
+    };
+  }
+  return {
+    nextActionEn: `This sign does not list bus ${wanted}. Look for a stop sign with ${wanted}, or ask staff.`,
+    needsStaff: true,
+  };
+}
+
+function nextActionFor(verdict: SignVerdict, items: Classified[], target: SignCheckTarget, reader: KeyReader): NextAction {
+  if (reader === DESTINATION_KEYS) return junctionAction(verdict, items, target);
+  if (reader === BUS_KEYS) return busStopAction(verdict, items, target);
+  return markerAction(verdict, items, target);
+}
+
 export function decideSign(reading: ModelSignReading, target: SignCheckTarget): SignCheckResult {
   const reader = keyReaderFor(target.kind);
   const followKeys = keysOf(target.follow, reader);
-  const avoidKeys = keysOf(reader === EXIT_KEYS ? [] : target.avoid, reader);
+  const avoidKeys = keysOf(reader === EXIT_KEYS || reader === BUS_KEYS ? [] : target.avoid, reader);
 
   const items: Classified[] = reading.legible
     ? reading.texts.flatMap((t) => classify(t, followKeys, avoidKeys, reader))
@@ -278,8 +312,7 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
   else if (hasAvoid) verdict = "NOT_THIS_WAY";
   else verdict = "NO_TARGET";
 
-  const { nextActionEn, needsStaff } =
-    reader === DESTINATION_KEYS ? junctionAction(verdict, items, target) : markerAction(verdict, items, target);
+  const { nextActionEn, needsStaff } = nextActionFor(verdict, items, target, reader);
 
   return {
     verdict,

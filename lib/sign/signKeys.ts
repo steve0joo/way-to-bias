@@ -1,11 +1,12 @@
 import type { ReadText } from "@/types/contracts";
-import { normalizeName } from "./normalize";
+import { normalizeName, stripParens } from "./normalize";
 
 const EXIT_TOKEN = /(\d+)\s*[~～∼]\s*(\d+)|\d+(?:-\d+)?/g;
 const MAX_RANGE_LENGTH = 20;
 const LINE_NUMBER = /(\d+)\s*호선|line\s*(\d+)/gi;
 const LINE_MARK = /\d+\s*호선|line\s*\d+/i;
 const PIECE_SEPARATORS = /[·ㆍ・•,/\n]/;
+const BUS_SEPARATORS = /[\s·ㆍ・•,/]+/;
 
 function unique(values: string[]): string[] {
   return [...new Set(values)];
@@ -47,4 +48,13 @@ export function lineKeys(text: string, role: ReadText["role"]): string[] {
       return name === "" ? [] : [name];
     });
   return unique(keys);
+}
+
+export function busNumbers(text: string): string[] {
+  return unique(
+    text
+      .split(BUS_SEPARATORS)
+      .map((piece) => stripParens(piece).toLowerCase())
+      .filter((piece) => piece !== ""),
+  );
 }

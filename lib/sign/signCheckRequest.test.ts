@@ -88,10 +88,41 @@ describe("표지 종류", () => {
     expect(parseSignCheckRequest(body)?.target.kind).toBe(kind);
   });
 
-  it.each(["bus_stop", "other"])("kind %s를 거절한다", (kind) => {
+  it.each(["other"])("kind %s를 거절한다", (kind) => {
     const body = validBody();
     (body.target as Record<string, unknown>).kind = kind;
     expect(parseSignCheckRequest(body)).toBeNull();
+  });
+
+  it("line이 없는 bus_stop을 받는다", () => {
+    const body = validBody();
+    (body.target as Record<string, unknown>).kind = "bus_stop";
+    delete (body.target as Record<string, unknown>).line;
+    const parsed = parseSignCheckRequest(body);
+    expect(parsed?.target.kind).toBe("bus_stop");
+    expect(parsed?.target.line).toBeUndefined();
+  });
+
+  it("line이 있는 bus_stop은 line을 그대로 싣는다", () => {
+    const body = validBody();
+    (body.target as Record<string, unknown>).kind = "bus_stop";
+    expect(parseSignCheckRequest(body)?.target.line).toEqual(boardTarget.line);
+  });
+
+  it("line이 없는 transfer를 거절한다", () => {
+    const body = validBody();
+    (body.target as Record<string, unknown>).kind = "transfer";
+    delete (body.target as Record<string, unknown>).line;
+    expect(parseSignCheckRequest(body)).toBeNull();
+  });
+
+  it("bus_stop의 직원용 문장은 line 없이도 버스 번호로 묻는다", () => {
+    const { line: _line, ...rest } = boardTarget;
+    void _line;
+    expect(signCheckStaffPhrase({ ...rest, kind: "bus_stop", follow: [{ ko: "3413", en: "3413" }], avoid: [] })).toEqual({
+      ko: "3413번 버스 타는 정류장이 어디예요?",
+      en: "Where is the stop for bus 3413?",
+    });
   });
 
   it("line이 없는 exit를 거절한다", () => {

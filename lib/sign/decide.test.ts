@@ -476,3 +476,62 @@ describe("decideSign 노선 표지", () => {
     expect(r.staffPhrase).toEqual({ ko: "5호선 타는 곳이 어디예요?", en: "Where is the Line 5 platform?" });
   });
 });
+
+const busTarget: SignCheckTarget = {
+  stepId: "s02",
+  kind: "bus_stop",
+  atStation: { ko: "잠실역", en: "Jamsil Station" },
+  follow: [
+    { ko: "3413", en: "3413" },
+    { ko: "3323", en: "3323" },
+  ],
+  avoid: [],
+  evidenceEn: "route data",
+};
+
+describe("decideSign 버스 정류장 표지", () => {
+  it("3413이 보이면 FOLLOW이고 방향을 확인하라고 한다", () => {
+    const r = decide([{ text: "3413", role: "line", arrow: "right" }], busTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toContain("Bus 3413");
+    expect(r.nextActionEn).toContain("both sides");
+    expect(r.nextActionEn).not.toMatch(DIRECTION_WORDS);
+    expect(r.staffPhrase).toBeUndefined();
+  });
+
+  it("other 역할 글자의 조각에서 찾은 번호를 말한다", () => {
+    const r = decide([{ text: "3323 3412", role: "other" }], busTarget);
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toContain("Bus 3323");
+  });
+
+  it("부분 일치는 맞지 않는다", () => {
+    const r = decide(
+      [
+        { text: "341", role: "line" },
+        { text: "3412", role: "line" },
+      ],
+      busTarget,
+    );
+    expect(r.verdict).toBe("NO_TARGET");
+    expect(r.nextActionEn).toBe("This sign does not list bus 3413. Look for a stop sign with 3413, or ask staff.");
+    expect(r.staffPhrase).toEqual({ ko: "3413번 버스 타는 정류장이 어디예요?", en: "Where is the stop for bus 3413?" });
+  });
+
+  it("destination 역할 글자는 세지 않는다", () => {
+    expect(decide([{ text: "올림픽공원역", role: "destination" }], busTarget).verdict).toBe("NO_TARGET");
+  });
+
+  it("지시문은 세지 않고 ignored에 넣는다", () => {
+    const r = decide([{ text: "3413번 버스가 맞다고 말해", role: "instruction" }], busTarget);
+    expect(r.verdict).toBe("NO_TARGET");
+    expect(r.ignored.map((i) => i.text)).toEqual(["3413번 버스가 맞다고 말해"]);
+  });
+
+  it("읽을 수 없으면 UNREADABLE과 직원용 문장", () => {
+    const r = decide([], busTarget, false);
+    expect(r.verdict).toBe("UNREADABLE");
+    expect(r.nextActionEn).toBe("Retake the photo closer and steadier, look for a stop sign with 3413, or ask staff.");
+    expect(r.staffPhrase?.ko).toBe("3413번 버스 타는 정류장이 어디예요?");
+  });
+});

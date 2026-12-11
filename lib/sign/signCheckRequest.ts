@@ -9,6 +9,7 @@ const TARGET_KINDS: readonly SignCheckTarget["kind"][] = [
   "exit",
   "transfer",
   "line",
+  "bus_stop",
 ];
 
 type Fields = Record<string, unknown>;
@@ -45,12 +46,20 @@ function parseLine(value: unknown): LineRef | null {
 function parseTarget(value: unknown): SignCheckTarget | null {
   if (!isFields(value) || !isString(value.stepId) || !isString(value.evidenceEn)) return null;
   if (!oneOf(value.kind, TARGET_KINDS)) return null;
-  const line = parseLine(value.line);
+  const line = value.line === undefined && value.kind === "bus_stop" ? undefined : parseLine(value.line);
   const atStation = parseKoText(value.atStation);
   const follow = parseKoTexts(value.follow);
   const avoid = parseKoTexts(value.avoid);
-  if (!line || !atStation || !follow || follow.length === 0 || !avoid) return null;
-  return { stepId: value.stepId, kind: value.kind, line, atStation, follow, avoid, evidenceEn: value.evidenceEn };
+  if (line === null || !atStation || !follow || follow.length === 0 || !avoid) return null;
+  return {
+    stepId: value.stepId,
+    kind: value.kind,
+    ...(line && { line }),
+    atStation,
+    follow,
+    avoid,
+    evidenceEn: value.evidenceEn,
+  };
 }
 
 export function parseSignCheckRequest(body: unknown): SignCheckRequest | null {
@@ -69,6 +78,9 @@ export function signCheckStaffPhrase(target: SignCheckTarget): KoText {
   }
   if (destination && target.kind === "transfer") {
     return { ko: `${destination.ko} 갈아타는 곳이 어디예요?`, en: `Where do I transfer to ${destination.en}?` };
+  }
+  if (destination && target.kind === "bus_stop") {
+    return { ko: `${destination.ko}번 버스 타는 정류장이 어디예요?`, en: `Where is the stop for bus ${destination.en}?` };
   }
   if (destination && target.kind === "line") {
     return { ko: `${destination.ko} 타는 곳이 어디예요?`, en: `Where is the ${destination.en} platform?` };
