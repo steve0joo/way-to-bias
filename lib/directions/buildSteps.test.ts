@@ -674,10 +674,12 @@ describe("buildRoute: 버스가 낀 경로", () => {
     for (const transit of routes) expectWellFormed(build(transit));
   });
 
-  it("지하철만 있는 경로는 ParsedTransitRoute로 넘겨도 mode 말고는 같다", () => {
+  it("지하철만 있는 경로는 ParsedTransitRoute로 넘겨도 mode와 id 말고는 같다", () => {
     const route = build(routes[0]);
+    const old = gwanghwamun();
     expect(route.summary.mode).toBe("subway");
-    expect(route).toEqual(gwanghwamun());
+    expect(route.id).toBe(old.id.replace("-subway-", "-r0-"));
+    expect({ ...route, id: old.id }).toEqual(old);
   });
 });
 

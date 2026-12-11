@@ -19,12 +19,6 @@ export function shouldTryWalkOnly(origin: LatLng, venue: LatLng): boolean {
   return straightDistanceM(origin, venue) <= WALK_ONLY_MAX_STRAIGHT_M;
 }
 
-export function preferWalkOnly(walk: ParsedWalk | null, fastestTransitSec: number | null): boolean {
-  if (walk === null) return false;
-  if (fastestTransitSec === null) return true;
-  return walk.durationSec <= fastestTransitSec;
-}
-
 export function buildWalkRoute(input: {
   origin: Origin;
   venue: Venue;
