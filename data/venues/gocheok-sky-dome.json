@@ -1,0 +1,28 @@
+{
+  "id": "gocheok-sky-dome",
+  "name": { "ko": "고척스카이돔", "en": "Gocheok Sky Dome" },
+  "aliases": ["고척스카이돔", "고척돔", "Gocheok Sky Dome", "Gocheok Skydome"],
+  "address": {
+    "ko": "서울특별시 구로구 경인로 430 (고척동)",
+    "en": "430 Gyeongin-ro, Guro-gu, Seoul"
+  },
+  "location": { "lat": 37.49819, "lng": 126.86707 },
+  "arrivalRadiusM": 80,
+  "access": [
+    {
+      "station": { "ko": "구일", "en": "Guil" },
+      "lines": ["1호선"],
+      "exitNo": "2",
+      "exitLocation": { "lat": 37.49638, "lng": 126.87089 },
+      "walkMinutes": 3
+    }
+  ],
+  "facilities": [],
+  "events": [],
+  "sources": [
+    { "label": "찾아오시는 길 (서울시설공단 고척스카이돔)", "url": "https://www.sisul.or.kr/open_content/skydome/introduce/location.jsp", "checkedAt": "2026-12-10" },
+    { "label": "시설 안내 (서울시설공단 고척스카이돔)", "url": "https://www.sisul.or.kr/open_content/skydome/introduce/facility.jsp", "checkedAt": "2026-12-10" },
+    { "label": "공연장 좌표: OpenStreetMap 고척스카이돔 (Nominatim)", "url": "https://www.openstreetmap.org/search?query=%EA%B3%A0%EC%B2%99%EC%8A%A4%EC%B9%B4%EC%9D%B4%EB%8F%94", "checkedAt": "2026-12-10" },
+    { "label": "구일역 2번 출구, 도보 3분(약 150m): 찾아오시는 길 (서울시설공단). 출구별 좌표가 없어 exitLocation은 구일역 좌표 (크롤러 수집, 2026-12-10)", "url": "https://www.sisul.or.kr/open_content/skydome/introduce/location.jsp", "checkedAt": "2026-12-10" }
+  ]
+}

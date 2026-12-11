@@ -171,7 +171,16 @@ export type LineRef = { id: string; name: KoText; color: string };  // { id: "5"
 
 export type StepKind =
   | "walk" | "station_entrance" | "transit_card" | "fare_gate"
-  | "platform_direction" | "board" | "ride" | "transfer" | "exit" | "arrive";
+  | "platform_direction" | "board" | "ride" | "transfer" | "exit" | "arrive"
+  | "bus_stop" | "bus_board" | "bus_ride";
+
+/** 카카오 버스 단계의 vehicles[] 한 항목 */
+export type BusRef = {
+  name: string;                 // 노선 번호. 카카오 vehicles[].name 그대로
+  type?: string;                // 카카오 vehicles[].type 그대로. 없으면 뺀다
+};
+
+export type RouteMode = "subway" | "bus_and_subway" | "bus" | "walk";   // 카카오 routes[].properties.type + 도보만
 
 /** 갈림길 단계(platform_direction, board)에서 표지판 판정에 넘기는 기준 */
 export type SignCheckTarget = {
@@ -194,13 +203,14 @@ export type RouteStep = {
   avoid: KoText[];              // ✕ 아닌 표지 (갈림길 단계만, 나머지는 [])
   staffPhrase: KoText;          // 직원에게 보여 줄 한국어 문장과 그 뜻
   line?: LineRef;
-  station?: KoText;
+  station?: KoText;              // 버스 단계: 타는 정류장
   exitNo?: string;
   toward?: KoText;              // 방면
   trainDestination?: KoText;    // board: 행선지
   firstStop?: KoText;           // board: 탄 뒤 첫 정거장
-  stopsTotal?: number;          // ride: 내릴 때까지 정거장 수
-  alightAt?: KoText;            // ride, transfer: 내릴 역
+  stopsTotal?: number;          // ride, 버스 단계: 내릴 때까지 정거장(정류장) 수
+  alightAt?: KoText;            // ride, transfer: 내릴 역. 버스 단계: 내릴 정류장
+  buses?: BusRef[];             // bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
   anchor: LatLng;               // 이 단계의 지도 지점
   pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
   advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
@@ -214,10 +224,11 @@ export type Route = {
   venueId: VenueId;
   origin: Origin;
   createdAt: string;
-  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[] };
+  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode };  // lines에는 지하철 노선만
   path: LatLng[];               // 출발지부터 공연장까지 이어진 전체 선. 지도 Polyline과 Simulated walk가 쓴다
   steps: RouteStep[];
   provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
+  alternatives?: Route[];       // 기본 경로 밖의 다른 경로. 항목 안에는 alternatives가 없다
 };
 
 // ── 표지판 판정 — `POST /api/sign-check` (B) ──
@@ -249,11 +260,12 @@ export type QaRequest = {
   venueId: VenueId;
   question: string;
   officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
+  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 예매처 공연 상세 URL. 서버가 이때 실시간으로 읽는다 (ADR-017)
 };
 
 export type Citation = {
-  kind: "venue" | "x_post";
-  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id 또는 XPost.id
+  kind: "venue" | "x_post" | "notice_page";
+  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id, XPost.id 또는 "notice"(공지 페이지)
   quote: string;                // 근거 원문 그대로
   url?: string;
 };
@@ -263,6 +275,7 @@ export type QaAnswer = {
   answerEn: string;
   citations: Citation[];        // grounded면 1개 이상
   staffPhrase?: KoText;         // grounded가 false면 필수: 질문을 한국어로 옮긴 문장
+  noticeStatus?: "read" | "unavailable"; // 요청에 noticeUrl이 있을 때만. unavailable이면 화면이 "Couldn't read the ticket page."를 보인다
 };
 
 // ── 앱 상태와 화면 컴포넌트 (C) ──
@@ -274,6 +287,7 @@ export type AppState = {
   phase: AppPhase;
   venueId?: VenueId;
   poster?: PosterReadResult;
+  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 공연 공지 URL (ADR-017)
   subscription?: Subscription;
   origin?: Origin;
   route?: Route;

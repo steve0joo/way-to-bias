@@ -1,0 +1,95 @@
+{
+  "SearchSTNBySubwayLineInfo": {
+    "list_total_count": 12,
+    "RESULT": {
+      "CODE": "INFO-000",
+      "MESSAGE": "정상 처리되었습니다"
+    },
+    "row": [
+      {
+        "STATION_CD": "T-5-533",
+        "STATION_NM": "광화문",
+        "STATION_NM_ENG": "Gwanghwamun",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-534",
+        "STATION_NM": "종로3가",
+        "STATION_NM_ENG": "Jongno 3(sam)-ga",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-548",
+        "STATION_NM": "올림픽공원",
+        "STATION_NM_ENG": "Olympic Park",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-547",
+        "STATION_NM": "강동",
+        "STATION_NM_ENG": "Gangdong",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-555",
+        "STATION_NM": "마천",
+        "STATION_NM_ENG": "Macheon",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-563",
+        "STATION_NM": "하남검단산",
+        "STATION_NM_ENG": "Hanam Geomdansan",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-5-510",
+        "STATION_NM": "방화",
+        "STATION_NM_ENG": "Banghwa",
+        "LINE_NUM": "05호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-2-239",
+        "STATION_NM": "홍대입구",
+        "STATION_NM_ENG": "Hongik Univ.",
+        "LINE_NUM": "02호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-2-238",
+        "STATION_NM": "합정",
+        "STATION_NM_ENG": "Hapjeong",
+        "LINE_NUM": "02호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-2-234",
+        "STATION_NM": "신도림",
+        "STATION_NM_ENG": "Sindorim",
+        "LINE_NUM": "02호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-1-140",
+        "STATION_NM": "신도림",
+        "STATION_NM_ENG": "Sindorim",
+        "LINE_NUM": "01호선",
+        "FR_CODE": ""
+      },
+      {
+        "STATION_CD": "T-1-142",
+        "STATION_NM": "구일",
+        "STATION_NM_ENG": "Guil",
+        "LINE_NUM": "01호선",
+        "FR_CODE": ""
+      }
+    ]
+  }
+}

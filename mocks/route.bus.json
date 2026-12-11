@@ -1,0 +1,103 @@
+{
+  "id": "route-mock-bus",
+  "venueId": "kspo-dome",
+  "origin": { "label": "Gwanghwamun Square", "location": { "lat": 37.5726, "lng": 126.9769 }, "source": "preset" },
+  "createdAt": "2026-12-12T16:05:00+09:00",
+  "summary": {
+    "totalMinutes": 70,
+    "transfers": 0,
+    "walkMeters": 750,
+    "lines": [],
+    "mode": "bus"
+  },
+  "path": [
+    { "lat": 37.5726, "lng": 126.9769 },
+    { "lat": 37.5718, "lng": 126.9760 },
+    { "lat": 37.5660, "lng": 127.0090 },
+    { "lat": 37.5450, "lng": 127.0560 },
+    { "lat": 37.5290, "lng": 127.0950 },
+    { "lat": 37.5172, "lng": 127.1220 },
+    { "lat": 37.5180, "lng": 127.1250 },
+    { "lat": 37.5194, "lng": 127.1272 }
+  ],
+  "steps": [
+    {
+      "id": "s00", "index": 0, "kind": "walk",
+      "titleEn": "Walk to the Sejong Center bus stop",
+      "instructionEn": "Walk about 100 m to the Sejong Center bus stop.",
+      "lookFor": [{ "ko": "세종문화회관", "en": "Sejong Center" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "세종문화회관 버스 정류장이 어디예요?", "en": "Where is the Sejong Center bus stop?" },
+      "station": { "ko": "세종문화회관", "en": "Sejong Center" },
+      "anchor": { "lat": 37.5718, "lng": 126.9760 }, "pathIndex": 1,
+      "advance": "geofence", "radiusM": 30, "dataGaps": []
+    },
+    {
+      "id": "s01", "index": 1, "kind": "bus_stop",
+      "titleEn": "Go to the Sejong Center bus stop",
+      "instructionEn": "Wait at the stop named 세종문화회관 Sejong Center.",
+      "lookFor": [{ "ko": "세종문화회관", "en": "Sejong Center" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "세종문화회관 버스 정류장이 어디예요?", "en": "Where is the Sejong Center bus stop?" },
+      "station": { "ko": "세종문화회관", "en": "Sejong Center" }, "alightAt": { "ko": "올림픽공원", "en": "Olympic Park" }, "stopsTotal": 24,
+      "anchor": { "lat": 37.5718, "lng": 126.9760 }, "pathIndex": 1,
+      "advance": "geofence", "radiusM": 30, "dataGaps": []
+    },
+    {
+      "id": "s02", "index": 2, "kind": "transit_card",
+      "titleEn": "Get your transit card ready",
+      "instructionEn": "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+      "lookFor": [{ "ko": "교통카드", "en": "Transit card" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "교통카드는 어디서 사거나 충전해요?", "en": "Where can I buy or top up a transit card?" },
+      "station": { "ko": "세종문화회관", "en": "Sejong Center" },
+      "anchor": { "lat": 37.5718, "lng": 126.9760 }, "pathIndex": 1,
+      "advance": "manual", "dataGaps": []
+    },
+    {
+      "id": "s03", "index": 3, "kind": "bus_board",
+      "titleEn": "Take bus 301 or 3412",
+      "instructionEn": "Either bus works. Get on whichever comes first and tap your card.",
+      "lookFor": [{ "ko": "301", "en": "301" }, { "ko": "3412", "en": "3412" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "이 버스 올림픽공원 가요?", "en": "Does this bus go to Olympic Park?" },
+      "station": { "ko": "세종문화회관", "en": "Sejong Center" }, "alightAt": { "ko": "올림픽공원", "en": "Olympic Park" }, "stopsTotal": 24,
+      "buses": [{ "name": "301", "type": "간선" }, { "name": "3412", "type": "지선" }],
+      "anchor": { "lat": 37.5718, "lng": 126.9760 }, "pathIndex": 1,
+      "advance": "manual", "dataGaps": []
+    },
+    {
+      "id": "s04", "index": 4, "kind": "bus_ride",
+      "titleEn": "Ride 24 stops to Olympic Park",
+      "instructionEn": "Stay on for 24 stops and get off at 올림픽공원 Olympic Park. Tap your card again when you get off.",
+      "lookFor": [{ "ko": "올림픽공원", "en": "Olympic Park" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "올림픽공원에서 내려요. 알려 주세요.", "en": "I get off at Olympic Park. Please tell me when." },
+      "station": { "ko": "세종문화회관", "en": "Sejong Center" }, "alightAt": { "ko": "올림픽공원", "en": "Olympic Park" }, "stopsTotal": 24,
+      "buses": [{ "name": "301", "type": "간선" }, { "name": "3412", "type": "지선" }],
+      "anchor": { "lat": 37.5172, "lng": 127.1220 }, "pathIndex": 5,
+      "advance": "geofence", "radiusM": 30, "dataGaps": []
+    },
+    {
+      "id": "s05", "index": 5, "kind": "walk",
+      "titleEn": "Walk to KSPO DOME",
+      "instructionEn": "Walk about 9 minutes into Olympic Park toward KSPO DOME.",
+      "lookFor": [{ "ko": "KSPO DOME", "en": "KSPO DOME" }, { "ko": "체조경기장", "en": "Gymnastics Arena" }],
+      "avoid": [],
+      "staffPhrase": { "ko": "KSPO DOME(체조경기장)이 어디예요?", "en": "Where is KSPO DOME (Gymnastics Arena)?" },
+      "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 7,
+      "advance": "geofence", "radiusM": 80, "dataGaps": []
+    },
+    {
+      "id": "s06", "index": 6, "kind": "arrive",
+      "titleEn": "You're at KSPO DOME",
+      "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+      "lookFor": [],
+      "avoid": [],
+      "staffPhrase": { "ko": "KSPO DOME 입구가 어디예요?", "en": "Where is the KSPO DOME entrance?" },
+      "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 7,
+      "advance": "manual", "dataGaps": []
+    }
+  ],
+  "provider": { "name": "mock", "fetchedAt": "2026-12-12T16:05:00+09:00" }
+}

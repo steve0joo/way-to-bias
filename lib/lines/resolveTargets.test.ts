@@ -1,0 +1,145 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import type { InoutTag, WeekTag } from "./client";
+import { createTargetResolver, type RideQuery, type SeoulDeps } from "./resolveTargets";
+
+function fixture(name: string): unknown {
+  return JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/seoul", `${name}.json`), "utf8"));
+}
+
+const TIMETABLES: Record<string, string> = {
+  "T-5-533|1": "timetable.gwanghwamun.1",
+  "T-5-533|2": "timetable.gwanghwamun.2",
+  "T-5-548|1": "timetable.olympicpark.1",
+  "T-5-548|2": "timetable.olympicpark.2",
+};
+
+function fakeDeps(overrides: Partial<SeoulDeps> = {}) {
+  const fetchStationList = vi.fn(async () => fixture("stations"));
+  const fetchTimetable = vi.fn(async (stationCd: string, _weekTag: WeekTag, inoutTag: InoutTag) => {
+    const name = TIMETABLES[`${stationCd}|${inoutTag}`];
+    return name ? fixture(name) : fixture("timetable.nodata");
+  });
+  return { fetchStationList, fetchTimetable, ...overrides };
+}
+
+const RIDE: RideQuery = { lineName: "5호선", from: "광화문", to: "올림픽공원", next: "종로3가", expressOnly: false };
+const WEEKDAY = "2026-12-10T15:00:00+09:00";
+const SATURDAY = "2026-12-12T15:00:00+09:00";
+
+const kos = (list: { ko: string }[]) => list.map((t) => t.ko);
+
+describe("createTargetResolver", () => {
+  it("deps가 null이면 노선 데이터로 계산한다", async () => {
+    const result = await createTargetResolver(null)(RIDE, WEEKDAY);
+    expect(result.source).toBe("line-data");
+    expect(kos(result.branch.follow)).toEqual(["마천"]);
+    expect(result.branch.evidenceEn.startsWith("Seoul Open Data")).toBe(false);
+  });
+
+  it("시간표에서 광화문→올림픽공원 기준을 찾는다", async () => {
+    const result = await createTargetResolver(fakeDeps())(RIDE, WEEKDAY);
+    expect(result.source).toBe("timetable");
+    expect(kos(result.branch.follow)).toEqual(["마천"]);
+    expect(kos(result.branch.avoid)).toEqual(expect.arrayContaining(["하남검단산", "방화"]));
+    expect(kos(result.platform.follow)).toContain("종로3가");
+    expect(result.branch.evidenceEn.startsWith("Seoul Open Data")).toBe(true);
+    expect(result.branch.line?.id).toBe("5");
+    expect(result.branch.dataGaps).toEqual([]);
+  });
+
+  it("토요일이면 모든 시간표 호출의 weekTag가 2다", async () => {
+    const deps = fakeDeps();
+    await createTargetResolver(deps)(RIDE, SATURDAY);
+    expect(deps.fetchTimetable).toHaveBeenCalledTimes(4);
+    for (const call of deps.fetchTimetable.mock.calls) expect(call[1]).toBe("2");
+  });
+
+  it("역 목록 1번, 시간표 4번 부르고 같은 구간을 다시 물으면 더 부르지 않는다", async () => {
+    const deps = fakeDeps();
+    const resolve = createTargetResolver(deps);
+    await resolve(RIDE, WEEKDAY);
+    expect(deps.fetchStationList).toHaveBeenCalledTimes(1);
+    expect(deps.fetchTimetable).toHaveBeenCalledTimes(4);
+    const again = await resolve(RIDE, WEEKDAY);
+    expect(again.source).toBe("timetable");
+    expect(deps.fetchStationList).toHaveBeenCalledTimes(1);
+    expect(deps.fetchTimetable).toHaveBeenCalledTimes(4);
+  });
+
+  it("같은 구간을 동시에 물어도 호출은 한 번씩이다", async () => {
+    const deps = fakeDeps();
+    const resolve = createTargetResolver(deps);
+    await Promise.all([resolve(RIDE, WEEKDAY), resolve(RIDE, WEEKDAY)]);
+    expect(deps.fetchStationList).toHaveBeenCalledTimes(1);
+    expect(deps.fetchTimetable).toHaveBeenCalledTimes(4);
+  });
+
+  it("역 목록 호출이 실패하면 노선 데이터로 가고, 다음 호출에서 다시 시도한다", async () => {
+    const deps = fakeDeps();
+    deps.fetchStationList.mockRejectedValueOnce(new Error("down"));
+    const resolve = createTargetResolver(deps);
+    const first = await resolve(RIDE, WEEKDAY);
+    expect(first.source).toBe("line-data");
+    const second = await resolve(RIDE, WEEKDAY);
+    expect(second.source).toBe("timetable");
+    expect(deps.fetchStationList).toHaveBeenCalledTimes(2);
+  });
+
+  it("시간표 호출 하나가 실패하면 노선 데이터로 간다", async () => {
+    const deps = fakeDeps();
+    deps.fetchTimetable.mockRejectedValueOnce(new Error("timeout"));
+    const result = await createTargetResolver(deps)(RIDE, WEEKDAY);
+    expect(result.source).toBe("line-data");
+    expect(kos(result.branch.follow)).toEqual(["마천"]);
+  });
+
+  it("역 목록이 해석되지 않으면 노선 데이터로 간다", async () => {
+    const deps = fakeDeps({ fetchStationList: vi.fn(async () => ({ broken: true })) });
+    const result = await createTargetResolver(deps)(RIDE, WEEKDAY);
+    expect(result.source).toBe("line-data");
+  });
+
+  it("역 코드가 없는 노선은 시간표를 부르지 않고 노선 데이터의 dataGaps를 그대로 준다", async () => {
+    const deps = fakeDeps();
+    const result = await createTargetResolver(deps)(
+      { lineName: "신분당선", from: "강남", to: "양재", next: "양재", expressOnly: false },
+      WEEKDAY,
+    );
+    expect(deps.fetchTimetable).not.toHaveBeenCalled();
+    expect(result.source).toBe("line-data");
+    expect(result.branch.dataGaps).toContain("trainDestination");
+  });
+
+  it("내리는 역 시간표가 INFO-200이면 노선 데이터로 간다", async () => {
+    const deps = fakeDeps();
+    deps.fetchTimetable.mockImplementation(async (stationCd: string, _w: WeekTag, inoutTag: InoutTag) =>
+      stationCd === "T-5-548" ? fixture("timetable.nodata") : fixture(TIMETABLES[`${stationCd}|${inoutTag}`]),
+    );
+    const result = await createTargetResolver(deps)(RIDE, WEEKDAY);
+    expect(result.source).toBe("line-data");
+  });
+
+  it("행선지 영어 이름은 역 목록의 STATION_NM_ENG를 쓴다", async () => {
+    const stations = fixture("stations") as { SearchSTNBySubwayLineInfo: { row: Record<string, string>[] } };
+    for (const row of stations.SearchSTNBySubwayLineInfo.row) {
+      if (row.STATION_NM === "마천") row.STATION_NM_ENG = "Macheon Open";
+    }
+    const deps = fakeDeps({ fetchStationList: vi.fn(async () => stations) });
+    const result = await createTargetResolver(deps)(RIDE, WEEKDAY);
+    expect(result.branch.follow[0]).toEqual({ ko: "마천", en: "Macheon Open" });
+  });
+
+  it("어떤 실패에도 reject하지 않는다", async () => {
+    const deps = fakeDeps({
+      fetchStationList: vi.fn(async () => {
+        throw new Error("boom");
+      }),
+      fetchTimetable: vi.fn(async () => {
+        throw new Error("boom");
+      }),
+    });
+    await expect(createTargetResolver(deps)(RIDE, WEEKDAY)).resolves.toMatchObject({ source: "line-data" });
+  });
+});
