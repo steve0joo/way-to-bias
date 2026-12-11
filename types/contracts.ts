@@ -254,6 +254,29 @@ export type SignCheckResult = {
   staffPhrase?: KoText;         // UNREADABLE, NO_TARGET, 오류일 때 필수
 };
 
+// ── 공식 공지 찾기 — `POST /api/notices` (A) ──
+
+export type NoticeCategory = "entry" | "ticket" | "md" | "schedule" | "other";
+
+export type OfficialNotice = {
+  id: string;                   // 주소에서 코드가 만든다. 예: "weverse:boynextdoor:35805", "nol:26007138"
+  url: string;                  // 공식 공지 주소 (위버스 공지, 위버스 샵 공지, NOL 공연 상세)
+  title: string;                // 검색 결과 제목
+  category: NoticeCategory;     // 제목·인용 글자로 코드가 정한다
+  quotes: string[];             // 웹 검색 도구가 인용한 원문 그대로. 1개 이상
+  foundAt: string;              // 찾은 시각 (ISO)
+};
+
+export type NoticesRequest = {
+  venueId: VenueId;
+  artist?: string;
+  eventTitle?: string;
+  dates?: string[];
+  noticeUrl?: string;
+};
+
+export type NoticesResponse = { notices: OfficialNotice[] };
+
 // ── 질의응답 — `POST /api/qa` (A) ──
 
 export type QaRequest = {
@@ -261,11 +284,12 @@ export type QaRequest = {
   question: string;
   officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
   noticeUrl?: string;           // P1에서 팬이 붙여 넣은 예매처 공연 상세 URL. 서버가 이때 실시간으로 읽는다 (ADR-017)
+  officialNotices?: OfficialNotice[]; // 앱이 /api/notices로 받아 저장해 둔 공식 공지 (최대 10개)
 };
 
 export type Citation = {
-  kind: "venue" | "x_post" | "notice_page";
-  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id, XPost.id 또는 "notice"(공지 페이지)
+  kind: "venue" | "x_post" | "notice_page" | "official_notice";
+  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id, XPost.id, "notice"(공지 페이지) 또는 OfficialNotice.id
   quote: string;                // 근거 원문 그대로
   url?: string;
 };

@@ -120,3 +120,44 @@ describe("ArrivalScreen", () => {
     expect(p.onSubscribed).toHaveBeenCalledWith(subscription);
   });
 });
+
+describe("ArrivalScreen official notices", () => {
+  const saved = [
+    {
+      id: "weverse:nova9:10001",
+      url: "https://weverse.io/nova9/notice/10001",
+      title: "NOVA9 Entry Guide",
+      category: "entry" as const,
+      quotes: ["입장 시 본인 확인"],
+      foundAt: "2026-12-12T09:00:00.000Z",
+    },
+  ];
+  afterEach(() => localStorage.clear());
+
+  it("lists the saved notices and sends them with a question", async () => {
+    localStorage.setItem("choiae.notices.v1:kspo-dome", JSON.stringify(saved));
+    fetchApi.mockResolvedValue({
+      grounded: true,
+      answerEn: "They check ID.",
+      citations: [{ kind: "official_notice", refId: saved[0].id, quote: "본인 확인", url: saved[0].url }],
+    });
+    renderScreen();
+    expect(screen.getByRole("link", { name: /NOVA9 Entry Guide/ }).getAttribute("href")).toBe(saved[0].url);
+    expect(screen.getByText("Entry")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    await screen.findByText("They check ID.");
+    expect(fetchApi.mock.calls[0][1].body.officialNotices).toEqual(saved);
+    expect(screen.getByText("Official notice")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open notice" })).toBeTruthy();
+  });
+
+  it("says when there are none and finds them again on Refresh notices", async () => {
+    fetchApi.mockResolvedValue({ notices: saved });
+    renderScreen();
+    expect(screen.getByText("Couldn't find official notices.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
+    await screen.findByText("NOVA9 Entry Guide");
+    expect(fetchApi).toHaveBeenCalledWith("/api/notices", expect.objectContaining({ method: "POST" }));
+    expect(fetchApi.mock.calls[0][1].body.venueId).toBe("kspo-dome");
+  });
+});

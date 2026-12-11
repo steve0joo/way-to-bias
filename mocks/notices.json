@@ -1,0 +1,20 @@
+{
+  "notices": [
+    {
+      "id": "weverse:nova9:10001",
+      "url": "https://weverse.io/nova9/notice/10001",
+      "title": "[NOTICE] NOVA9 CONCERT IN SEOUL Entry Guide",
+      "category": "entry",
+      "quotes": ["목업: 입장 시 본인 확인을 진행합니다. 신분증을 지참해 주세요."],
+      "foundAt": "2026-12-12T09:00:00.000Z"
+    },
+    {
+      "id": "nol:99000001",
+      "url": "https://nol.yanolja.com/ticket/products/99000001",
+      "title": "NOVA9 CONCERT IN SEOUL 콘서트 일정 및 예매",
+      "category": "ticket",
+      "quotes": ["목업: 티켓은 1인 4매까지 예매할 수 있습니다."],
+      "foundAt": "2026-12-12T09:00:00.000Z"
+    }
+  ]
+}

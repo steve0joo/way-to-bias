@@ -1,5 +1,5 @@
 import type { NoticePage } from "@/lib/notice/client";
-import type { Citation, Venue, XPost } from "@/types/contracts";
+import type { Citation, OfficialNotice, Venue, XPost } from "@/types/contracts";
 
 export type Ref = { kind: Citation["kind"]; id: string; texts: string[]; url?: string };
 
@@ -7,7 +7,7 @@ const present = (xs: (string | undefined)[]) => xs.filter((x): x is string => Bo
 
 export const NOTICE_REF_ID = "notice";
 
-export function buildRefs(venue: Venue, posts: XPost[], notice?: NoticePage): Map<string, Ref> {
+export function buildRefs(venue: Venue, posts: XPost[], notice?: NoticePage, officialNotices: OfficialNotice[] = []): Map<string, Ref> {
   const refs = new Map<string, Ref>();
   const add = (r: Ref) => refs.set(`${r.kind}:${r.id}`, r);
 
@@ -32,6 +32,7 @@ export function buildRefs(venue: Venue, posts: XPost[], notice?: NoticePage): Ma
   }
   for (const p of posts) add({ kind: "x_post", id: p.id, texts: [p.text], url: p.url });
   if (notice?.text) add({ kind: "notice_page", id: NOTICE_REF_ID, texts: [notice.text], url: notice.url });
+  for (const n of officialNotices) add({ kind: "official_notice", id: n.id, texts: [n.title, ...n.quotes], url: n.url });
   return refs;
 }
 
