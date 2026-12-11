@@ -50,7 +50,7 @@ export type ParsedTransfer = {
 };
 
 export type ParsedTransit = {
-  totalSec: number;
+  totalSec: number;      // routes[].properties.totalTime. 출발·도착 도보 시간을 이미 포함한다
   transfers: number;
   segments: (ParsedRide | ParsedTransfer)[];
 };
