@@ -73,6 +73,7 @@ describe("useAlertPolling", () => {
     const first = renderHook(() => useAlertPolling(sub, { fetcher, intervalMs: 1000 }));
     await flush();
     expect(first.result.current.fresh.map((a) => a.id)).toEqual(["1"]);
+    act(() => first.result.current.acknowledge("1"));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });

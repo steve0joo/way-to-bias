@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { pollFailed, pollRetried, pollStarted, pollSucceeded, type PollState } from "@/lib/alerts/pollState";
+import { pollAcknowledged, pollFailed, pollRetried, pollStarted, pollSucceeded, type PollState } from "@/lib/alerts/pollState";
+import { fetchApi } from "@/lib/http/fetchApi";
 import type { Alert, AlertsResult, Subscription, VenueId } from "@/types/contracts";
 
 export type AlertsQuery = { handle: string; since: string; venueId: VenueId };
@@ -15,6 +16,7 @@ export type AlertPolling = {
   alerts: Alert[];
   fresh: Alert[];
   retry(): void;
+  acknowledge(id: string): void;
 };
 
 type Saved = { since: string; alerts: Alert[] };
@@ -38,11 +40,12 @@ function save(s: Subscription, p: PollState) {
   }
 }
 
-export async function fetchAlertsFromApi(q: AlertsQuery): Promise<AlertsResult> {
-  const params = new URLSearchParams({ handle: q.handle, since: q.since, venueId: q.venueId });
-  const res = await fetch(`/api/alerts?${params}`);
-  if (!res.ok) throw new Error(`alerts ${res.status}`);
-  return (await res.json()) as AlertsResult;
+export function fetchAlertsFromApi(q: AlertsQuery): Promise<AlertsResult> {
+  return fetchApi<AlertsResult>(`/api/alerts?${new URLSearchParams({ handle: q.handle, since: q.since, venueId: q.venueId })}`);
+}
+
+export function savedAlerts(s: Subscription): Alert[] {
+  return load(s)?.alerts ?? [];
 }
 
 const isHidden = () => document.visibilityState === "hidden";
@@ -124,9 +127,17 @@ export function useAlertPolling(
     setRetries((n) => n + 1);
   }, [commit, current]);
 
+  const acknowledge = useCallback(
+    (id: string) => {
+      const s = current();
+      if (s) commit(pollAcknowledged(s, id));
+    },
+    [commit, current],
+  );
+
   const [mounted] = useState(() => (subscription && key ? { key, state: initial(subscription) } : null));
   const shown = snapshot?.key === key ? snapshot : mounted?.key === key ? mounted : null;
   const state = shown?.state ?? null;
-  if (!state) return { status: "off", checkedAt: null, alerts: [], fresh: [], retry };
-  return { status: state.paused ? "paused" : "watching", checkedAt: state.checkedAt, alerts: state.alerts, fresh: state.fresh, retry };
+  if (!state) return { status: "off", checkedAt: null, alerts: [], fresh: [], retry, acknowledge };
+  return { status: state.paused ? "paused" : "watching", checkedAt: state.checkedAt, alerts: state.alerts, fresh: state.fresh, retry, acknowledge };
 }

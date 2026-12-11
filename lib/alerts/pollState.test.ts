@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Alert, AlertsResult } from "@/types/contracts";
-import { MAX_FAILURES, pollFailed, pollRetried, pollStarted, pollSucceeded } from "./pollState";
+import { MAX_FAILURES, pollAcknowledged, pollFailed, pollRetried, pollStarted, pollSucceeded } from "./pollState";
 
 const alert = (id: string): Alert => ({
   id,
@@ -24,12 +24,19 @@ describe("pollState", () => {
     expect(s.since).toBe("T2");
     expect(s.checkedAt).toBe("T2");
     expect(s.alerts.map((a) => a.id)).toEqual(["2", "1"]);
-    expect(s.fresh.map((a) => a.id)).toEqual(["2"]);
+    expect(s.fresh.map((a) => a.id)).toEqual(["2", "1"]);
+  });
+
+  it("keeps fresh alerts until acknowledged", () => {
+    let s = pollSucceeded(pollStarted("T0"), result(["1", "2"], "T1"));
+    s = pollFailed(s);
+    expect(s.fresh.map((a) => a.id)).toEqual(["1", "2"]);
+    expect(pollAcknowledged(s, "1").fresh.map((a) => a.id)).toEqual(["2"]);
   });
 
   it("does not show the same id again", () => {
     let s = pollSucceeded(pollStarted("T0"), result(["1"], "T1"));
-    s = pollSucceeded(s, result(["1"], "T2"));
+    s = pollSucceeded(pollAcknowledged(s, "1"), result(["1"], "T2"));
     expect(s.fresh).toEqual([]);
     expect(s.alerts).toHaveLength(1);
   });

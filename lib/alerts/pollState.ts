@@ -23,12 +23,16 @@ export function pollSucceeded(s: PollState, r: AlertsResult): PollState {
     seen.add(a.id);
     fresh.push(a);
   }
-  return { ...s, since: r.checkedAt, checkedAt: r.checkedAt, alerts: [...fresh, ...s.alerts], fresh, failures: 0, paused: false };
+  return { ...s, since: r.checkedAt, checkedAt: r.checkedAt, alerts: [...fresh, ...s.alerts], fresh: [...fresh, ...s.fresh], failures: 0, paused: false };
 }
 
 export function pollFailed(s: PollState): PollState {
   const failures = s.failures + 1;
-  return { ...s, fresh: [], failures, paused: failures >= MAX_FAILURES };
+  return { ...s, failures, paused: failures >= MAX_FAILURES };
+}
+
+export function pollAcknowledged(s: PollState, id: string): PollState {
+  return { ...s, fresh: s.fresh.filter((a) => a.id !== id) };
 }
 
 export function pollRetried(s: PollState): PollState {
