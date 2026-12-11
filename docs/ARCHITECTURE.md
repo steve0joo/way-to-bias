@@ -11,7 +11,7 @@
 | 지도 | 카카오맵 JavaScript SDK | 확정 (의도 문서) |
 | 출발지 검색 | 카카오 로컬 키워드 검색 | 확정 |
 | LLM·멀티모달 | Claude `claude-opus-5-5` (Anthropic SDK) | 확정 (ADR-003) |
-| X 공식 계정 수집 | xAI Responses API의 `x_search` 도구 (`grok-4.7`) | 확정 (ADR-004) |
+| X 공식 계정 수집 | X API v2 (앱 전용 Bearer, consumer key/secret) | 확정 (ADR-012) |
 | 공연장 | KSPO DOME, 고척스카이돔. 시연 포스터는 DAY6 'The Present'(KSPO DOME, 12/18–20) | 확정 |
 | 프론트·백엔드 | Next.js (App Router) + TypeScript strict + Tailwind CSS, 한 저장소 | 확정 (ADR-005) |
 | 배포 | Vercel (HTTPS 고정 도메인) | 확정 (ADR-005) |
@@ -34,7 +34,7 @@
 │ /api/poster ─────┐                                                                │
 │ /api/qa ─────────┤ lib/llm/claude.ts ──────────→ Claude API (claude-opus-5-5)       │
 │ /api/sign-check ─┘  (모델은 글자·분류만, 판정은 lib/sign/decide.ts 코드)              │
-│ /api/x/accounts, /api/alerts ─ lib/x/client.ts ─→ xAI Responses API (x_search)     │
+│ /api/x/accounts, /api/alerts ─ lib/x/client.ts ─→ X API v2 (users, tweets)         │
 │ /api/directions ─ lib/directions ─→ 카카오 대중교통 경로 + 도보 경로 (REST 키)        │
 │                     └─ lib/lines (data/lines/*.json) 방면·행선지·갈림길 계산          │
 │ /api/places ───── lib/places ────→ 카카오 로컬 키워드 검색 (REST 키)                  │
@@ -82,7 +82,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 
 | 역할 | 맡는 것 | 만드는 순서 | 손대지 않는 것 |
 |---|---|---|---|
-| **A** 출발 전·도착 후 | 포스터, 공식 계정, 알림, 질의응답 화면과 API. `lib/llm/claude.ts`(공용), xAI 연동, 공연장 데이터 2곳 | `lib/llm/claude.ts`(11:00까지 main) → `lib/poster/matchVenue` → `readPoster` → `/api/poster` → `PosterScreen` → `lib/x/client` → `verify` → `signals` → `/api/x/accounts` → `AccountScreen` → `lib/alerts/fetchAlerts` + `verifyAlerts` → `/api/alerts` → `AlertBanner` → 공연장 JSON 2곳 → `lib/qa/answer` + `verifyCitations` → `/api/qa` → `ArrivalScreen` | `app/page.tsx`, 경로·표지판, `components/ui`(가져다 쓰기만) |
+| **A** 출발 전·도착 후 | 포스터, 공식 계정, 알림, 질의응답 화면과 API. `lib/llm/claude.ts`(공용), X API 연동, 공연장 데이터 2곳 | `lib/llm/claude.ts`(11:00까지 main) → `lib/poster/matchVenue` → `readPoster` → `/api/poster` → `PosterScreen` → `lib/x/client` → `verify` → `signals` → `/api/x/accounts` → `AccountScreen` → `lib/alerts/fetchAlerts` + `verifyAlerts` → `/api/alerts` → `AlertBanner` → 공연장 JSON 2곳 → `lib/qa/answer` + `verifyCitations` → `/api/qa` → `ArrivalScreen` | `app/page.tsx`, 경로·표지판, `components/ui`(가져다 쓰기만) |
 | **B** 경로·표지판 | `/api/places`, `/api/directions`, `/api/sign-check`와 그 로직, `data/lines`. 화면은 만들지 않는다 | 픽스처 녹화·영문 역명 → `data/lines/seoul.json` + `lib/lines/direction` → `lib/directions/parseKakao` → `exitFromGuidance` → `buildSteps` → `lib/sign/normalize` → `decide`(순수) → `readSign` → `/api/sign-check` → `/api/places` → 실제 표지판 이미지로 판정 확인 | 화면, 공연장 데이터(읽기만), `lib/llm/claude.ts`(가져다 쓰기만) |
 | **C** 셸·지도·이동 화면 | 스캐폴드와 배포, 앱 흐름, 공용 UI, 카카오맵(파란 점·부채꼴), GPS와 Simulated walk, 단계 카드, 표지판 촬영 시트, `lib/image/resize`(A도 씀), `lib/mock` | 스캐폴드 → `lib/state` → `lib/geo` + `lib/sim` → `components/ui` + `StepCard` + `NavigateScreen` → `KakaoMap` + `BlueDot` + `lib/heading` → GPS·시뮬레이션 연결 → `OriginScreen` + `SignCheckSheet` + `DemoMenu` | A·B의 API 구현과 로직. 스텁은 C가 만들지만 소유자가 가져간 뒤에는 고치지 않는다 |
 
@@ -91,7 +91,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 2. `types/contracts.ts`(이 문서의 TypeScript 블록을 순서대로). `mocks/*.json`은 이미 있는 파일을 그대로 쓴다.
 3. `lib/mock/serveMock.ts` + 테스트. API 스텁 7개는 `serveMock`만 부르고, 각 `route.test.ts`는 "`MOCK_MODE`에서 목업 모양을 돌려준다" 하나를 둔다.
 4. A 소유 화면 스텁 4개(`PosterScreen`, `AccountScreen`, `ArrivalScreen`, `AlertBanner`): props는 계약 그대로, 목업 데이터로 콜백을 부르는 버튼 하나. `lib/llm/claude.ts`는 만들지 않는다.
-5. `.env.example`: `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `KAKAO_REST_KEY`, `NEXT_PUBLIC_KAKAO_JS_KEY`, `XAI_API_KEY`, `XAI_MODEL`, `MOCK_MODE`.
+5. `.env.example`: `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `KAKAO_REST_KEY`, `NEXT_PUBLIC_KAKAO_JS_KEY`, `X_CONSUMER_KEY`, `X_CONSUMER_SECRET`, `MOCK_MODE`.
 6. Vercel 프로젝트 연결·환경변수·배포. 카카오 콘솔 JavaScript SDK 도메인에 `http://localhost:3000`과 배포 도메인 등록.
 
 서로 주고받는 것:
@@ -112,7 +112,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 구성요소 | 하는 일 | 하지 않는 일 |
 |---|---|---|
 | Route Handler (`app/api/*`) | 입력 검사, `MOCK_MODE` 분기, lib 호출, `ApiError` 변환 | 판정 로직, 문장 만들기 |
-| 외부 클라이언트 (`lib/*/client.ts`) | 외부 API 호출. `fetch`를 인자로 받아 테스트에서 바꿔 끼운다. 시간 제한(카카오 5초, Claude 25초, xAI 30초) | 응답 해석 |
+| 외부 클라이언트 (`lib/*/client.ts`) | 외부 API 호출. `fetch`를 인자로 받아 테스트에서 바꿔 끼운다. 시간 제한(카카오 5초, Claude 25초, X API 10초) | 응답 해석 |
 | 순수 로직 (`lib/*`의 나머지) | 파싱, 단계 만들기, 판정, 근거 검증. 입력→출력 함수 | 네트워크, 시간 읽기(시각은 인자로 받는다) |
 | 모델 호출 (`lib/llm/claude.ts` + 각 영역의 `prompt.ts`) | 이미지·글을 읽어 스키마에 맞는 JSON을 낸다 | 최종 판정. 모델 출력은 코드가 검증한 뒤에만 쓴다 |
 | 화면 컴포넌트 | 계약의 props만 받고 자기 API만 부른다 | 다른 사람 API 호출, 전역 상태 직접 수정(콜백으로만) |
@@ -149,10 +149,10 @@ export async function callClaudeJson<T>(args: {
 }): Promise<T>;                       // 스키마 불일치면 1회 재시도 후 throw
 ```
 
-**xAI (A, `lib/x/client.ts`)**
-- `POST https://api.x.ai/v1/responses`, 모델 `XAI_MODEL`(기본 `grok-4.7`), `tools: [{ type: "x_search", allowed_x_handles?, from_date? }]`, 결과 모양은 `text.format`의 `json_schema`로 강제한다. 시간 제한 30초. 응답의 `citations`를 결과와 함께 돌려준다.
-- 계정 검색: 검색어(아티스트명)로 후보 계정과 각 계정의 최근 글을 찾게 한다. 공연장 데이터의 `officialXHandle`과 포스터 속 `@핸들`을 검색어에 함께 넣는다.
-- 알림: `allowed_x_handles: [handle]`, `from_date: since의 UTC 날짜`로 새 글을 찾고, 같은 호출에서 분류와 `titleEn`·`summaryEn`·`quote`까지 받는다.
+**X API v2 (A, `lib/x/client.ts`)** — ADR-012
+- 인증: `X_CONSUMER_KEY`/`X_CONSUMER_SECRET`으로 `POST https://api.x.com/oauth2/token`(Basic 인증, `grant_type=client_credentials`) → Bearer 토큰. 서버 메모리에 캐시하고 401이면 한 번 다시 받는다. 시간 제한 10초.
+- 계정 검색: `GET /2/users/search?query=`(권한이 없으면 포스터 속 `@핸들`·공연장 데이터 `officialXHandle`·직접 입력 핸들만 `GET /2/users/by?usernames=`). `user.fields=verified_type,public_metrics,description,profile_image_url`. 후보마다 `GET /2/users/:id/tweets?max_results=5&tweet.fields=created_at,attachments`.
+- 알림: `GET /2/users/:id/tweets?start_time=<since>` → 새 글을 Claude(`lib/llm/claude.ts`, effort `low`)에 넘겨 분류와 `titleEn`·`summaryEn`·`quote`를 JSON으로 받는다.
 - 확인된 것만 표시하는 규칙은 `데이터 모델`의 공식 계정·알림 항목에 있다.
 
 **카카오맵 SDK (C)**
@@ -165,10 +165,10 @@ export async function callClaudeJson<T>(args: {
 ```
 포스터 사진(JPEG ≤1600px, base64) → POST /api/poster → Claude(글자 읽기, JSON)
   → lib/poster/matchVenue(aliases 비교) → PosterReadResult{venueId}
-→ GET /api/x/accounts?q=아티스트 → xAI Responses(x_search, JSON) → 인용 URL 검증 → XAccountCandidate[]
+→ GET /api/x/accounts?q=아티스트 → X API users search/lookup + 최근 글 → XAccountCandidate[]
   → 팬이 선택 → Subscription{subscribedAt}(localStorage)
   → 앱이 켜져 있는 동안 AlertBanner 폴링 GET /api/alerts?since=
-    → xAI Responses(x_search, allowed_x_handles, from_date, 분류 JSON) → 인용 URL·시각·인용문 검증 → Alert[]
+    → X API user tweets(start_time) → Claude(분류 JSON) → 인용문 검증 → Alert[]
 → Origin(GPS·검색) → POST /api/directions
   → 카카오 대중교통 경로(JSON, 경유역·폴리라인) + 카카오 도보 경로 ×2(출발·도착)
   → lib/lines(방면·행선지·갈림길) → lib/directions/buildSteps → Route{steps, path}
@@ -314,9 +314,9 @@ export type PosterReadResult = {
 export type XPost = {
   id: string;                   // status URL의 숫자 id
   handle: string;               // @ 없이
-  text: string;                 // xAI 검색이 옮긴 본문. 화면에는 "Open on X" 링크를 함께 둔다
-  createdAt: string;            // 글 id에서 계산
-  url: string;                  // xAI 응답 citations에 있는 URL만
+  text: string;                 // X API가 준 원문. 화면에는 "Open on X" 링크를 함께 둔다
+  createdAt: string;            // X API created_at
+  url: string;                  // https://x.com/<handle>/status/<id> (코드가 만든다)
   hasMedia: boolean | null;     // 모르면 null
 };
 
@@ -348,11 +348,11 @@ export type Subscription = {
 ```
 
 확인된 것만 담는다.
-- 글 `url`은 xAI 응답 `citations`에 실제로 있는 `https://x.com/<handle>/status/<id>`만 쓴다. 없는 URL의 글은 버린다.
-- 글 `createdAt`은 모델 답이 아니라 글 id(snowflake)에서 계산한다: `(id >> 22) + 1288834974657` 밀리초.
-- 후보 계정은 `citations`에 그 핸들의 URL이 하나 이상 있을 때만 남긴다.
+- 후보·글은 X API 응답에 있는 것만 쓴다. 모델은 계정 검색에 관여하지 않는다.
+- 글 `url`은 응답의 `id`와 작성자 `username`으로 코드가 만든다. `createdAt`은 응답의 `created_at`이다.
+- `verifiedType`은 `verified_type`, `followers`는 `public_metrics.followers_count`에서 온다. 필드가 없으면 `"unknown"`/`null`.
 - 앱은 공식 계정을 스스로 고르지 않는다. `signalsEn`에 쓸 수 있는 문장: "Handle appears on the poster", "Listed in this show's venue data", "Recent posts found by X search", 그리고 응답에 있을 때만 "Gold checkmark (business)", "2.1M followers". "unknown"을 문장으로 만들지 않는다.
-- 남는 위험: 글 본문은 xAI가 옮긴 것이라 원문과 글자 단위로 대조할 수 없다. 본문을 인용할 때 항상 원문 링크를 함께 보인다.
+- 남는 위험: 사용자 검색 권한이 없으면 핸들을 아는 계정만 후보가 된다. 이때 P2의 "Type the exact @handle." 안내로 진행한다.
 
 ### 알림 — `GET /api/alerts?handle=<핸들>&since=<ISO>&venueId=<id>` (A)
 
@@ -375,8 +375,8 @@ export type AlertsResult = {
 };
 ```
 
-- 첫 호출의 `since`는 `Subscription.subscribedAt`, 그다음은 직전 응답의 `checkedAt`이다. 날짜 필터가 일 단위라서 `createdAt < since`인 글은 코드가 버린다.
-- 서버는 ① `post.url`이 xAI 응답 `citations`에 있고 그 핸들의 status URL인지 ② `quote`가 `post.text`의 부분 문자열인지 ③ `createdAt ≥ since`인지 확인하고, 하나라도 어긋나면 그 알림을 버린다.
+- 첫 호출의 `since`는 `Subscription.subscribedAt`, 그다음은 직전 응답의 `checkedAt`이다. `start_time=since`로 요청하고, 그래도 `createdAt < since`인 글은 코드가 버린다.
+- 서버는 ① `post`가 X API 응답에 있는 그 핸들의 글인지 ② Claude가 낸 `quote`가 `post.text`의 부분 문자열인지 ③ `createdAt ≥ since`인지 확인하고, 하나라도 어긋나면 그 알림을 버린다.
 
 ### 출발지 검색 — `GET /api/places?q=<검색어>` (B)
 
@@ -612,9 +612,9 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | A | `lib/llm/claude.test.ts` | 스키마에 안 맞는 JSON이면 1회 재시도 · 두 번째도 실패면 throw · 이미지 블록 변환 |
 | A | `lib/poster/matchVenue.test.ts` | "KSPO DOME"·"올림픽 체조경기장"·"Gocheok Sky Dome" → matched · "올림픽공원"만 → needs_confirmation · "Jangchung Arena" → unsupported_venue · `null` → unreadable · 대소문자·공백·괄호 무시 |
 | A | `lib/poster/readPoster.test.ts` | 포스터 속 지시문은 `ignoredInstructions`에 들어가고 판정은 장소 글자로만 정해진다 · `suggestedAccountQuery`는 아티스트명 |
-| A | `lib/x/verify.test.ts` | 글 id `2130588258923446272` → 2026-12-09T09:00:00Z · `citations`에 없는 URL의 글은 버림 · 다른 핸들의 status URL은 버림 · 핸들 URL이 하나도 없는 후보는 버림 |
+| A | `lib/x/verify.test.ts` | 응답에 없는 글 id는 버림 · 다른 핸들의 글은 버림 · status URL을 `username`·`id`로 만듦 · `verified_type`·`followers_count`가 없으면 `"unknown"`/`null` |
 | A | `lib/x/signals.test.ts` | 포스터에 핸들 → "Handle appears on the poster" · 공연장 데이터 핸들 → "Listed in this show's venue data" · 인용 글 → "Recent posts found by X search" · 배지·팔로워는 응답에 있을 때만 문장이 생긴다 |
-| A | `lib/x/client.test.ts` | 픽스처 응답과 `citations`를 함께 돌려줌 · 401/429를 `ApiError` 코드로 변환 · 30초 시간 초과 |
+| A | `lib/x/client.test.ts` | consumer key/secret으로 토큰 발급, 캐시, 401이면 1회 재발급 · `users/search` 403이면 핸들 조회로 대체 · 401/429를 `ApiError` 코드로 변환 · 10초 시간 초과 |
 | A | `lib/alerts/verifyAlerts.test.ts` | `quote`가 `post.text`의 부분 문자열이 아니면 버림 · 카테고리가 다섯 가지 밖이면 버림 · 글 시각이 `since` 이전이면 버림 |
 | A | `components/alerts/AlertBanner.test.tsx` | 가짜 타이머 폴링 · 첫 호출 `since` = `subscribedAt`, 다음은 직전 `checkedAt` · 탭이 숨으면 멈춤 · 같은 id는 다시 띄우지 않음 · 알림이 없으면 "Watching @handle" · 3번 연속 실패면 "Alerts paused" |
 | A | `lib/qa/verifyCitations.test.ts` | 없는 `refId` 인용 제거 · `x_post` 인용은 요청의 `officialPosts` 안의 id만 · `quote`가 데이터에 없으면 제거 · 남은 인용이 없으면 `grounded: false`와 `staffPhrase` 필수 |
@@ -640,15 +640,15 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 
 | 항목 | 등급 | 처리 |
 |---|---|---|
-| 외부 API 시간 초과 (카카오 5초, Claude 25초, xAI 30초) | 필수 | `ApiError{code: UPSTREAM_TIMEOUT, retryable: true}` → 화면 Retry + 직원용 문장 |
+| 외부 API 시간 초과 (카카오 5초, Claude 25초, X API 10초) | 필수 | `ApiError{code: UPSTREAM_TIMEOUT, retryable: true}` → 화면 Retry + 직원용 문장 |
 | 카카오 쿼터 초과 (HTTP 400/429, code -10) | 필수 | `RATE_LIMITED` → "Route service is busy" + 직원용 문장. 시연 전날 사용량 확인 |
-| xAI 크레딧 소진·인증 실패·시간 초과 | 필수 | 계정 검색은 오류 표시 + Retry + Skip. 알림은 "Alerts paused" |
-| xAI 답에 인용 없는 글·계정 | 필수 | 버린다 (확인된 것만 표시) |
+| X API 크레딧 소진·인증 실패·429·시간 초과 | 필수 | 계정 검색은 오류 표시 + Retry + Skip. 알림은 "Alerts paused" |
+| 알림 분류 모델이 원문에 없는 `quote`를 냄 | 필수 | 그 알림을 버린다 (확인된 것만 표시) |
 | 모델 출력이 스키마와 다름 | 필수 | 한 번 다시 호출, 그래도 실패면 `UPSTREAM_ERROR` |
 | 사진·포스터 속 지시문 (프롬프트 주입) | 필수 | 모델은 글자와 역할만 낸다. 판정은 코드가 이름 비교로 한다. 지시문은 `ignored`로 보여 주고 판정에 쓰지 않는다 |
 | 양방향 표지에서 틀린 방향 단정 | 필수 | 화살표로 두 쪽이 갈릴 때만 방향을 말한다. 아니면 다음에 확인할 글자와 직원용 문장 (ADR-007) |
 | 근거 없는 답 | 필수 | 질의응답 `refId`·`quote`, 알림 `quote`를 원본과 대조. 통과 못 하면 버리거나 `grounded: false` |
-| API 키 노출 | 필수 | Anthropic·xAI·카카오 REST 키는 서버 환경변수에만. `.env`는 커밋하지 않는다. 클라이언트에는 카카오 JS 키만(도메인 제한) |
+| API 키 노출 | 필수 | Anthropic·X consumer key/secret·카카오 REST 키는 서버 환경변수에만. `.env`는 커밋하지 않는다. 클라이언트에는 카카오 JS 키만(도메인 제한) |
 | 업로드 이미지 크기 | 필수 | 클라이언트에서 1600px JPEG로 줄인다. 서버는 base64 6MB 초과를 `BAD_INPUT`으로 거절 |
 | 실제 공연 포스터 이미지와 구글에서 찾은 표지판 이미지(남의 저작물) | 필수 | 저장소·배포물·목업에 넣지 않는다. 시연에서 입력으로만 쓴다. 테스트는 직접 만든 가상 포스터(NOVA9)와 목 모델 응답으로 한다 |
 | 시연에 목업이 섞임 | 필수 | 시연 영상을 찍기 전에 배포 환경변수의 `MOCK_MODE`가 꺼져 있는지 확인한다 (경로 응답의 `provider.name`이 `mock`이 아님) |
@@ -670,7 +670,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | 영문 역명 — 공공데이터 | 로마자 자동 변환 | — | 서울 열린데이터광장 지하철역 정보(OA-121)에 영문명 필드가 있는지 확인하지 못함 | 미확인 (B가 12/11 오전 확인) |
 | 모델 — `claude-opus-5-5` | `claude-sonnet-5-5`, `claude-haiku-5-5`, 타사 모델 | Claude API 모델 표 (2026-11-03 캐시) | 컨텍스트 1M, $4/$20, 사고 끌 수 없음, effort 기본 `medium`, 강제 tool_choice 불가 | 확인함 (지연 시간은 미측정. 통합 1에서 포스터·판정·질의응답 각 3회) |
 | 표지판 사진 판독 — Claude가 글자·역할·화살표를 읽는다 | 모델이 판정까지 | — | 실제 역에서 폰으로 찍은 사진으로는 확인하지 못함. 글자와 화살표를 맞게 짝짓는지도 미확인. 이전 기획 구현에서는 합성 표지 사진 3장을 2~4초에 읽고 지시문을 가려냈다 (2026-12-10) | 미확인 (구글에서 찾은 실제 표지판 이미지 10장 이상으로 다섯 판정 확인. 폰으로 현장에서 찍은 조건은 확인하지 않는다) |
-| X 수집 — xAI `x_search` | X API v2, Xquik, Bird | xAI 문서 읽기 (2026-12-10) | Responses API, 모델 예시 `grok-4.7`, `allowed_x_handles` 최대 20, 날짜 필터 일 단위, `citations`에 X 글 URL, `text.format` json_schema 지원. 글 1,000건당 $5, 프로필 1,000건당 $10 | 미확인 (응답의 본문·프로필 필드와 지연은 12/11 09:15 호출로 확인) |
+| X 수집 — X API v2 앱 전용 Bearer (ADR-012) | xAI `x_search`, Xquik, Bird | 팀이 X consumer key/secret을 확보 (2026-12-11) | 사용자 조회·타임라인은 배지·팔로워·원문·`created_at`을 구조화해서 준다. 사용자 검색(`/2/users/search`) 권한과 크레딧 단가는 접근 등급에 따라 다름 | 미확인 (12/11 09:15 호출로 확인) |
 | 지도 — 카카오맵 JS SDK | (의도 문서로 고정) | 개발자 문서 | 사용 설정 ON, JavaScript SDK 도메인 등록 필요. Web SDK 일 300,000건 무료(첫 앱). CustomOverlay·Polyline 있음. 지도 회전 공식 지원 확인 못 함 | 확인함 (부채꼴 회전 방식은 추정) |
 | 프레임워크 — Next.js + Vercel | Vite + FastAPI | — | 한 저장소·한 배포, HTTPS 고정 도메인. 버전은 스캐폴드 때 기록 | 미확인 (버전) |
 
@@ -681,7 +681,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | 시연은 발표자 폰 한 대, 동시 사용자 1명 | 확인함 (의도 문서) |
 | 본선 발표는 3분이고 시연은 실제 구동을 찍은 영상으로 보여 준다 (ADR-011) | 확인함 (사용자 답, 2026-12-11) |
 | 영상을 찍는 곳에서 인터넷이 된다 | 미확인 (발표에서는 영상만 보여 주므로 무대 인터넷은 필요 없다) |
-| 카카오 경로 API 일 1,000건, xAI 크레딧, Anthropic 한도가 개발+리허설에 충분 | 미확인 (테스트는 픽스처로만, 실제 호출은 통합 때만) |
+| 카카오 경로 API 일 1,000건, X API 크레딧, Anthropic 한도가 개발+리허설에 충분 | 미확인 (테스트는 픽스처로만, 실제 호출은 통합 때만) |
 | 카카오 무료 쿼터는 계정에서 처음 활성화한 앱에만 있다. 지금 `.env`의 앱은 REST 호출이 되므로 이 앱을 그대로 쓴다 | 확인함 (2026-12-10 호출) |
 | 시연 중 공식 계정이 새 글을 올린다 | 미확인. 안 올리면 "Watching @handle" 상태만 보인다 |
 | 공연장 시설 정보(화장실·팬클럽 부스·MD)를 공식 출처에서 찾을 수 있다 | 미확인 (공식 공연장 페이지에 없음. 공연별 공지에서 찾아야 함) |

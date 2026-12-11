@@ -18,7 +18,7 @@
 |---|---|---|
 | Node.js와 npm | 앱 실행 | https://nodejs.org |
 | Anthropic API 키 | 포스터·표지판 글자 읽기, 질문 답변 | https://console.anthropic.com |
-| xAI API 키 | 공식 X 계정 검색과 새 글 확인 | https://console.x.ai |
+| X API consumer key·secret | 공식 X 계정 검색과 새 글 확인 | https://developer.x.com (앱의 Keys and tokens) |
 | 카카오 REST API 키 | 지하철·도보 경로, 장소 검색 | https://developers.kakao.com |
 | 카카오 JavaScript 키 | 지도 표시 | 위와 같은 카카오 앱 |
 
@@ -40,8 +40,8 @@
    |---|---|
    | `ANTHROPIC_API_KEY` | Anthropic API 키 |
    | `CLAUDE_MODEL` | 비워 두면 `claude-opus-5-5` |
-   | `XAI_API_KEY` | xAI API 키 |
-   | `XAI_MODEL` | 비워 두면 `grok-4.7` |
+   | `X_CONSUMER_KEY` | X API consumer key (API Key) |
+   | `X_CONSUMER_SECRET` | X API consumer secret (API Key Secret) |
    | `KAKAO_REST_KEY` | 카카오 REST API 키 |
    | `NEXT_PUBLIC_KAKAO_JS_KEY` | 카카오 JavaScript 키 |
    | `MOCK_MODE` | 비워 둡니다 (아래 "키 없이 둘러보기" 참고) |
@@ -93,7 +93,7 @@
 | "Location is off" | 브라우저의 위치 권한을 허용하거나, 장소 검색과 Simulated walk를 씁니다 |
 | 방향 표시(부채꼴)가 안 보임 | HTTPS 주소가 아니거나 나침반 권한이 없습니다. iPhone은 **Enable compass**를 누릅니다 |
 | "Route service is busy" | 카카오 경로 API의 하루 사용량(1,000건)을 넘었습니다 |
-| "X search isn't responding right now." | xAI 키나 크레딧을 확인합니다. **Skip**으로 계속 진행할 수 있습니다 |
+| "X search isn't responding right now." | X API 키나 크레딧·접근 등급을 확인합니다. **Skip**으로 계속 진행할 수 있습니다 |
 | "This venue isn't supported yet." | 지원하는 두 공연장이 아닌 포스터입니다 |
 | 화면에 NOVA9가 보임 | `MOCK_MODE`가 켜져 있습니다 |
 
