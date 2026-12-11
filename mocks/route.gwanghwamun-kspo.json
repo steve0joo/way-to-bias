@@ -8,7 +8,8 @@
     "transfers": 0,
     "walkMeters": 850,
     "lines": [{ "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" }],
-    "mode": "subway"
+    "mode": "subway",
+    "fareWon": { "min": 1750, "max": 1750 }
   },
   "path": [
     { "lat": 37.5726, "lng": 126.9769 },
@@ -34,6 +35,7 @@
       "avoid": [],
       "staffPhrase": { "ko": "광화문역 2번 출구가 어디예요?", "en": "Where is Exit 2 of Gwanghwamun Station?" },
       "station": { "ko": "광화문", "en": "Gwanghwamun" }, "exitNo": "2",
+      "walkMeters": 200, "walkMinutes": 3,
       "anchor": { "lat": 37.5710, "lng": 126.9768 }, "pathIndex": 2,
       "advance": "geofence", "radiusM": 30, "dataGaps": []
     },
@@ -130,6 +132,7 @@
       "line": { "id": "5", "name": { "ko": "5호선", "en": "Line 5" }, "color": "#996CAC" },
       "stopsTotal": 17,
       "alightAt": { "ko": "올림픽공원", "en": "Olympic Park" },
+      "station": { "ko": "광화문", "en": "Gwanghwamun" }, "trainDestination": { "ko": "마천", "en": "Macheon" },
       "anchor": { "lat": 37.5162, "lng": 127.1309 }, "pathIndex": 9,
       "advance": "manual", "dataGaps": []
     },
@@ -151,6 +154,7 @@
       "lookFor": [{ "ko": "KSPO DOME", "en": "KSPO DOME" }, { "ko": "체조경기장", "en": "Gymnastics Arena" }],
       "avoid": [],
       "staffPhrase": { "ko": "KSPO DOME(체조경기장)이 어디예요?", "en": "Where is KSPO DOME (Gymnastics Arena)?" },
+      "walkMeters": 650, "walkMinutes": 7,
       "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 12,
       "advance": "geofence", "radiusM": 80, "dataGaps": []
     },
@@ -198,6 +202,7 @@
           "avoid": [],
           "staffPhrase": { "ko": "세종문화회관 버스 정류장이 어디예요?", "en": "Where is the Sejong Center bus stop?" },
           "station": { "ko": "세종문화회관", "en": "Sejong Center" },
+          "walkMeters": 100, "walkMinutes": 2,
           "anchor": { "lat": 37.5718, "lng": 126.9760 }, "pathIndex": 1,
           "advance": "geofence", "radiusM": 30, "dataGaps": []
         },
@@ -254,6 +259,7 @@
           "lookFor": [{ "ko": "KSPO DOME", "en": "KSPO DOME" }, { "ko": "체조경기장", "en": "Gymnastics Arena" }],
           "avoid": [],
           "staffPhrase": { "ko": "KSPO DOME(체조경기장)이 어디예요?", "en": "Where is KSPO DOME (Gymnastics Arena)?" },
+          "walkMeters": 650, "walkMinutes": 9,
           "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 7,
           "advance": "geofence", "radiusM": 80, "dataGaps": []
         },

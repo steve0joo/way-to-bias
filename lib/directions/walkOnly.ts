@@ -35,7 +35,7 @@ export function buildWalkRoute(input: {
   const minutes = Math.max(1, Math.round(walk.durationSec / 60));
   const meters = Math.round(walk.distanceM / 10) * 10;
   const drafts = [
-    venueWalkStep(venue, lastIndex, `Walk about ${minutes} min (${meters} m) to ${venue.name.en}.`),
+    venueWalkStep(venue, lastIndex, `Walk about ${minutes} min (${meters} m) to ${venue.name.en}.`, walk),
     arriveStep(venue, lastIndex),
   ];
   const steps: RouteStep[] = drafts.map((d, index) => ({ id: `s${String(index).padStart(2, "0")}`, index, ...d }));

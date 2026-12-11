@@ -24,6 +24,7 @@
       "lookFor": [{ "ko": "KSPO DOME", "en": "KSPO DOME" }, { "ko": "체조경기장", "en": "Gymnastics Arena" }],
       "avoid": [],
       "staffPhrase": { "ko": "KSPO DOME(체조경기장)이 어디예요?", "en": "Where is KSPO DOME (Gymnastics Arena)?" },
+      "walkMeters": 600, "walkMinutes": 9,
       "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 3,
       "advance": "geofence", "radiusM": 80, "dataGaps": []
     },

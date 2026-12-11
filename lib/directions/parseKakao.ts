@@ -20,9 +20,12 @@ export type ParsedTransfer = {
   durationSec: number;
 };
 
+export type ParsedFare = { min: number; max: number };
+
 export type ParsedTransit = {
   totalSec: number;
   transfers: number;
+  fare?: ParsedFare;
   segments: (ParsedRide | ParsedTransfer)[];
 };
 
@@ -45,6 +48,7 @@ export type ParsedTransitRoute = {
   totalSec: number;
   totalDistanceM: number;
   transfers: number;
+  fare?: ParsedFare;
   segments: ParsedSegment[];
 };
 
@@ -127,6 +131,15 @@ function parseSegment(step: Obj): ParsedRide | ParsedTransfer | null {
   return null;
 }
 
+function parseFare(fare: unknown): ParsedFare | null {
+  if (!isObj(fare)) return null;
+  const value = num(fare.value);
+  if (value !== null) return { min: value, max: value };
+  const min = num(fare.min);
+  const max = num(fare.max);
+  return min !== null && max !== null ? { min, max } : null;
+}
+
 export function parseTransit(raw: unknown): ParsedTransit | null {
   if (!isObj(raw) || raw.status !== "OK") return null;
   const routes = objArray(raw.routes);
@@ -153,7 +166,8 @@ export function parseTransit(raw: unknown): ParsedTransit | null {
     if (!seg) return null;
     segments.push(seg);
   }
-  return { totalSec, transfers, segments };
+  const fare = parseFare(chosen.properties.fare);
+  return { totalSec, transfers, ...(fare ? { fare } : {}), segments };
 }
 
 function busRef(vehicle: Obj): BusRef | null {
@@ -224,7 +238,9 @@ function parseTransitRoute(route: Obj, index: number): ParsedTransitRoute | null
   const steps = objArray(route.steps);
   if (mode === null || totalSec === null || totalDistanceM === null || transfers === null || !steps) return null;
   const segments = parseRouteSegments(steps);
-  return segments ? { index, mode, totalSec, totalDistanceM, transfers, segments } : null;
+  if (!segments) return null;
+  const fare = parseFare(route.properties.fare);
+  return { index, mode, totalSec, totalDistanceM, transfers, ...(fare ? { fare } : {}), segments };
 }
 
 export function parseTransitRoutes(raw: unknown): ParsedTransitRoute[] | null {

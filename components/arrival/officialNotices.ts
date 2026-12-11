@@ -26,9 +26,18 @@ export function saveNotices(venueId: VenueId, notices: OfficialNotice[]): void {
   localStorage.setItem(noticesKey(venueId), JSON.stringify(notices));
 }
 
+export const pendingNoticesKey = (venueId: VenueId) => `choiae.notices.pending.v1:${venueId}`;
+
+let requestCount = 0;
+
 export async function requestNotices(req: NoticesRequest, fetcher: Fetcher = fetchApi): Promise<OfficialNotice[]> {
+  const ticket = `${Date.now()}-${++requestCount}`;
+  localStorage.setItem(pendingNoticesKey(req.venueId), ticket);
   const res = await fetcher<NoticesResponse>("/api/notices", { method: "POST", body: req });
   const notices = Array.isArray(res?.notices) ? res.notices : [];
-  saveNotices(req.venueId, notices);
+  if (localStorage.getItem(pendingNoticesKey(req.venueId)) === ticket) {
+    saveNotices(req.venueId, notices);
+    localStorage.removeItem(pendingNoticesKey(req.venueId));
+  }
   return notices;
 }

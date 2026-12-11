@@ -1,0 +1,88 @@
+{
+  "sections": [
+    {
+      "topic": "which",
+      "tabEn": "Which",
+      "titleEn": "How to pay",
+      "facts": [
+        { "mark": "no", "textEn": "Foreign-issued bank cards do not work at subway gates or on bus card readers." },
+        { "mark": "note", "textEn": "The base subway fare by card is 1,550 won (up to 10 km)." }
+      ],
+      "options": [
+        {
+          "id": "tmoney",
+          "nameEn": "T-money card",
+          "facts": [
+            { "mark": "step", "textEn": "Buy it and top it up with Korean won cash only." },
+            { "mark": "note", "textEn": "The card costs from 3,000 won." },
+            { "mark": "note", "textEn": "Refunding the leftover balance has a 500 won fee." }
+          ]
+        },
+        {
+          "id": "single_ticket",
+          "nameEn": "Single-journey ticket",
+          "facts": [
+            { "mark": "no", "textEn": "Subway only." },
+            { "mark": "note", "textEn": "It costs the card fare plus 100 won." },
+            { "mark": "note", "textEn": "A 500 won deposit is added. You get it back at the station where you get off." },
+            { "mark": "yes", "textEn": "Newer ticket machines accept foreign cards." }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "top_up",
+      "tabEn": "Top up",
+      "titleEn": "Top up T-money",
+      "sign": { "ko": "교통카드 충전", "en": "Card top-up" },
+      "facts": [
+        { "mark": "yes", "textEn": "Top up with Korean won cash." },
+        { "mark": "no", "textEn": "Foreign-issued cards are not accepted for top-ups." },
+        { "mark": "note", "textEn": "Refunding the leftover balance has a 500 won fee." }
+      ]
+    },
+    {
+      "topic": "ticket",
+      "tabEn": "Ticket",
+      "titleEn": "Single-journey ticket",
+      "sign": { "ko": "승차권 발매기", "en": "Ticket machine" },
+      "facts": [
+        { "mark": "no", "textEn": "Subway only." },
+        { "mark": "note", "textEn": "The fare is the card fare plus 100 won." },
+        { "mark": "note", "textEn": "A 500 won deposit is added to the price." },
+        { "mark": "yes", "textEn": "Newer ticket machines accept foreign cards." }
+      ]
+    },
+    {
+      "topic": "refund",
+      "tabEn": "Refund",
+      "titleEn": "Get your deposit back",
+      "facts": [
+        { "mark": "step", "textEn": "Use a deposit refund machine in the station where you get off." },
+        { "mark": "note", "textEn": "You get the 500 won deposit back." }
+      ]
+    },
+    {
+      "topic": "bus",
+      "tabEn": "Bus",
+      "titleEn": "Paying on the bus",
+      "facts": [
+        { "mark": "step", "textEn": "Tap your card at the front door when you get on." },
+        { "mark": "step", "textEn": "Tap again at the back door when you get off." },
+        { "mark": "note", "textEn": "If you do not tap when you get off, you get no transfer discount." },
+        { "mark": "no", "textEn": "Many buses do not take cash." },
+        { "mark": "no", "textEn": "Single-journey tickets are for the subway only." }
+      ]
+    }
+  ],
+  "sources": [
+    { "label": "Korea Tourism Organization", "url": "https://english1.visitkorea.or.kr/enu/TRP/TP_ENG_8_1_1.jsp", "checkedAt": "2026-12-12" },
+    { "label": "Korea Tourism Organization", "url": "https://english1.visitkorea.or.kr/enu/TRP/TP_ENG_5_1.jsp", "checkedAt": "2026-12-12" },
+    { "label": "Visit Seoul", "url": "https://english.visitseoul.net/getting-around-seoul", "checkedAt": "2026-12-12" },
+    { "label": "Visit Seoul", "url": "https://english.visitseoul.net/transportation/subway", "checkedAt": "2026-12-12" },
+    { "label": "T-money", "url": "https://pay.tmoney.co.kr/ncs/pct/ugd/ReadFrgnGd.dev", "checkedAt": "2026-12-12" },
+    { "label": "Seoul Metro", "url": "http://www.seoulmetro.co.kr/en/page.do?menuIdx=719", "checkedAt": "2026-12-12" },
+    { "label": "Seoul Metro", "url": "http://www.seoulmetro.co.kr/en/page.do?menuIdx=644", "checkedAt": "2026-12-12" },
+    { "label": "Seoul Metropolitan Government", "url": "https://english.seoul.go.kr/service/movement/public-transportation/", "checkedAt": "2026-12-12" }
+  ]
+}
