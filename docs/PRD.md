@@ -1,6 +1,6 @@
 # PRD: 최애보러가는길 (본선 시연판)
 
-버전: v8.1 (2026-12-12)
+버전: v9.0 (2026-12-12)
 
 <!-- 작성 규칙: `{...}` 안내 문장은 "충분한 답"의 기준이다. 기준을 채운 내용으로 `{...}`를 통째로 바꾼다. (required) 섹션은 지우지 않는다. 모르는 내용은 지어내지 말고 `전제`에 미확인으로 적거나 `열린 질문`에 올린다. -->
 
@@ -154,7 +154,7 @@
 |---|---|---|---|
 | `FOLLOW` | Follow this sign | 초록 | Board this train. |
 | `NOT_THIS_WAY` | Not this way | 빨강 | Do not board. Wait for a train marked 마천 Macheon. |
-| `BOTH_LISTED` | This sign shows both ways | 노랑 | 따라갈 글자에 화살표가 있고 같은 화살표의 피할 글자가 없을 때(역명판처럼 따라갈 쪽에만 화살표가 있어도 된다): Go right, the side marked 마천 Macheon. 그렇지 않을 때: Both are on this side. Check the train display for 마천 Macheon. (+직원용 문장) |
+| `BOTH_LISTED` | This sign shows both ways | 노랑 | 따라갈 글자에 화살표가 있고 같은 화살표의 피할 글자가 없을 때(역명판처럼 따라갈 쪽에만 화살표가 있어도 된다): Go right, the side marked 마천 Macheon. 피할 글자에만 화살표가 있을 때(반대 승강장의 역명판): Not this side. The arrow points to 방화 Banghwa. Go the opposite way, toward 마천 Macheon. (+직원용 문장) 그 밖의 경우: Both are on this side. Check the train display for 마천 Macheon. (+직원용 문장) |
 | `NO_TARGET` | No sign for your direction here | 회색 | Look for a sign with 마천 Macheon, or ask staff. (+직원용 문장) |
 | `UNREADABLE` | Can't read this sign | 회색 | Retake the photo closer and steadier, or ask staff. (+직원용 문장) |
 
@@ -307,6 +307,7 @@
 
 | 버전 | 날짜 | 변경한 섹션 | 구분 | 요약 |
 |---|---|---|---|---|
+| v9.0 | 2026-12-12 | `유저 플로우 > 7. S1` 판정 표 | 수정 | `BOTH_LISTED`에서 피할 글자에만 화살표가 있으면 반대쪽이라고 말한다(ADR-020, 사용자 결정 2026-12-12) |
 | v8.1 | 2026-12-12 | `전제` | 수정 | "서울 열린데이터의 시간표로 행선지를 찾을 수 있다"를 미확인에서 확인함으로 바꿈. 발급한 인증키로 실제 호출해 확인했다 (2026-12-12) |
 | v8.0 | 2026-12-12 | `목표 > 필수 제약`, `유저 플로우 > 1. P1·8. A1`, `핵심 기능 1` | 수정 | 공연장이 정해지면 공지 에이전트가 공식 공지(위버스·예매처)를 찾아 인용 원문과 주소를 저장하고, A1이 그 공지로 답하며 "Official notices" 목록을 보인다. 그리고 P1을 포스터 사진 또는 예매처 공연 상세 URL 중 하나로 시작하게 바꿈. 티켓 링크로 시작하면 페이지의 장소 글자로 같은 코드가 공연장을 판정하고, 그 주소를 공지 URL로 저장한다. 아주 긴 상세 이미지는 위쪽만 잘라 읽는다 (사용자 결정 2026-12-12, ADR-019) |
 | v7.0 | 2026-12-12 | `유저 플로우 > 7. S1` 판정 표, `전제` | 수정 | `BOTH_LISTED`에서 따라갈 글자에만 화살표가 있어도 방향을 말한다(ADR-018, 사용자 결정 2026-12-12). 전제에 표지 종류·현장 촬영 조건 미확인 행을 더하고 열린데이터 인증키 발급 상태를 고침 |

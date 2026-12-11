@@ -4,9 +4,9 @@ import { exitFromGuidance } from "./exitFromGuidance";
 
 export type ParsedRide = {
   kind: "ride";
-  lineName: string; // vehicles[0].name. 예: "5호선"
-  trainTypes: string[]; // vehicles[].type을 중복 없이. 예: ["일반"], ["급행"], ["일반", "급행"]
-  stops: string[]; // 승차역부터 하차역까지. 괄호 부기를 뗀 이름
+  lineName: string;
+  trainTypes: string[];
+  stops: string[];
   points: LatLng[];
   distanceM: number;
   durationSec: number;
@@ -14,14 +14,14 @@ export type ParsedRide = {
 
 export type ParsedTransfer = {
   kind: "transfer";
-  station: string; // 환승역. 괄호 부기를 뗀 이름
+  station: string;
   points: LatLng[];
   distanceM: number;
   durationSec: number;
 };
 
 export type ParsedTransit = {
-  totalSec: number; // routes[].properties.totalTime. 출발·도착 도보 시간을 이미 포함한다
+  totalSec: number;
   transfers: number;
   segments: (ParsedRide | ParsedTransfer)[];
 };
@@ -49,9 +49,9 @@ export type ParsedTransitRoute = {
 export type ParsedWalk = {
   distanceM: number;
   durationSec: number;
-  points: LatLng[]; // 모든 leg·step의 path.points를 순서대로 이은 것
-  guidance: string[]; // 단계별 안내문 원문
-  exitNo: string | null; // 안내문 중 처음 나오는 출구 번호
+  points: LatLng[];
+  guidance: string[];
+  exitNo: string | null;
 };
 
 type Obj = Record<string, unknown>;
@@ -72,7 +72,6 @@ function objArray(v: unknown): Obj[] | null {
   return Array.isArray(v) && v.every(isObj) ? v : null;
 }
 
-/** 카카오 path.points([경도, 위도][])를 LatLng[]로 바꾼다 */
 function points(path: unknown): LatLng[] | null {
   if (!isObj(path) || !Array.isArray(path.points)) return null;
   const out: LatLng[] = [];
@@ -126,7 +125,6 @@ function parseSegment(step: Obj): ParsedRide | ParsedTransfer | null {
   return null;
 }
 
-/** 지하철만으로 가는 첫 경로를 고른다. 그런 경로가 없거나 status가 OK가 아니면 null */
 export function parseTransit(raw: unknown): ParsedTransit | null {
   if (!isObj(raw) || raw.status !== "OK") return null;
   const routes = objArray(raw.routes);
@@ -234,7 +232,6 @@ export function parseTransitRoutes(raw: unknown): ParsedTransitRoute[] | null {
   return parsed.length > 0 ? parsed : null;
 }
 
-/** status가 OK가 아니거나 경로가 없으면 null */
 export function parseWalk(raw: unknown): ParsedWalk | null {
   if (!isObj(raw) || raw.status !== "OK" || !isObj(raw.route)) return null;
   const { route } = raw;

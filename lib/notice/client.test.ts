@@ -62,4 +62,9 @@ describe("fetchNotice section", () => {
     const f = vi.fn().mockResolvedValue(page("<nav>마이 찜</nav><h3>필수 확인 사항</h3><p>입장 팔찌</p>"));
     expect((await fetchNotice(URL_OK, { fetch: f })).text).toBe("필수 확인 사항 입장 팔찌");
   });
+
+  it("returns the whole page when asked, so the venue line at the top is kept", async () => {
+    const f = vi.fn().mockResolvedValue(page("<h1>BOYNEXTDOOR</h1><p>장소 KSPO DOME</p><h3>필수 확인 사항</h3><p>입장 팔찌</p>"));
+    expect((await fetchNotice(URL_OK, { fetch: f, wholePage: true })).text).toBe("BOYNEXTDOOR 장소 KSPO DOME 필수 확인 사항 입장 팔찌");
+  });
 });

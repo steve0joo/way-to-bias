@@ -28,7 +28,7 @@ export function isAllowedNoticeUrl(raw: string): boolean {
 
 export async function fetchNotice(
   url: string,
-  { fetch: f = fetch, timeoutMs = 10000 }: { fetch?: typeof fetch; timeoutMs?: number } = {},
+  { fetch: f = fetch, timeoutMs = 10000, wholePage = false }: { fetch?: typeof fetch; timeoutMs?: number; wholePage?: boolean } = {},
 ): Promise<NoticePage> {
   if (!isAllowedNoticeUrl(url)) throw new NoticeError("BAD_INPUT", "This ticket site isn't supported yet.", false);
 
@@ -47,7 +47,8 @@ export async function fetchNotice(
       if (!(res.headers.get("content-type") ?? "").includes("text/html")) {
         throw new NoticeError("UPSTREAM_ERROR", "The ticket page is not a web page.", false);
       }
-      return { url, text: pickNoticeSection(extractText(await res.text())) };
+      const text = extractText(await res.text());
+      return { url, text: wholePage ? text : pickNoticeSection(text) };
     }
     throw new NoticeError("UPSTREAM_ERROR", "The ticket page redirected too many times.", false);
   } catch (e) {

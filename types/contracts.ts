@@ -81,7 +81,7 @@ export type Venue = {
 
 // ── 포스터 판독 — `POST /api/poster` (A) ──
 
-export type PosterReadRequest = ImageInput;
+export type PosterReadRequest = ImageInput | { noticeUrl: string }; // 둘 중 하나만. 티켓 링크면 서버가 페이지를 읽어 같은 코드로 판정한다 (ADR-019)
 
 export type PosterStatus = "matched" | "needs_confirmation" | "unsupported_venue" | "unreadable";
 

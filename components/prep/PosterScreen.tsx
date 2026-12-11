@@ -13,7 +13,7 @@ import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
 import { isAllowedNoticeUrl } from "@/lib/notice/client";
 import { getVenue, VENUES } from "@/lib/venues";
-import type { ApiError, ImageInput, PosterReadResult, VenueId } from "@/types/contracts";
+import type { ApiError, ImageInput, PosterReadRequest, PosterReadResult, VenueId } from "@/types/contracts";
 import { preparePoster } from "./posterImage";
 
 export type PosterScreenProps = {
@@ -23,27 +23,38 @@ export type PosterScreenProps = {
 type View =
   | { kind: "idle"; message?: string }
   | { kind: "reading" }
-  | { kind: "read"; poster: PosterReadResult }
-  | { kind: "error"; error: ApiError["error"]; image: ImageInput };
+  | { kind: "read"; poster: PosterReadResult; fromLink: boolean }
+  | { kind: "error"; error: ApiError["error"]; request: PosterReadRequest };
 
 const UNSUPPORTED_NOTICE = "This ticket site isn't supported yet.";
 
 export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [view, setView] = useState<View>({ kind: "idle" });
   const [noticeUrl, setNoticeUrl] = useState("");
+  const [link, setLink] = useState("");
 
   const trimmedUrl = noticeUrl.trim();
   const noticeProblem = trimmedUrl && !isAllowedNoticeUrl(trimmedUrl) ? UNSUPPORTED_NOTICE : null;
 
-  async function send(image: ImageInput) {
+  const trimmedLink = link.trim();
+  const linkProblem = trimmedLink && !isAllowedNoticeUrl(trimmedLink) ? UNSUPPORTED_NOTICE : null;
+
+  async function send(request: PosterReadRequest) {
     setView({ kind: "reading" });
+    const fromLink = "noticeUrl" in request;
     try {
-      setView({ kind: "read", poster: await fetchApi<PosterReadResult>("/api/poster", { method: "POST", body: image }) });
+      setView({ kind: "read", poster: await fetchApi<PosterReadResult>("/api/poster", { method: "POST", body: request }), fromLink });
     } catch (e) {
       const error: ApiError["error"] =
         e instanceof ApiRequestError ? e.error : { code: "INTERNAL", messageEn: "Something went wrong. Please try again.", retryable: true };
-      setView({ kind: "error", error, image });
+      setView({ kind: "error", error, request });
     }
+  }
+
+  function submitLink() {
+    if (!trimmedLink || linkProblem) return;
+    setNoticeUrl(trimmedLink);
+    void send({ noticeUrl: trimmedLink });
   }
 
   async function onFile(file: File) {
@@ -74,6 +85,25 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
     <>
       {message && <p role="status" className="text-body-md text-on-surface">{message}</p>}
       <UploadDropzone label="Upload a poster photo" onFile={onFile} />
+      <form
+        className="flex flex-col gap-gutter-xs"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submitLink();
+        }}
+      >
+        <Input
+          label="Or paste a ticket link"
+          value={link}
+          onChange={setLink}
+          inputMode="url"
+          placeholder="https://nol.yanolja.com/ticket/products/…"
+        />
+        {linkProblem && <p className="text-body-sm text-error">{linkProblem}</p>}
+        <Button type="submit" variant="secondary" disabled={!trimmedLink || Boolean(linkProblem)}>
+          Use this link
+        </Button>
+      </form>
     </>
   );
 
@@ -83,11 +113,12 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
       {view.kind === "idle" && upload(view.message)}
       {view.kind === "reading" && <Skeleton lines={4} />}
       {view.kind === "error" && (
-        <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase} onRetry={() => void send(view.image)} />
+        <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase} onRetry={() => void send(view.request)} />
       )}
       {view.kind === "read" && (
         <PosterResult
           poster={view.poster}
+          fromLink={view.fromLink}
           noticeUrl={noticeUrl}
           noticeProblem={noticeProblem}
           onNoticeUrl={setNoticeUrl}
@@ -102,6 +133,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
 
 function PosterResult({
   poster,
+  fromLink,
   noticeUrl,
   noticeProblem,
   onNoticeUrl,
@@ -110,6 +142,7 @@ function PosterResult({
   upload,
 }: {
   poster: PosterReadResult;
+  fromLink: boolean;
   noticeUrl: string;
   noticeProblem: string | null;
   onNoticeUrl(v: string): void;
@@ -117,7 +150,9 @@ function PosterResult({
   onRestart(): void;
   upload(message?: string): React.ReactNode;
 }) {
-  if (poster.status === "unreadable") return upload("Couldn't read the poster. Try a clearer photo.");
+  if (poster.status === "unreadable") {
+    return upload(fromLink ? "Couldn't find the venue on this page." : "Couldn't read the poster. Try a clearer photo.");
+  }
 
   const venue = poster.venueId ? getVenue(poster.venueId) : undefined;
   const noticeField = (
