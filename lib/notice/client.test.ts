@@ -56,3 +56,10 @@ describe("fetchNotice", () => {
     await expect(fetchNotice(URL_OK, { fetch: f })).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
   });
 });
+
+describe("fetchNotice section", () => {
+  it("returns only the notice section of the page", async () => {
+    const f = vi.fn().mockResolvedValue(page("<nav>마이 찜</nav><h3>필수 확인 사항</h3><p>입장 팔찌</p>"));
+    expect((await fetchNotice(URL_OK, { fetch: f })).text).toBe("필수 확인 사항 입장 팔찌");
+  });
+});

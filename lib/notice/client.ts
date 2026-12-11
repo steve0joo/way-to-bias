@@ -1,4 +1,4 @@
-import { extractText } from "./extract";
+import { extractText, pickNoticeSection } from "./extract";
 
 export const ALLOWED_NOTICE_HOSTS = ["nol.yanolja.com"];
 const MAX_REDIRECTS = 3;
@@ -47,7 +47,7 @@ export async function fetchNotice(
       if (!(res.headers.get("content-type") ?? "").includes("text/html")) {
         throw new NoticeError("UPSTREAM_ERROR", "The ticket page is not a web page.", false);
       }
-      return { url, text: extractText(await res.text()) };
+      return { url, text: pickNoticeSection(extractText(await res.text())) };
     }
     throw new NoticeError("UPSTREAM_ERROR", "The ticket page redirected too many times.", false);
   } catch (e) {

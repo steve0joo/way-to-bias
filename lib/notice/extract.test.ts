@@ -16,3 +16,17 @@ describe("extractText", () => {
     expect(extractText(`<p>${"가".repeat(MAX_NOTICE_CHARS + 50)}</p>`)).toHaveLength(MAX_NOTICE_CHARS);
   });
 });
+
+describe("pickNoticeSection", () => {
+  it("starts at the notice heading and drops the menu before it", async () => {
+    const { pickNoticeSection } = await import("./extract");
+    expect(pickNoticeSection("마이 찜 장바구니 공지사항 상품상세 필수 확인 사항 * 신분증을 지참 티켓 수령 방법 모바일")).toBe(
+      "필수 확인 사항 * 신분증을 지참 티켓 수령 방법 모바일",
+    );
+  });
+
+  it("keeps the whole text when there is no notice heading", async () => {
+    const { pickNoticeSection } = await import("./extract");
+    expect(pickNoticeSection("입장 안내 본문")).toBe("입장 안내 본문");
+  });
+});

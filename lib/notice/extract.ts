@@ -19,3 +19,10 @@ export function extractText(html: string): string {
     .replace(/<[^>]+>/g, " ");
   return decode(stripped).replace(/\s+/g, " ").trim().slice(0, MAX_NOTICE_CHARS);
 }
+
+export const NOTICE_HEADINGS = ["필수 확인 사항"];
+
+export function pickNoticeSection(text: string): string {
+  const starts = NOTICE_HEADINGS.map((h) => text.indexOf(h)).filter((i) => i >= 0);
+  return starts.length ? text.slice(Math.min(...starts)) : text;
+}
