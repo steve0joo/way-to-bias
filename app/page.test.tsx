@@ -1,0 +1,153 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { AlertBannerProps } from "@/components/alerts/AlertBanner";
+import type { ArrivalScreenProps } from "@/components/arrival/ArrivalScreen";
+import type { NavigateScreenProps } from "@/components/nav/NavigateScreen";
+import type { OriginScreenProps } from "@/components/nav/OriginScreen";
+import type { AccountScreenProps } from "@/components/prep/AccountScreen";
+import type { PosterScreenProps } from "@/components/prep/PosterScreen";
+import posterMock from "@/mocks/poster.matched.json";
+import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
+import type { PosterReadResult, Route, Subscription } from "@/types/contracts";
+import Home from "./page";
+
+const poster = posterMock as PosterReadResult;
+const route = routeMock as Route;
+const subscription: Subscription = {
+  userId: null,
+  handle: "NOVA9_official",
+  displayName: "NOVA9",
+  venueId: "kspo-dome",
+  subscribedAt: "2026-12-12T09:00:00.000Z",
+};
+
+vi.mock("@/components/prep/PosterScreen", () => ({
+  PosterScreen: ({ onConfirmed }: PosterScreenProps) => (
+    <section>
+      <h1>Poster</h1>
+      <button onClick={() => onConfirmed("kspo-dome", poster)}>confirm</button>
+    </section>
+  ),
+}));
+
+vi.mock("@/components/prep/AccountScreen", () => ({
+  AccountScreen: ({ query, onSubscribed, onSkip }: AccountScreenProps) => (
+    <section>
+      <h1>Account</h1>
+      <p>query {query}</p>
+      <button onClick={() => onSubscribed(subscription)}>subscribe</button>
+      <button onClick={() => onSkip()}>skip</button>
+    </section>
+  ),
+}));
+
+vi.mock("@/components/nav/OriginScreen", () => ({
+  OriginScreen: ({ onRoute }: OriginScreenProps) => (
+    <section>
+      <h1>Origin</h1>
+      <button onClick={() => onRoute(route.origin, route)}>route</button>
+    </section>
+  ),
+}));
+
+vi.mock("@/components/nav/NavigateScreen", () => ({
+  NavigateScreen: ({ simSegmentSec, onArrived, onChangeOrigin }: NavigateScreenProps) => (
+    <section>
+      <h1>Navigate</h1>
+      <p>simSegmentSec {simSegmentSec}</p>
+      <button onClick={() => onArrived()}>arrived</button>
+      <button onClick={() => onChangeOrigin()}>change origin</button>
+    </section>
+  ),
+}));
+
+vi.mock("@/components/arrival/ArrivalScreen", () => ({
+  ArrivalScreen: ({ onSubscribed }: ArrivalScreenProps) => (
+    <section>
+      <h1>Arrival</h1>
+      <button onClick={() => onSubscribed(subscription)}>subscribe on arrival</button>
+    </section>
+  ),
+}));
+
+vi.mock("@/components/alerts/AlertBanner", () => ({
+  AlertBanner: ({ subscription: sub, pollSeconds }: AlertBannerProps) => (
+    <aside>
+      AlertBanner @{sub?.handle} pollSeconds {pollSeconds}
+    </aside>
+  ),
+}));
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+async function goTo(...buttons: string[]) {
+  render(<Home />);
+  await screen.findByRole("heading", { name: "Poster" });
+  for (const name of buttons) fireEvent.click(screen.getByRole("button", { name }));
+}
+
+function isBefore(a: HTMLElement, b: HTMLElement) {
+  return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+describe("Home app shell", () => {
+  it("shows the poster screen first under the app header", async () => {
+    render(<Home />);
+    expect(await screen.findByRole("heading", { name: "Poster" })).toBeTruthy();
+    expect(screen.getByText("Road to Bias")).toBeTruthy();
+  });
+
+  it("confirm shows the account screen with the poster's account query", async () => {
+    await goTo("confirm");
+    expect(screen.getByRole("heading", { name: "Account" })).toBeTruthy();
+    expect(screen.getByText("query NOVA9")).toBeTruthy();
+  });
+
+  it("skip shows the origin screen", async () => {
+    await goTo("confirm", "skip");
+    expect(screen.getByRole("heading", { name: "Origin" })).toBeTruthy();
+  });
+
+  it("route shows the navigate screen with a 6 second sim segment", async () => {
+    await goTo("confirm", "skip", "route");
+    expect(screen.getByRole("heading", { name: "Navigate" })).toBeTruthy();
+    expect(screen.getByText("simSegmentSec 6")).toBeTruthy();
+  });
+
+  it("arrived shows the arrival screen", async () => {
+    await goTo("confirm", "skip", "route", "arrived");
+    expect(screen.getByRole("heading", { name: "Arrival" })).toBeTruthy();
+  });
+
+  it("keeps the arrival screen after rendering again with the same localStorage", async () => {
+    await goTo("confirm", "skip", "route", "arrived");
+    cleanup();
+    render(<Home />);
+    expect(await screen.findByRole("heading", { name: "Arrival" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Poster" })).toBeNull();
+  });
+
+  it("shows no AlertBanner before subscribing and pins it on top with 60 second polling after", async () => {
+    await goTo("confirm");
+    expect(screen.queryByText(/AlertBanner/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "subscribe" }));
+    const banner = screen.getByText("AlertBanner @NOVA9_official pollSeconds 60");
+    const origin = screen.getByRole("heading", { name: "Origin" });
+    expect(isBefore(screen.getByText("Road to Bias"), banner)).toBe(true);
+    expect(isBefore(banner, origin)).toBe(true);
+  });
+
+  it("subscribing on the arrival screen after skipping keeps arrival and adds the AlertBanner", async () => {
+    await goTo("confirm", "skip", "route", "arrived");
+    expect(screen.queryByText(/AlertBanner/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "subscribe on arrival" }));
+    expect(screen.getByRole("heading", { name: "Arrival" })).toBeTruthy();
+    expect(screen.getByText("AlertBanner @NOVA9_official pollSeconds 60")).toBeTruthy();
+  });
+
+  it("change origin goes back to the origin screen", async () => {
+    await goTo("confirm", "skip", "route", "change origin");
+    expect(screen.getByRole("heading", { name: "Origin" })).toBeTruthy();
+  });
+});
