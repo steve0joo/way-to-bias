@@ -45,34 +45,39 @@ export async function fetchAlertsFromApi(q: AlertsQuery): Promise<AlertsResult> 
   return (await res.json()) as AlertsResult;
 }
 
+const isHidden = () => document.visibilityState === "hidden";
+
+function initial(s: Subscription): PollState {
+  const saved = load(s);
+  return pollStarted(s.subscribedAt, saved?.alerts ?? [], saved?.since);
+}
+
+type Keyed = { key: string; state: PollState };
+
 export function useAlertPolling(
   subscription: Subscription | undefined,
   { fetcher = fetchAlertsFromApi, intervalMs = DEFAULT_INTERVAL_MS }: { fetcher?: AlertsFetcher; intervalMs?: number } = {},
 ): AlertPolling {
-  const [state, setState] = useState<PollState | null>(null);
-  const stateRef = useRef<PollState | null>(null);
+  const key = subscription ? storageKey(subscription) : null;
+  const ref = useRef<Keyed | null>(null);
+  const [snapshot, setSnapshot] = useState<Keyed | null>(null);
   const [retries, setRetries] = useState(0);
+
+  const current = useCallback((): PollState | null => {
+    if (!subscription || !key) return null;
+    if (ref.current?.key !== key) ref.current = { key, state: initial(subscription) };
+    return ref.current.state;
+  }, [subscription, key]);
 
   const commit = useCallback(
     (next: PollState) => {
-      stateRef.current = next;
-      setState(next);
-      if (subscription) save(subscription, next);
+      if (!subscription || !key) return;
+      ref.current = { key, state: next };
+      setSnapshot(ref.current);
+      save(subscription, next);
     },
-    [subscription],
+    [subscription, key],
   );
-
-  useEffect(() => {
-    if (!subscription) {
-      stateRef.current = null;
-      setState(null);
-      return;
-    }
-    const saved = load(subscription);
-    const start = pollStarted(subscription.subscribedAt, saved?.alerts ?? [], saved?.since);
-    stateRef.current = start;
-    setState(start);
-  }, [subscription]);
 
   useEffect(() => {
     if (!subscription) return;
@@ -81,21 +86,21 @@ export function useAlertPolling(
 
     const tick = async () => {
       timer = undefined;
-      const s = stateRef.current;
-      if (!alive || !s || s.paused || document.visibilityState === "hidden") return;
+      const s = current();
+      if (!alive || !s || s.paused || isHidden()) return;
       try {
         const r = await fetcher({ handle: subscription.handle, since: s.since, venueId: subscription.venueId });
         if (!alive) return;
-        commit(pollSucceeded(stateRef.current ?? s, r));
+        commit(pollSucceeded(current() ?? s, r));
       } catch {
         if (!alive) return;
-        commit(pollFailed(stateRef.current ?? s));
+        commit(pollFailed(current() ?? s));
       }
-      if (alive && !stateRef.current?.paused && document.visibilityState !== "hidden") timer = setTimeout(tick, intervalMs);
+      if (alive && !current()?.paused && !isHidden()) timer = setTimeout(tick, intervalMs);
     };
 
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
+      if (isHidden()) {
         if (timer) clearTimeout(timer);
         timer = undefined;
       } else if (!timer) {
@@ -110,15 +115,18 @@ export function useAlertPolling(
       if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [subscription, fetcher, intervalMs, retries, commit]);
+  }, [subscription, fetcher, intervalMs, retries, commit, current]);
 
   const retry = useCallback(() => {
-    const s = stateRef.current;
+    const s = current();
     if (!s) return;
     commit(pollRetried(s));
     setRetries((n) => n + 1);
-  }, [commit]);
+  }, [commit, current]);
 
-  if (!subscription || !state) return { status: "off", checkedAt: null, alerts: [], fresh: [], retry };
+  const [mounted] = useState(() => (subscription && key ? { key, state: initial(subscription) } : null));
+  const shown = snapshot?.key === key ? snapshot : mounted?.key === key ? mounted : null;
+  const state = shown?.state ?? null;
+  if (!state) return { status: "off", checkedAt: null, alerts: [], fresh: [], retry };
   return { status: state.paused ? "paused" : "watching", checkedAt: state.checkedAt, alerts: state.alerts, fresh: state.fresh, retry };
 }
