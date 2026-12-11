@@ -20,7 +20,16 @@ export type XTweet = {
   author_id?: string;
   created_at?: string;
   attachments?: { media_keys?: string[] };
+  image_urls?: string[];
 };
+
+type XMedia = { media_key?: string; type?: string; url?: string };
+
+export type TweetImage = { base64: string; mediaType: "image/jpeg" | "image/png" | "image/webp" };
+
+const IMAGE_HOST = "pbs.twimg.com";
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES: readonly TweetImage["mediaType"][] = ["image/jpeg", "image/png", "image/webp"];
 
 /** route 핸들러가 ApiError로 바꾼다. code는 types/contracts.ts의 ApiError code와 같다. */
 export class XApiError extends Error {
@@ -137,15 +146,47 @@ export function createXClient(opts: XClientOptions) {
   }
 
   async function userTweets(userId: string, o: { maxResults?: number; startTime?: string } = {}): Promise<XTweet[]> {
-    const body = await get<{ data?: XTweet[] }>(`/2/users/${encodeURIComponent(userId)}/tweets`, {
+    const body = await get<{ data?: XTweet[]; includes?: { media?: XMedia[] } }>(`/2/users/${encodeURIComponent(userId)}/tweets`, {
       max_results: String(Math.min(Math.max(o.maxResults ?? 5, 5), 100)),
       start_time: o.startTime,
       "tweet.fields": TWEET_FIELDS,
+      expansions: "attachments.media_keys",
+      "media.fields": "url,type",
     });
-    return body.data ?? [];
+    const photos = new Map<string, string>();
+    for (const m of body.includes?.media ?? []) if (m.type === "photo" && m.media_key && m.url) photos.set(m.media_key, m.url);
+    return (body.data ?? []).map((t) => {
+      const urls = (t.attachments?.media_keys ?? []).flatMap((k) => photos.get(k) ?? []);
+      return urls.length > 0 ? { ...t, image_urls: urls } : t;
+    });
   }
 
   return { searchUsers, lookupUsers, findUsers, userTweets };
+}
+
+export async function fetchTweetImage(url: string, fetchFn: typeof fetch, timeoutMs = 10_000): Promise<TweetImage | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname !== IMAGE_HOST) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchFn(parsed.toString(), { signal: controller.signal });
+    if (!res.ok) return null;
+    const mediaType = (res.headers.get("content-type") ?? "").split(";")[0].trim() as TweetImage["mediaType"];
+    if (!IMAGE_TYPES.includes(mediaType)) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength > MAX_IMAGE_BYTES) return null;
+    return { base64: Buffer.from(bytes).toString("base64"), mediaType };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function stripAt(handle: string): string {

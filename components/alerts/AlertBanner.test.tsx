@@ -7,7 +7,7 @@ import type { AlertPolling } from "./useAlertPolling";
 const { useAlertPolling } = vi.hoisted(() => ({ useAlertPolling: vi.fn() }));
 vi.mock("./useAlertPolling", async (orig) => ({ ...(await orig<object>()), useAlertPolling }));
 
-import { AlertBanner } from "./AlertBanner";
+import { AlertBanner, AlertDetail } from "./AlertBanner";
 
 afterEach(() => {
   cleanup();
@@ -78,5 +78,24 @@ describe("AlertBanner", () => {
     expect(screen.getByText("Alerts paused")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(p.retry).toHaveBeenCalled();
+  });
+
+  it("lists MD stock and marks what was read from the post image", () => {
+    render(
+      <AlertDetail
+        alert={{
+          ...alert,
+          stock: [
+            { item: "Light stick", status: "sold_out", source: "text", quote: "응원봉 품절" },
+            { item: "Slogan", status: "low", source: "image", quote: "슬로건 소량" },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("MD stock")).toBeTruthy();
+    expect(screen.getByText("Light stick")).toBeTruthy();
+    expect(screen.getByText("Sold out")).toBeTruthy();
+    expect(screen.getByText("Few left")).toBeTruthy();
+    expect(screen.getByText("Read from the post image. Check the post.")).toBeTruthy();
   });
 });
