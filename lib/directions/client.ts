@@ -11,15 +11,12 @@ export class KakaoError extends Error {
   }
 }
 
-/** restKey는 Route Handler가 서버 환경변수에서 읽어 넘긴다. fetch는 테스트에서 바꿔 끼운다. */
 export type KakaoClientOptions = { restKey: string; fetch: typeof fetch };
 
 const BASE_URL = "https://dapi.kakao.com";
 const TIMEOUT_MS = 5000;
-/** 카카오의 사용량 한도 초과 코드 */
 const QUOTA_EXCEEDED = -10;
 
-/** 카카오 REST GET 하나. 시간 제한과 오류 변환을 여기서만 한다. lib/places/client도 이 함수를 쓴다. */
 export async function kakaoGet(
   path: string,
   query: Record<string, string>,
@@ -36,7 +33,6 @@ export async function kakaoGet(
       signal: controller.signal,
     });
     status = response.status;
-    // 본문이 JSON이 아니면 undefined로 두고 아래에서 상태 코드로만 판단한다
     body = await response.json().catch(() => undefined);
   } catch {
     if (controller.signal.aborted) {
@@ -47,10 +43,9 @@ export async function kakaoGet(
     clearTimeout(timer);
   }
 
-  // 카카오의 오류 본문은 키를 되돌려 보낼 수 있어 오류 문장에 넣지 않는다
   const errorCode = typeof body === "object" && body !== null && "code" in body ? body.code : undefined;
   if (status === 429 || errorCode === QUOTA_EXCEEDED) {
-    throw new KakaoError("RATE_LIMITED", "Kakao rate limit reached", false);
+    throw new KakaoError("RATE_LIMITED", "Kakao rate limit reached", true);
   }
   if (status < 200 || status >= 300) {
     throw new KakaoError("UPSTREAM_ERROR", `Kakao API error ${status}`, status >= 500);
@@ -82,7 +77,6 @@ export function fetchTransit(
   return kakaoGet("/v2/routing/publictraffic", withLang(routeQuery(from, to), lang), clientOptions);
 }
 
-/** 도보 경로. 응답은 parseWalk에 넘긴다. */
 export function fetchWalk(from: LatLng, to: LatLng, options: KakaoClientOptions): Promise<unknown> {
   return kakaoGet("/v2/routing/walk", routeQuery(from, to), options);
 }

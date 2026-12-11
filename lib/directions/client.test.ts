@@ -16,7 +16,6 @@ function respond(body: unknown, status = 200) {
   return vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status }));
 }
 
-/** 응답하지 않다가 signal이 끊기면 거절하는 fetch */
 function hang() {
   return vi.fn<typeof fetch>(
     (_input, init) =>
@@ -104,13 +103,13 @@ describe("오류 변환", () => {
 
   it("HTTP 429는 RATE_LIMITED", async () => {
     const call = fetchTransit(GWANGHWAMUN, KSPO, { restKey: KEY, fetch: respond({ message: "too many" }, 429) });
-    await expect(call).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    await expect(call).rejects.toMatchObject({ code: "RATE_LIMITED", retryable: true });
   });
 
   it("본문의 code가 -10이면 HTTP 상태와 상관없이 RATE_LIMITED", async () => {
     const body = { code: -10, msg: "API limit has been exceeded." };
     const call = fetchWalk(GWANGHWAMUN, KSPO, { restKey: KEY, fetch: respond(body, 400) });
-    await expect(call).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    await expect(call).rejects.toMatchObject({ code: "RATE_LIMITED", retryable: true });
   });
 
   it("HTTP 5xx는 UPSTREAM_ERROR(다시 시도 가능)", async () => {

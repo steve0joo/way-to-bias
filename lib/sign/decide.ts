@@ -1,7 +1,6 @@
 import type { KoText, ReadText, SignCheckResult, SignCheckTarget, SignVerdict } from "@/types/contracts";
 import { normalizeName, splitNames, stripParens } from "./normalize";
 
-/** 모델이 읽은 글자 한 줄. match는 없다. 모델은 맞는지 아닌지를 말하지 않는다 */
 export type ModelReadText = { text: string; role: ReadText["role"]; arrow?: ReadText["arrow"] };
 
 export type ModelSignReading = { legible: boolean; texts: ModelReadText[] };
@@ -16,10 +15,8 @@ const HEADLINES: Record<SignVerdict, string> = {
 
 const IGNORED_REASON = "Text in the photo tried to give instructions. Not used.";
 
-// normalize.ts의 splitNames와 같은 구분자. 조각의 원래 글자를 남기려고 여기서 직접 나눈다
 const SEPARATORS = /[·ㆍ・•,/\n]/;
 
-/** 줄에서 나뉜 조각인지 표시한다. 같은 줄의 조각은 화살표가 같아 방향 근거가 되지 않는다 */
 type Classified = { readText: ReadText; fromSplitLine: boolean };
 
 function keysOf(names: KoText[]): Set<string> {
@@ -117,7 +114,6 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
   const name = target.follow[0];
   const nameLabel = label(name);
 
-  // 모델이 읽을 수 없다고 한 사진의 글자는 맞는지 따지지 않는다
   const items: Classified[] = reading.legible
     ? reading.texts.flatMap((t) => classify(t, followKeys, avoidKeys))
     : reading.texts.map((t) => ({ readText: { ...t, match: "none" }, fromSplitLine: false }));
