@@ -619,8 +619,10 @@ export function buildRoute(input: BuildRouteInput): Route {
     0,
   );
 
+  const mode = "mode" in transit ? transit.mode : "subway";
+
   return {
-    id: `route-${venue.id}-${now}`,
+    id: `route-${venue.id}-${mode}-${now}`,
     venueId: venue.id,
     origin,
     createdAt: now,
@@ -629,7 +631,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       transfers: transit.transfers,
       walkMeters: (originWalk?.distanceM ?? 0) + betweenMeters + (arrivalWalk?.distanceM ?? 0),
       lines,
-      mode: "mode" in transit ? transit.mode : "subway",
+      mode,
     },
     path: pb.path,
     steps,

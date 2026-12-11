@@ -262,6 +262,14 @@ describe("getRoute 경로 대안", () => {
     expect(kinds(route.alternatives![1])).toContain("bus_board");
   });
 
+  it("기본 경로와 대안의 id가 서로 다르다", async () => {
+    const { deps } = makeDeps(FAR);
+    const route = await getRoute({ origin: FAR, venue, now: NOW }, deps);
+    const ids = [route.id, ...route.alternatives!.map((alt) => alt.id)];
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+  });
+
   it("대중교통은 2번, 도보는 6번 이하이고 같은 구간의 도보는 한 번만 부른다", async () => {
     const { deps, fetchTransit, fetchWalk } = makeDeps(FAR);
     await getRoute({ origin: FAR, venue, now: NOW }, deps);
