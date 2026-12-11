@@ -35,15 +35,12 @@ export type BuildRouteInput = {
   rideTargets?: (RideTargets | null)[];
 };
 
-/** id·index·signCheck 전의 단계. 번호를 붙일 때 targets로 signCheck를 만든다 */
 type Draft = Omit<RouteStep, "id" | "index" | "signCheck"> & { targets?: DirectionTargets };
 
-/** "광화문 Gwanghwamun". 영문 표기가 없으면 한국어만 */
 function label(t: KoText): string {
   return t.en === t.ko ? t.ko : `${t.ko} ${t.en}`;
 }
 
-/** "마천 (Macheon)". 영문 표기가 없으면 한국어만 */
 function paren(t: KoText): string {
   return t.en === t.ko ? t.ko : `${t.ko} (${t.en})`;
 }

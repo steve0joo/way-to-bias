@@ -769,7 +769,7 @@ PRD `유저 플로우 > 4. N1 출발지`의 경로 대안: 기본 경로 밖의 
   - `AppAction`에 `{ type: "routeSwitched"; index: number }`. 대안을 고르면 맞바꾼다: `route.alternatives[index]`가 새 `route`가 되고, 그 자리에는 이전 경로(`alternatives`를 뺀 것)가 들어간다. 그래서 같은 `index`를 다시 고르면 원래 경로로 돌아온다. `stepIndex`는 0, `mode`와 `phase`는 그대로다 (사용자 결정 2026-12-12. 덮어쓰면 고른 경로에 `alternatives`가 없어 버튼이 사라지고 원래 경로로 돌아갈 수 없다).
   - `OtherRoutesSheet(props: { route: Route; open: boolean; onClose(): void; onPick(index: number): void })`. `BottomSheet` 제목은 "Other routes"다. 맨 위에 따라가는 경로를 "Current" 표시와 함께 두고 고를 수 없게 한다. 그 아래 `route.alternatives`를 순서대로 둔다.
   - 경로 한 줄: 탈것 종류(`summary.mode`: subway "Subway", bus_and_subway "Bus + Subway", bus "Bus", walk "Walk"), 걸리는 시간("70 min"), 환승 수("0 transfers"), 걷는 거리("750 m walk"), 탈것 이름. 노선은 `summary.lines`의 `name.en`(노선 색은 인라인 스타일), 버스 번호는 `bus_board` 단계의 `buses[].name`을 처음 나온 순서대로 중복 없이 모은다.
-- 쓰는 것: 공용 `BottomSheet`, `Button`, `Badge`. 목업 `route.gwanghwamun-kspo`(대안 4개), `route.bus`, `route.walk`
+- 쓰는 것: 공용 `BottomSheet`, `Button`, `Badge`. 목업 `route.gwanghwamun-kspo`(대안 1개: 버스 경로), `route.bus`, `route.walk`
 - [ ] **1단계: 실패하는 테스트를 쓴다**
   - reducer:
     - 광화문 목업에서 `routeSwitched(0)`이면 `route.summary.mode`가 "bus"이고, `route.alternatives[0]`이 이전 지하철 경로이며 그 안에 `alternatives`가 없다. 나머지 대안의 순서는 그대로다. `stepIndex`는 0이고 `mode`는 그대로다
