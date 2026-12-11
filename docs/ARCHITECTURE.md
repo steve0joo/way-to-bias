@@ -178,6 +178,9 @@ B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는
   - 이 함수가 쓰는 HTTP 상태(권장): `BAD_INPUT` 400, `NOT_FOUND` 404, `RATE_LIMITED` 429, `INTERNAL` 500, `UPSTREAM_ERROR` 502, `UPSTREAM_TIMEOUT` 504.
   - `retryable` 기본값: `UPSTREAM_ERROR`·`UPSTREAM_TIMEOUT`·`RATE_LIMITED`는 true, 나머지는 false. `opts.retryable`이 있으면 그 값을 쓴다 (예: 카카오 4xx의 `UPSTREAM_ERROR`는 false).
 - 클라이언트 `fetchApi<T>(path, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T>`. 실패하면 `ApiRequestError`(`.error: ApiError["error"]`, `.status`)를 던진다. 네트워크 오류나 본문이 `ApiError`가 아닌 4xx/5xx도 `ApiRequestError`(`INTERNAL`, retryable true)로 바꾼다. 화면은 `.error.messageEn`과 `.error.staffPhrase`를 `ErrorState`에 그대로 넘긴다.
+  - 네트워크 실패는 `status` 0, `INTERNAL`, retryable, "Can't reach the server. Check your connection."이다.
+  - 2xx인데 JSON이 아니거나, 4xx/5xx 본문에 `error`가 없으면 `INTERNAL`, retryable, "Something went wrong. Please try again."이다.
+  - 페이지 주소의 쿼리 중 `mock`만 API 호출에 붙인다.
 
 ### 외부 연동 규칙
 
@@ -781,6 +784,14 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | Seoul Station | 37.5547, 126.9707 | 서울역 (B 확인 필요) |
 | Gwanghwamun | 37.5726, 126.9769 | 카카오 픽스처 `transit.gwanghwamun-kspo` |
 
+**위치·나침반·지도·단계 카드 (C, PR ③)**
+- `useGeolocation`: `isSecureContext`가 false이거나 `navigator.geolocation`이 없으면 "unavailable"이고 watch를 시작하지 않는다. 권한 거부는 "denied", `TIMEOUT`·`POSITION_UNAVAILABLE`은 "unavailable"이다. 오류가 나도 마지막 fix는 남긴다. `Fix` 타입은 `lib/geo/position.ts`에 있다.
+- `advanceByFix`는 `radiusM`이 없는 geofence 단계를 건너뛴다. `pointAlong`은 `fraction`을 [0, 1]로 자르고, 경로 길이가 0이면 `path[from]`과 방위 null을 준다.
+- `useHeading`: `ondeviceorientationabsolute`가 있으면 그 이벤트를 쓴다. 권한 요청이 거부되거나 throw하면 `needsPermission` false, `headingDeg` null이다.
+- `StepCard`: "Check a sign"은 `step.signCheck`가 있을 때만 보인다. `StaffPhraseCard`는 늘 보이고 데이터 공백 안내만 조건부다. 공백이 여럿이면 라벨을 ", "로 잇고, 라벨 표에 없는 필드는 "Some details"로 쓴다.
+- `KakaoMap`: 중심은 `me.position` → `anchors[currentAnchor]` → `anchors[0]` → 서울시청(37.5665, 126.978) 순으로 정하고, 바뀌면 `panTo`한다. `loadKakaoSdk`는 시간 초과나 오류가 나면 script와 캐시를 지워 다시 시도할 수 있게 한다. `routeSegments`는 `pathIndex`가 줄어드는 단계를 건너뛴다.
+- B 확인 요청: `StepCard`는 `exitNo`가 데이터 공백이면 사실 줄에서 출구 번호를 숨긴다. 그러나 번호가 `lookFor`("Exit 3")나 `titleEn`("Leave by Exit 3")에도 있으면 그대로 보인다(목업 s07의 `dataGaps`를 `["exitNo"]`로 바꾼 테스트). 경로 생성기가 `exitNo`를 공백으로 둘 때 `lookFor`·`titleEn`에도 번호를 넣지 않는지 B가 확인한다.
+
 ### 목업
 
 - 스캐폴드는 API 전부를 목업을 돌려주는 상태로 먼저 만든다. 서버 환경변수 `MOCK_MODE=1`이면 모든 API가 `mocks/`의 JSON을 돌려준다. 쿼리 `?mock=<variant>`를 붙이면 `mocks/<이름>.<variant>.json`을 돌려준다. `?mock=error`는 `ApiError`(retryable: true)를 돌려준다.
@@ -815,6 +826,9 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 - Reset은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운 뒤 P1로 돌아간다. A의 알림 목록처럼 다른 화면이 쓰는 값도 함께 지워지므로, 키 이름에는 규칙을 두지 않는다. 배포 주소는 이 앱만 쓰므로 다 지워도 된다. 발표자 설정은 Reset 뒤에도 남는다.
 - `choiae.demo.v1`에는 숨은 메뉴의 설정 `DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 }`을 둔다. 기본값은 6, 60이다. 타입은 `lib/state/storage.ts`에 있다 (화면과 API 사이 계약이 아니므로 `types/contracts.ts`에 넣지 않는다).
 - 저장된 값이 깨졌거나 모르는 `phase`이면 P1부터 시작한다. `phase`가 `navigate`인데 `route`가 없으면 `venueId`가 있을 때 N1로, 없을 때 P1로 간다.
+- `loadState`는 `stepIndex`(음수·숫자 아님 → 0)와 `mode`("sim"이 아니면 "gps")만 고친다. `route`·`subscription`의 내부 모양은 검사하지 않고, 저장된 `stepIndex`를 경로 길이로 자르지 않는다.
+- `stepChanged`는 `[0, steps.length - 1]`로 자르고, 경로가 없으면 0이다. `subscribed`는 `account` 단계에서만 `origin`으로 넘긴다.
+- 하이드레이션 전(`state`가 null)에 온 `dispatch`·`reset`은 무시한다. Reset 직후 저장 effect가 `initialState`를 `choiae.state.v1`에 다시 쓴다.
 - 화면 컴포넌트는 상태를 직접 바꾸지 않고 콜백(`onConfirmed`, `onSubscribed` 등)을 부른다.
 - 구독은 서버에 저장하지 않는다. 서버는 요청 사이에 상태를 남기지 않는다.
 
