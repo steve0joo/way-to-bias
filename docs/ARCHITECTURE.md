@@ -67,7 +67,7 @@ components/
 └── map/                      # C. KakaoMap, BlueDot
 lib/
 ├── llm/                      # A. claude.ts (공용 호출 함수). B도 쓴다
-├── poster/ x/ alerts/ qa/ venues/        # A
+├── poster/ x/ alerts/ qa/ venues/ notice/ # A
 ├── directions/ lines/ sign/ places/      # B
 ├── state/ geo/ sim/ heading/ image/ mock/ # C
 types/contracts.ts            # 고정 계약. 이 문서 `데이터 모델`의 TypeScript 블록과 같아야 한다
@@ -142,7 +142,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 구성요소 | 하는 일 | 하지 않는 일 |
 |---|---|---|
 | Route Handler (`app/api/*`) | 입력 검사, `MOCK_MODE` 분기, lib 호출, `ApiError` 변환 | 판정 로직, 문장 만들기 |
-| 외부 클라이언트 (`lib/*/client.ts`) | 외부 API 호출. `fetch`를 인자로 받아 테스트에서 바꿔 끼운다. 시간 제한(카카오 5초, Claude 25초, X API 10초, 서울 열린데이터 3초) | 응답 해석 |
+| 외부 클라이언트 (`lib/*/client.ts`) | 외부 API 호출. `fetch`를 인자로 받아 테스트에서 바꿔 끼운다. 시간 제한(카카오 5초, Claude 25초, X API 10초, 공지 페이지 10초, 서울 열린데이터 3초) | 응답 해석 |
 | 순수 로직 (`lib/*`의 나머지) | 파싱, 단계 만들기, 판정, 근거 검증. 입력→출력 함수 | 네트워크, 시간 읽기(시각은 인자로 받는다) |
 | 모델 호출 (`lib/llm/claude.ts` + 각 영역의 `prompt.ts`) | 이미지·글을 읽어 스키마에 맞는 JSON을 낸다 | 최종 판정. 모델 출력은 코드가 검증한 뒤에만 쓴다 |
 | 화면 컴포넌트 | 계약의 props만 받고 자기 API만 부른다 | 다른 사람 API 호출, 전역 상태 직접 수정(콜백으로만) |
@@ -684,11 +684,12 @@ export type QaRequest = {
   venueId: VenueId;
   question: string;
   officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
+  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 예매처 공연 상세 URL. 서버가 이때 실시간으로 읽는다 (ADR-017)
 };
 
 export type Citation = {
-  kind: "venue" | "x_post";
-  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id 또는 XPost.id
+  kind: "venue" | "x_post" | "notice_page";
+  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id, XPost.id 또는 "notice"(공지 페이지)
   quote: string;                // 근거 원문 그대로
   url?: string;
 };
@@ -701,7 +702,7 @@ export type QaAnswer = {
 };
 ```
 
-근거는 등록된 공연장 데이터와 구독한 공식 계정 글(`officialPosts`)뿐이다. 서버는 모델이 낸 `refId`가 실제로 있는지, `quote`가 그 데이터의 부분 문자열인지 확인한다. 하나도 통과하지 못하면 `grounded: false`로 바꾸고 직원용 문장을 준다.
+근거는 등록된 공연장 데이터, 구독한 공식 계정 글(`officialPosts`), 팬이 준 공연 공지 페이지(`noticeUrl`)뿐이다. 공지 페이지는 `lib/notice/client.ts`가 질의응답 요청 때마다 받아(10초 제한, `https`와 허용 호스트만, 시연은 `nol.yanolja.com`) 스크립트·태그를 걷어 낸 본문을 근거 항목 하나(`refId: "notice"`)로 쓴다. 저장하지 않는다. 허용하지 않은 주소는 `BAD_INPUT`, 받지 못하면 그 근거만 빼고 답한다 (ADR-017). 서버는 모델이 낸 `refId`가 실제로 있는지, `quote`가 그 데이터의 부분 문자열인지 확인한다. 하나도 통과하지 못하면 `grounded: false`로 바꾸고 직원용 문장을 준다.
 
 ### 앱 상태와 화면 컴포넌트 (C)
 
@@ -713,6 +714,7 @@ export type AppState = {
   phase: AppPhase;
   venueId?: VenueId;
   poster?: PosterReadResult;
+  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 공연 공지 URL (ADR-017)
   subscription?: Subscription;
   origin?: Origin;
   route?: Route;
@@ -725,9 +727,9 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 
 | 파일 | 소유 | props |
 |---|---|---|
-| `components/prep/PosterScreen.tsx` | A | `{ onConfirmed(venueId: VenueId, poster: PosterReadResult): void }` |
+| `components/prep/PosterScreen.tsx` | A | `{ onConfirmed(venueId: VenueId, poster: PosterReadResult, noticeUrl?: string): void }` |
 | `components/prep/AccountScreen.tsx` | A | `{ venueId: VenueId; query: string \| null; onSubscribed(sub: Subscription): void; onSkip(): void }` |
-| `components/arrival/ArrivalScreen.tsx` | A | `{ venueId: VenueId; subscription?: Subscription }` |
+| `components/arrival/ArrivalScreen.tsx` | A | `{ venueId: VenueId; subscription?: Subscription; noticeUrl?: string }` |
 | `components/alerts/AlertBanner.tsx` | A | `{ subscription?: Subscription }` (화면 맨 위에 늘 붙는다. 스스로 폴링한다) |
 | `components/nav/OriginScreen.tsx` | C | `{ venueId: VenueId; onRoute(origin: Origin, route: Route): void }` |
 | `components/nav/NavigateScreen.tsx` | C | `{ route: Route; stepIndex: number; mode: MoveMode; onStep(i: number): void; onMode(m: MoveMode): void; onArrived(): void; onChangeOrigin(): void }` |
