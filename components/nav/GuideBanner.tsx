@@ -71,7 +71,10 @@ export function GuideBanner({
         <div className="flex shrink-0 flex-col items-center gap-gutter-xs">
           <VehicleBox step={step} />
           {typeof distanceLeftM === "number" && (
-            <span className="text-label-md font-bold tabular-nums text-on-surface">{distanceLabel(distanceLeftM)}</span>
+            <span className="whitespace-nowrap text-label-md font-bold tabular-nums text-on-surface">
+              <span>{distanceLabel(distanceLeftM)}</span>
+              <span className="sr-only"> left</span>
+            </span>
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-gutter-sm">

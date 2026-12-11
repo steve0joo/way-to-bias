@@ -168,6 +168,7 @@ describe("GuideBanner", () => {
   it("shows the distance left under the vehicle box", () => {
     setup(LINE_INDEX, 1234);
     expect(screen.getByText("1.2 km")).toBeTruthy();
+    expect(screen.getByText("1.2 km").parentElement?.textContent).toBe("1.2 km left");
   });
 
   it("shows no distance when the distance left is unknown", () => {
