@@ -124,6 +124,48 @@
         "url": "https://nol.yanolja.com/ticket/products/26007138",
         "checkedAt": "2026-12-10"
       }
+    },
+    {
+      "id": "kspo-dome-store-2f",
+      "kind": "other",
+      "name": { "ko": "올림픽공원 매점 KSPO 1·2·5·6호점", "en": "Olympic Park snack shops (KSPO branches 1, 2, 5, 6)" },
+      "where": { "ko": "KSPO DOME(체조경기장) 2층 내부", "en": "Inside KSPO DOME, 2nd floor" },
+      "hoursEn": "08:00-22:00 (KSPO branches 1 and 2 have flexible hours)",
+      "notesEn": "Ramen, water, beer and more.",
+      "eventSpecific": false,
+      "source": {
+        "label": "공원편의시설 편의점/매점 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20106020000",
+        "checkedAt": "2026-12-12"
+      }
+    },
+    {
+      "id": "kspo-locker-peace-plaza",
+      "kind": "locker",
+      "name": { "ko": "물품보관함 (평화의광장 안내센터, 유료)", "en": "Lockers (paid) at the Peace Plaza Information Center" },
+      "where": { "ko": "평화의광장 안내센터", "en": "Peace Plaza Information Center" },
+      "hoursEn": "09:00-19:00 (break 12:00-13:00), only while the information center is open",
+      "notesEn": "Paid. This is the only locker the official park site lists; it is not next to KSPO DOME. Power banks are also rented here.",
+      "eventSpecific": false,
+      "source": {
+        "label": "공원이용시설 안내센터 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20106010000",
+        "checkedAt": "2026-12-12"
+      }
+    },
+    {
+      "id": "kspo-info-center-meeting-plaza",
+      "kind": "info_desk",
+      "name": { "ko": "만남의광장 안내센터", "en": "Meeting Plaza Information Center" },
+      "where": { "ko": "만남의광장", "en": "Meeting Plaza" },
+      "hoursEn": "09:00-19:00 (break 12:00-13:00)",
+      "notesEn": "Free wheelchair rental (3). Paid power bank rental. No lockers here.",
+      "eventSpecific": false,
+      "source": {
+        "label": "공원이용시설 안내센터 (KSPO&CO)",
+        "url": "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20106010000",
+        "checkedAt": "2026-12-12"
+      }
     }
   ],
   "events": [
@@ -148,6 +190,16 @@
     { "label": "오시는 길 (KSPO&CO)", "url": "https://www.ksponco.or.kr/menu.es?mid=a10605000000", "checkedAt": "2026-12-10" },
     { "label": "올림픽공원 공원지도 (KSPO&CO)", "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000", "checkedAt": "2026-12-10" },
     { "label": "공연장 좌표: OpenStreetMap way 75956855 (올림픽체조경기장)", "url": "https://www.openstreetmap.org/way/75956855", "checkedAt": "2026-12-10" },
-    { "label": "출구 '3·4': 오시는 길 (KSPO&CO) 안내 그대로. 출구별 좌표가 없어 exitLocation은 올림픽공원역 좌표 (크롤러 수집, 2026-12-10). 도보 시간은 공식 자료에 없어 넣지 않음", "url": "https://www.ksponco.or.kr/menu.es?mid=a10605000000", "checkedAt": "2026-12-10" }
+    { "label": "출구 '3·4': 오시는 길 (KSPO&CO) 안내 그대로. 출구별 좌표가 없어 exitLocation은 올림픽공원역 좌표 (크롤러 수집, 2026-12-10). 도보 시간은 공식 자료에 없어 넣지 않음", "url": "https://www.ksponco.or.kr/menu.es?mid=a10605000000", "checkedAt": "2026-12-10" },
+    {
+      "label": "공원편의시설 편의점/매점 (KSPO&CO)",
+      "url": "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20106020000",
+      "checkedAt": "2026-12-12"
+    },
+    {
+      "label": "공원이용시설 안내센터 (KSPO&CO)",
+      "url": "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20106010000",
+      "checkedAt": "2026-12-12"
+    }
   ]
 }

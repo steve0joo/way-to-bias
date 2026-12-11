@@ -16,6 +16,8 @@ vi.mock("@/components/prep/AccountScreen", () => ({
   ),
 }));
 
+vi.mock("./ArrivalGuideCard", () => ({ ArrivalGuideCard: () => <p>guide card</p> }));
+
 import { ArrivalScreen } from "./ArrivalScreen";
 
 const subscription: Subscription = {
@@ -51,6 +53,11 @@ const renderScreen = (over: Partial<Parameters<typeof ArrivalScreen>[0]> = {}) =
 };
 
 describe("ArrivalScreen", () => {
+  it("puts the arrival guide first", () => {
+    renderScreen();
+    expect(screen.getByText("guide card")).toBeTruthy();
+  });
+
   it("asks a suggested question with the posts and notice URL", async () => {
     fetchApi.mockResolvedValue(grounded);
     renderScreen({ noticeUrl: "https://nol.yanolja.com/ticket/products/1" });

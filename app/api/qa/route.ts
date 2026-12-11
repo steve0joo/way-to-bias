@@ -2,12 +2,13 @@ import { apiErrorResponse } from "@/lib/http/apiError";
 import { LlmError } from "@/lib/llm/claude";
 import { serveMock } from "@/lib/mock/serveMock";
 import { fetchNotice, isAllowedNoticeUrl, type NoticePage } from "@/lib/notice/client";
-import { parseNoticeUrl } from "@/lib/notices/verify";
-import { answerQuestion, MAX_OFFICIAL_NOTICES, MAX_POSTS } from "@/lib/qa/answer";
+import { readNoticeBodies } from "@/lib/notices/readBodies";
+import { validNotices } from "@/lib/notices/verify";
+import { answerQuestion, MAX_POSTS } from "@/lib/qa/answer";
 import { getVenue } from "@/lib/venues";
 import grounded from "@/mocks/qa.grounded.json";
 import ungrounded from "@/mocks/qa.ungrounded.json";
-import type { KoText, NoticeCategory, OfficialNotice, QaRequest, VenueId, XPost } from "@/types/contracts";
+import type { KoText, QaRequest, VenueId, XPost } from "@/types/contracts";
 
 export const maxDuration = 30;
 
@@ -29,13 +30,15 @@ async function answer(req: Request): Promise<Response> {
   if (noticeUrl && !isAllowedNoticeUrl(noticeUrl)) return apiErrorResponse("BAD_INPUT", "This ticket site isn't supported yet.");
 
   try {
-    const notice = noticeUrl ? await readNotice(noticeUrl) : undefined;
+    const officialNotices = validNotices(body.officialNotices);
+    const [notice, noticeBodies] = await Promise.all([noticeUrl ? readNotice(noticeUrl) : undefined, readNoticeBodies(officialNotices)]);
     const answer = await answerQuestion({
       venue,
       question,
       officialPosts: validPosts(body.officialPosts),
       notice,
-      officialNotices: validNotices(body.officialNotices),
+      officialNotices,
+      noticeBodies,
     });
     return Response.json(answer);
   } catch (e) {
@@ -67,24 +70,4 @@ function validPosts(raw: unknown): XPost[] {
         p.url.startsWith("https://x.com/"),
     )
     .slice(0, MAX_POSTS);
-}
-
-const CATEGORIES: NoticeCategory[] = ["entry", "ticket", "md", "schedule", "other"];
-
-function validNotices(raw: unknown): OfficialNotice[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter(
-      (n): n is OfficialNotice =>
-        typeof n?.id === "string" &&
-        typeof n?.url === "string" &&
-        parseNoticeUrl(n.url) === n.id &&
-        typeof n?.title === "string" &&
-        CATEGORIES.includes(n?.category) &&
-        typeof n?.foundAt === "string" &&
-        Array.isArray(n?.quotes) &&
-        n.quotes.length > 0 &&
-        n.quotes.every((q: unknown) => typeof q === "string"),
-    )
-    .slice(0, MAX_OFFICIAL_NOTICES);
 }

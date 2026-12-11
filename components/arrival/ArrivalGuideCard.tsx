@@ -1,0 +1,134 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
+import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
+import { getVenue } from "@/lib/venues";
+import type { ApiError, ArrivalGuide, FanProfile, GuideRequest, KoText, OfficialNotice, SeatType, VenueId, XPost } from "@/types/contracts";
+import { Evidence } from "./Evidence";
+import { savedProfile, saveProfile } from "./fanProfile";
+
+export type ArrivalGuideCardProps = {
+  venueId: VenueId;
+  notices: OfficialNotice[];
+  posts?: XPost[];
+  noticeUrl?: string;
+};
+
+type View = { kind: "loading" } | { kind: "ready"; guide: ArrivalGuide } | { kind: "error"; error: ApiError["error"] };
+
+const NO_POSTS: XPost[] = [];
+const HELP_PHRASE: KoText = { ko: "제 대기줄은 어디예요?", en: "Where is my line?" };
+const SEAT_CHOICES: [SeatType, string][] = [
+  ["standing", "Standing"],
+  ["reserved", "Reserved seat"],
+];
+
+export function ArrivalGuideCard({ venueId, notices, posts = NO_POSTS, noticeUrl }: ArrivalGuideCardProps) {
+  const venue = getVenue(venueId);
+  const [view, setView] = useState<View>({ kind: "loading" });
+
+  const plan = useCallback(
+    (profile: FanProfile) => {
+      const body: GuideRequest = {
+        venueId,
+        profile,
+        ...(posts.length > 0 && { officialPosts: posts.slice(0, 20) }),
+        ...(notices.length > 0 && { officialNotices: notices }),
+        ...(noticeUrl && { noticeUrl }),
+      };
+      return fetchApi<ArrivalGuide>("/api/arrival-guide", { method: "POST", body }).then(
+        (guide) => setView({ kind: "ready", guide }),
+        (e: unknown) =>
+          setView({
+            kind: "error",
+            error: e instanceof ApiRequestError ? e.error : { code: "INTERNAL", messageEn: "Something went wrong. Please try again.", retryable: true },
+          }),
+      );
+    },
+    [venueId, notices, posts, noticeUrl],
+  );
+
+  useEffect(() => {
+    void plan(savedProfile(venueId));
+  }, [plan, venueId]);
+
+  function answer(change: Partial<FanProfile>) {
+    const next = { ...savedProfile(venueId), ...change };
+    saveProfile(venueId, next);
+    setView({ kind: "loading" });
+    void plan(next);
+  }
+
+  return (
+    <Card className="flex flex-col gap-gutter-md">
+      <h2 className="text-title-md">Your way in</h2>
+      {view.kind === "loading" && <Skeleton lines={3} />}
+      {view.kind === "error" && (
+        <ErrorState
+          message={view.error.messageEn}
+          staffPhrase={view.error.staffPhrase ?? HELP_PHRASE}
+          onRetry={() => {
+            setView({ kind: "loading" });
+            void plan(savedProfile(venueId));
+          }}
+        />
+      )}
+      {view.kind === "ready" && view.guide.followUp === "seat" && (
+        <div className="flex flex-col gap-gutter-sm">
+          <p className="text-body-md font-semibold">Is your ticket standing or a reserved seat?</p>
+          <div className="flex gap-gutter-sm">
+            {SEAT_CHOICES.map(([seat, label]) => (
+              <Button key={seat} variant="secondary" onClick={() => answer({ seat })}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {view.kind === "ready" && view.guide.followUp === "wants_goods" && (
+        <div className="flex flex-col gap-gutter-sm">
+          <p className="text-body-md font-semibold">You didn&apos;t pre-order MD. Do you want to buy some on site?</p>
+          <div className="flex gap-gutter-sm">
+            <Button variant="secondary" onClick={() => answer({ wantsGoods: true })}>
+              Yes
+            </Button>
+            <Button variant="secondary" onClick={() => answer({ wantsGoods: false })}>
+              No
+            </Button>
+          </div>
+        </div>
+      )}
+      {view.kind === "ready" && view.guide.followUp === null && (
+        <>
+          <ol className="flex flex-col gap-gutter-md">
+            {view.guide.steps.map((s, i) => (
+              <li key={`${i}:${s.titleEn}`} className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center gap-gutter-sm">
+                  <Badge tone="brand">{String(i + 1)}</Badge>
+                  <span className="text-body-md font-semibold">{s.titleEn}</span>
+                </div>
+                {s.detailEn && <p className="text-body-md text-on-surface">{s.detailEn}</p>}
+                {s.citations.map((c) => (
+                  <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} />
+                ))}
+              </li>
+            ))}
+          </ol>
+          {!view.guide.lineFound && (
+            <>
+              <p className="text-body-md text-on-surface">I couldn&apos;t find where your line is. Show this to staff:</p>
+              <StaffPhraseCard {...(view.guide.staffPhrase ?? HELP_PHRASE)} />
+            </>
+          )}
+          {view.guide.noticeStatus === "unavailable" && <p className="text-body-sm text-on-surface-variant">Couldn&apos;t read the ticket page.</p>}
+        </>
+      )}
+    </Card>
+  );
+}

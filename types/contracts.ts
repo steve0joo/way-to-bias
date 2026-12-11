@@ -302,6 +302,40 @@ export type QaAnswer = {
   noticeStatus?: "read" | "unavailable"; // 요청에 noticeUrl이 있을 때만. unavailable이면 화면이 "Couldn't read the ticket page."를 보인다
 };
 
+// ── 도착 안내 — `POST /api/arrival-guide` (A) ──
+
+export type SeatType = "standing" | "reserved" | "unknown";
+
+export type FanProfile = {
+  seat: SeatType;
+  goodsPreordered: boolean | null; // null이면 고르지 않음
+  wantsGoods?: boolean;            // 되묻기에 답한 값
+};
+
+export type GuideRequest = {
+  venueId: VenueId;
+  profile: FanProfile;
+  officialPosts?: XPost[];         // 구독한 공식 계정 글 (최대 20개). 대기줄 공지가 X에 올라오는 경우
+  officialNotices?: OfficialNotice[];
+  noticeUrl?: string;
+};
+
+export type GuideStep = {
+  titleEn: string;
+  detailEn: string;
+  citations: Citation[];         // 1개 이상. 코드가 원문에 있는지 확인한 것만
+};
+
+export type GuideFollowUp = "seat" | "wants_goods";
+
+export type ArrivalGuide = {
+  followUp: GuideFollowUp | null; // 있으면 steps는 비어 있고 화면이 되묻는다
+  steps: GuideStep[];             // 가야 할 순서대로, 최대 5개
+  lineFound: boolean;             // 좌석 종류에 맞는 대기줄 근거를 찾았는지
+  staffPhrase?: KoText;           // lineFound가 false면 필수
+  noticeStatus?: "read" | "unavailable";
+};
+
 // ── 앱 상태와 화면 컴포넌트 (C) ──
 
 export type AppPhase = "poster" | "account" | "origin" | "navigate" | "arrived";

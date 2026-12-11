@@ -61,3 +61,23 @@ export function verifyNotices(result: SearchResult, foundAt: string): OfficialNo
     return { id, url: e.url, title, category: categoryOf(title, e.quotes), quotes: e.quotes, foundAt };
   });
 }
+
+const CATEGORIES: NoticeCategory[] = ["entry", "ticket", "md", "schedule", "other"];
+
+export function validNotices(raw: unknown): OfficialNotice[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (n): n is OfficialNotice =>
+        typeof n?.id === "string" &&
+        typeof n?.url === "string" &&
+        parseNoticeUrl(n.url) === n.id &&
+        typeof n?.title === "string" &&
+        CATEGORIES.includes(n?.category) &&
+        typeof n?.foundAt === "string" &&
+        Array.isArray(n?.quotes) &&
+        n.quotes.length > 0 &&
+        n.quotes.every((q: unknown) => typeof q === "string"),
+    )
+    .slice(0, MAX_NOTICES);
+}

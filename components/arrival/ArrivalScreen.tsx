@@ -13,9 +13,11 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
+import { ArrivalGuideCard } from "./ArrivalGuideCard";
+import { Evidence } from "./Evidence";
 import { NOTICE_CATEGORY_LABEL, requestNotices, savedNotices } from "./officialNotices";
 import { getVenue } from "@/lib/venues";
-import type { ApiError, Citation, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
+import type { ApiError, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
 
 export type ArrivalScreenProps = {
   venueId: VenueId;
@@ -46,6 +48,7 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
   const [view, setView] = useState<View>({ kind: "idle" });
   const [sheetOpen, setSheetOpen] = useState(false);
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
+  const [alertPosts] = useState(() => alerts.map((a) => a.post));
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(venueId));
   const [noticesLoading, setNoticesLoading] = useState(false);
 
@@ -82,6 +85,7 @@ export function ArrivalScreen({ venueId, subscription, noticeUrl, onSubscribed }
 
   return (
     <div className="flex flex-col gap-gutter-md">
+      <ArrivalGuideCard venueId={venueId} notices={notices} posts={alertPosts} noticeUrl={noticeUrl} />
       <Card className="flex flex-col gap-gutter-md">
         <h1 className="text-title-lg">You&apos;ve arrived{venue ? ` at ${venue.name.en}` : ""}</h1>
         <div className="flex flex-wrap gap-gutter-xs">
@@ -178,39 +182,4 @@ function Answer({ answer, venue }: { answer: QaAnswer; venue?: Venue }) {
       {answer.noticeStatus === "unavailable" && <p className="text-body-sm text-on-surface-variant">Couldn&apos;t read the ticket page.</p>}
     </div>
   );
-}
-
-function Evidence({ citation: c, venue }: { citation: Citation; venue?: Venue }) {
-  const source = c.kind === "venue" ? venueSource(venue, c.refId) : null;
-  const label = EVIDENCE_LABEL[c.kind] ?? source?.name ?? "Venue info";
-  return (
-    <Card className="flex flex-col gap-gutter-xs bg-surface-high">
-      <p className="text-label-md font-semibold text-on-surface-variant">{label}</p>
-      <blockquote lang="ko" className="border-l-2 border-outline-variant pl-gutter-sm text-body-md">{c.quote}</blockquote>
-      {source && <p className="text-body-sm text-on-surface-variant">{`${source.sourceLabel} · checked ${source.checkedAt}`}</p>}
-      {c.url && (
-        <a href={c.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">
-          {c.kind === "x_post" ? "Open on X" : c.kind === "official_notice" ? "Open notice" : "Open source"}
-        </a>
-      )}
-    </Card>
-  );
-}
-
-const EVIDENCE_LABEL: Partial<Record<Citation["kind"], string>> = {
-  x_post: "Official X post",
-  notice_page: "Ticket page",
-  official_notice: "Official notice",
-};
-
-function venueSource(venue: Venue | undefined, refId: string) {
-  if (!venue) return null;
-  const f = venue.facilities.find((x) => x.id === refId);
-  if (f) return { name: f.name.en, sourceLabel: f.source.label, checkedAt: f.source.checkedAt };
-  for (const e of venue.events) {
-    if (e.id === refId) return { name: e.title.en, sourceLabel: e.source.label, checkedAt: e.source.checkedAt };
-    const g = e.goods.find((x) => x.id === refId);
-    if (g) return { name: g.name.en, sourceLabel: e.source.label, checkedAt: e.source.checkedAt };
-  }
-  return null;
 }

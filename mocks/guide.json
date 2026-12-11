@@ -1,0 +1,16 @@
+{
+  "followUp": null,
+  "steps": [
+    {
+      "titleEn": "Join the on-site MD line",
+      "detailEn": "The MD booth opens at 11:00 in front of Gate 3.",
+      "citations": [{ "kind": "official_notice", "refId": "weverse:nova9:10001", "quote": "목업: MD 부스는 11시에 3번 게이트 앞에서 엽니다.", "url": "https://weverse.io/nova9/notice/10001" }]
+    },
+    {
+      "titleEn": "Go to the standing entry line",
+      "detailEn": "Standing entry starts at 17:00 at Gate 3.",
+      "citations": [{ "kind": "official_notice", "refId": "weverse:nova9:10001", "quote": "목업: 스탠딩 입장은 17시에 3번 게이트에서 시작합니다.", "url": "https://weverse.io/nova9/notice/10001" }]
+    }
+  ],
+  "lineFound": true
+}
