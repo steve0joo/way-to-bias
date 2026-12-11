@@ -155,3 +155,12 @@ W2(PR #66)와 W3(PR #72)가 main에 있다. 이 작업은 기능을 새로 만�
 
 - T12·T13·T18·T19(W3)는 main에 있다. 이 작업은 그 동작을 옮기기만 하고 바꾸지 않는다.
 - 이 작업 중 main의 `components/nav`가 다른 PR로 바뀌면 합칠 때 그 변경을 새 배치로 옮긴다.
+
+## 2차: 서랍(drawer)으로 바꾸기 (2026-12-12 04:00, 사용자 결정)
+
+1차 화면을 390×844로 본 사용자 판단: 지도 아래 영역은 서랍으로 열고 닫아야 하고, 요약 보기는 서랍이 닫혔을 때 도착 시각과 Guide me만, 열렸을 때 경로마다 최적(최소 시간)인지 최소 도보인지 같은 기준을 보여야 한다. 안내 보기는 위 배너와 접힌 서랍(남은 거리, 안내 문장, Ask someone, 진행 막대, Back/Next)으로 걷는 동안 지도를 넓게 둔다.
+
+- 지도는 두 보기 모두 화면 전체에 깔고, 위에 `components/ui/Drawer`를 얹는다. 손잡이 누르기·끌기·Escape로 접고 편다.
+- 경로 기준 이름표는 B가 main에 넣은 `Route.criteria`(ADR-023)를 그대로 쓴다. "Best" 대신 기준 이름(Fastest / Fewest transfers / Least walking)을 보인다. 무엇이 최적인지는 판단이고, 데이터는 어느 기준에 뽑혔는지만 말한다.
+- 넣지 않는 것: 입장 시각 비교, 요금, 걷는 시간 추정(속도 가정 필요), 구간 길이 비례 막대(단계별 시간 없음), 3D, 표지 그림, DEMO 배지, 출처 칩.
+- 단위: `drawer`(Drawer, StaffPhraseCard 버튼형), `overview-sheet`(요약 peek·본문), `guide-sheet`(배너 보강, StepPeek·StepDetails)를 동시에, 그 뒤 `assemble2`(화면 조립, 지도 맞춤 여백). 합격 기준은 실행 기록의 `criteria-r2.md`와 같고, 요지는 PRD `5. N2`와 ARCHITECTURE `NavigateScreen` 행에 있다.
