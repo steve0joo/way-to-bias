@@ -72,15 +72,16 @@ export function KakaoMap({
     if (!loaded) return;
     const { kakao, map } = loaded;
     const walkColor = tokenColor("--color-outline");
+    const transitColor = tokenColor("--color-primary");
     const polylines = segments.map(
       (segment) =>
         new kakao.maps.Polyline({
           map,
           path: segment.path.map((point) => new kakao.maps.LatLng(point.lat, point.lng)),
-          strokeWeight: segment.lineColor ? 6 : 4,
-          strokeColor: segment.lineColor ?? walkColor,
+          strokeWeight: segment.transit ? 6 : 4,
+          strokeColor: segment.transit ? (segment.lineColor ?? transitColor) : walkColor,
           strokeOpacity: 1,
-          strokeStyle: segment.lineColor ? "solid" : "shortdash",
+          strokeStyle: segment.transit ? "solid" : "shortdash",
         }),
     );
     return () => polylines.forEach((polyline) => polyline.setMap(null));

@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { Route, RouteStep } from "@/types/contracts";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
+import busRouteMock from "@/mocks/route.bus.json";
 import { routeSegments } from "./segments";
 
 const route = routeMock as Route;
+const busRoute = busRouteMock as Route;
 
 describe("routeSegments", () => {
   it("splits the mock route into a walk, a Line 5 ride and a walk", () => {
     expect(routeSegments(route)).toEqual([
-      { lineColor: null, path: route.path.slice(0, 3) },
-      { lineColor: "#996CAC", path: route.path.slice(2, 10) },
-      { lineColor: null, path: route.path.slice(9, 13) },
+      { transit: false, lineColor: null, path: route.path.slice(0, 3) },
+      { transit: true, lineColor: "#996CAC", path: route.path.slice(2, 10) },
+      { transit: false, lineColor: null, path: route.path.slice(9, 13) },
     ]);
   });
 
@@ -39,16 +41,29 @@ describe("routeSegments", () => {
     };
 
     expect(routeSegments(transferRoute)).toEqual([
-      { lineColor: null, path: route.path.slice(0, 3) },
-      { lineColor: "#00A84D", path: route.path.slice(2, 6) },
-      { lineColor: null, path: route.path.slice(5, 7) },
-      { lineColor: "#BDB092", path: route.path.slice(6, 10) },
-      { lineColor: null, path: route.path.slice(9, 13) },
+      { transit: false, lineColor: null, path: route.path.slice(0, 3) },
+      { transit: true, lineColor: "#00A84D", path: route.path.slice(2, 6) },
+      { transit: false, lineColor: null, path: route.path.slice(5, 7) },
+      { transit: true, lineColor: "#BDB092", path: route.path.slice(6, 10) },
+      { transit: false, lineColor: null, path: route.path.slice(9, 13) },
     ]);
   });
 
   it("returns no segments for a route whose steps share one point", () => {
     const steps = route.steps.map((step) => ({ ...step, pathIndex: 0 }));
     expect(routeSegments({ ...route, steps })).toEqual([]);
+  });
+
+  it("marks only ride segments as transit on the subway route", () => {
+    const segments = routeSegments(route);
+    expect(segments.map((segment) => segment.transit)).toEqual([false, true, false]);
+  });
+
+  it("draws the bus ride as a transit segment without a line color, apart from the walks around it", () => {
+    expect(routeSegments(busRoute)).toEqual([
+      { transit: false, lineColor: null, path: busRoute.path.slice(0, 2) },
+      { transit: true, lineColor: null, path: busRoute.path.slice(1, 6) },
+      { transit: false, lineColor: null, path: busRoute.path.slice(5, 8) },
+    ]);
   });
 });
