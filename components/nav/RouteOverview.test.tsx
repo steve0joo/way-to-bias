@@ -4,11 +4,24 @@ import type { Route } from "@/types/contracts";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
 import busRouteMock from "@/mocks/route.bus.json";
 import walkRouteMock from "@/mocks/route.walk.json";
-import { RouteOverview, arriveAboutLabel } from "./RouteOverview";
+import criteriaRouteMock from "@/mocks/route.criteria.json";
+import transferRouteMock from "@/mocks/route.transfer.json";
+import {
+  CRITERION_LABELS,
+  RouteOverview,
+  RouteOverviewBody,
+  RouteOverviewPeek,
+  clockLabel,
+  routeLegs,
+  timeRangeLabel,
+  whyThisRoute,
+} from "./RouteOverview";
 
 const route = routeMock as Route;
 const walkRoute = walkRouteMock as Route;
 const busRoute = busRouteMock as Route;
+const criteriaRoute = criteriaRouteMock as Route;
+const transferRoute = transferRouteMock as Route;
 const nowMs = Date.UTC(2026, 11, 12, 6, 40);
 
 function renderOverview(followed: Route = route) {
@@ -33,17 +46,170 @@ function rows() {
 
 afterEach(cleanup);
 
-describe("arriveAboutLabel", () => {
-  it("adds the trip minutes to now in Seoul time", () => {
-    expect(arriveAboutLabel(Date.UTC(2026, 11, 12, 6, 40), 35)).toBe("Arrive about 16:15 if you leave now");
+describe("clockLabel", () => {
+  it("shows the time in Seoul", () => {
+    expect(clockLabel(Date.UTC(2026, 11, 12, 7, 15))).toBe("16:15");
   });
 
   it("uses the 24-hour clock across midnight", () => {
-    expect(arriveAboutLabel(Date.UTC(2026, 11, 12, 14, 50), 25)).toBe("Arrive about 00:15 if you leave now");
+    expect(clockLabel(Date.UTC(2026, 11, 12, 15, 15))).toBe("00:15");
   });
 
   it("drops the seconds instead of rounding up", () => {
-    expect(arriveAboutLabel(Date.UTC(2026, 11, 12, 6, 40, 59), 35)).toBe("Arrive about 16:15 if you leave now");
+    expect(clockLabel(Date.UTC(2026, 11, 12, 7, 15, 59))).toBe("16:15");
+  });
+});
+
+describe("timeRangeLabel", () => {
+  it("joins now and the arrival time with a spaced en dash", () => {
+    expect(timeRangeLabel(Date.UTC(2026, 11, 11, 19, 30), 22)).toBe("04:30 – 04:52");
+  });
+
+  it("crosses midnight on the 24-hour clock", () => {
+    expect(timeRangeLabel(Date.UTC(2026, 11, 12, 14, 50), 25)).toBe("23:50 – 00:15");
+  });
+});
+
+describe("CRITERION_LABELS", () => {
+  it("names each criterion in English", () => {
+    expect(CRITERION_LABELS).toEqual({
+      fastest: "Fastest",
+      fewest_transfers: "Fewest transfers",
+      least_walking: "Least walking",
+    });
+  });
+});
+
+describe("routeLegs", () => {
+  it("walks, rides each subway line with its stops, then walks to the venue", () => {
+    const [line8, line9] = criteriaRoute.summary.lines;
+    expect(routeLegs(criteriaRoute)).toEqual([
+      { kind: "walk" },
+      { kind: "subway", line: line8, stops: 1 },
+      { kind: "subway", line: line9, stops: 3 },
+      { kind: "walk" },
+    ]);
+  });
+
+  it("takes bus numbers and stops from the bus ride", () => {
+    expect(routeLegs(criteriaRoute.alternatives![1])).toEqual([
+      { kind: "walk" },
+      { kind: "bus", names: ["30-3", "3412"], stops: 11 },
+      { kind: "walk" },
+    ]);
+  });
+
+  it("falls back to the bus numbers of the bus_board right before the ride", () => {
+    const steps = busRoute.steps.map((step) => (step.kind === "bus_ride" ? { ...step, buses: undefined } : step));
+    expect(routeLegs({ ...busRoute, steps })).toContainEqual({ kind: "bus", names: ["301", "3412"], stops: 24 });
+  });
+
+  it("uses null stops when the ride has no stop count", () => {
+    const steps = route.steps.map((step) => (step.kind === "ride" ? { ...step, stopsTotal: undefined } : step));
+    expect(routeLegs({ ...route, steps })).toContainEqual({ kind: "subway", line: route.summary.lines[0], stops: null });
+  });
+
+  it("merges back-to-back rides on the same line", () => {
+    const ride = route.steps.find((step) => step.kind === "ride")!;
+    const steps = [ride, { ...ride, id: "x", stopsTotal: 3 }];
+    expect(routeLegs({ ...route, steps })).toEqual([{ kind: "subway", line: ride.line, stops: 20 }]);
+  });
+
+  it("counts a lone arrive at the end as a walk", () => {
+    const ride = route.steps.find((step) => step.kind === "ride")!;
+    const arrive = route.steps.find((step) => step.kind === "arrive")!;
+    expect(routeLegs({ ...route, steps: [ride, arrive] })).toEqual([
+      { kind: "subway", line: ride.line, stops: 17 },
+      { kind: "walk" },
+    ]);
+  });
+});
+
+describe("whyThisRoute", () => {
+  it("returns null without criteria", () => {
+    expect(whyThisRoute(route, 2)).toBeNull();
+    expect(whyThisRoute({ ...route, criteria: [] }, 2)).toBeNull();
+  });
+
+  it("names the criteria against the other routes", () => {
+    expect(whyThisRoute(transferRoute, 2)).toEqual({
+      title: "Fastest · Least walking",
+      body: "Out of 2 routes, this one is the fastest and the one with the least walking.",
+    });
+  });
+
+  it("says when it is the only route", () => {
+    expect(whyThisRoute(criteriaRoute, 1)).toEqual({ title: "Fastest", body: "This is the only route found." });
+  });
+});
+
+describe("RouteOverviewPeek", () => {
+  it("shows the arrival clock, the trip minutes and Guide me", () => {
+    const onGuide = vi.fn();
+    render(<RouteOverviewPeek route={route} nowMs={nowMs} onGuide={onGuide} onChangeOrigin={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Arrive 16:28" })).toBeTruthy();
+    expect(screen.getByText("48 min if you leave now")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Routes" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+    expect(onGuide).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("RouteOverviewBody", () => {
+  function renderBody(followed: Route) {
+    const onSwitchRoute = vi.fn();
+    render(<RouteOverviewBody route={followed} nowMs={nowMs} onSwitchRoute={onSwitchRoute} />);
+    return { onSwitchRoute };
+  }
+
+  it("explains why this route was picked", () => {
+    renderBody(criteriaRoute);
+    expect(screen.getByText("Why this route")).toBeTruthy();
+    expect(screen.getByText("Out of 3 routes, this one is the fastest.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Guide me" })).toBeNull();
+  });
+
+  it("leaves out the why card without criteria", () => {
+    renderBody(route);
+    expect(screen.queryByText("Why this route")).toBeNull();
+  });
+
+  it("labels each route card with its criteria and time range", () => {
+    renderBody(criteriaRoute);
+    const [current, direct, walk] = rows();
+    expect(within(current).getByText("Fastest")).toBeTruthy();
+    expect(within(current).getByText(timeRangeLabel(nowMs, 22))).toBeTruthy();
+    expect(within(direct).getByText("Fewest transfers")).toBeTruthy();
+    expect(within(direct).getByText(timeRangeLabel(nowMs, 31))).toBeTruthy();
+    expect(within(walk).getByText("Least walking")).toBeTruthy();
+  });
+
+  it("marks the followed route with a primary border", () => {
+    renderBody(criteriaRoute);
+    expect(rows()[0].getAttribute("aria-current")).toBe("true");
+    expect(rows()[0].className).toMatch(/\bborder-primary\b/);
+  });
+
+  it("lists the legs in order with stops and decorative separators", () => {
+    renderBody(criteriaRoute);
+    const [current, direct] = rows();
+    expect(within(current).getByText("Line 8")).toBeTruthy();
+    expect(within(current).getByText("1 stop")).toBeTruthy();
+    expect(within(current).getByText("Line 9")).toBeTruthy();
+    expect(within(current).getByText("3 stops")).toBeTruthy();
+    expect(within(current).getAllByTestId("leg-walk")).toHaveLength(2);
+    for (const node of within(current).getAllByText("›")) expect(node.getAttribute("aria-hidden")).toBe("true");
+    expect(within(direct).getByText("3216")).toBeTruthy();
+    expect(within(direct).getByText("9 stops")).toBeTruthy();
+  });
+
+  it("says Direct without transfers and counts them otherwise", () => {
+    renderBody(criteriaRoute);
+    const [current, direct] = rows();
+    expect(within(current).getByText("1 transfer")).toBeTruthy();
+    expect(within(current).getByText("560 m walk")).toBeTruthy();
+    expect(within(direct).getByText("Direct")).toBeTruthy();
+    expect(within(direct).getByText("640 m walk")).toBeTruthy();
   });
 });
 
@@ -67,10 +233,10 @@ describe("RouteOverview", () => {
     expect(document.getElementById(describedBy!)?.textContent).toContain(route.origin.label);
   });
 
-  it("shows the total time and arrival estimate, and Guide me calls onGuide", () => {
+  it("shows the arrival clock and trip minutes, and Guide me calls onGuide", () => {
     const { onGuide } = renderOverview();
-    expect(screen.getByRole("heading", { name: `${route.summary.totalMinutes} min` })).toBeTruthy();
-    expect(screen.getByText(arriveAboutLabel(nowMs, route.summary.totalMinutes))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: `Arrive ${clockLabel(nowMs + route.summary.totalMinutes * 60_000)}` })).toBeTruthy();
+    expect(screen.getByText(`${route.summary.totalMinutes} min if you leave now`)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
     expect(onGuide).toHaveBeenCalledTimes(1);
   });
@@ -85,10 +251,10 @@ describe("RouteOverview", () => {
     expect(within(current).queryByRole("button")).toBeNull();
   });
 
-  it("reads the total time once: the Current row hides its repeat from screen readers", () => {
+  it("reads the total time on every route card, alternatives included in the button name", () => {
     renderOverview();
     const minutes = `${route.summary.totalMinutes} min`;
-    expect(within(rows()[0]).getByText(minutes).getAttribute("aria-hidden")).toBe("true");
+    expect(within(rows()[0]).getByText(minutes).getAttribute("aria-hidden")).toBeNull();
     expect(within(rows()[1]).getByRole("button", { name: /70 min/ })).toBeTruthy();
   });
 
@@ -105,7 +271,7 @@ describe("RouteOverview", () => {
     const busRow = rows()[1];
     expect(within(busRow).getByText("Bus")).toBeTruthy();
     expect(within(busRow).getByText("70 min")).toBeTruthy();
-    expect(within(busRow).getByText("0 transfers")).toBeTruthy();
+    expect(within(busRow).getByText("Direct")).toBeTruthy();
     expect(within(busRow).getByText("750 m walk")).toBeTruthy();
     expect(within(busRow).getByText("301")).toBeTruthy();
     expect(within(busRow).getByText("3412")).toBeTruthy();

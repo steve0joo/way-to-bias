@@ -321,9 +321,9 @@ describe("NavigateScreen", () => {
       vi.setSystemTime(new Date("2026-12-12T09:00:00+09:00"));
       setup(0, "gps", { view: "overview" });
       expect(route.summary.totalMinutes).toBe(48);
-      expect(screen.getByText("Arrive about 09:48 if you leave now")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Arrive 09:48" })).toBeTruthy();
       wait(10 * 60_000);
-      expect(screen.getByText("Arrive about 09:58 if you leave now")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Arrive 09:58" })).toBeTruthy();
     });
 
     it("returns to the overview with Close guide and back to the same step with Guide me", () => {
