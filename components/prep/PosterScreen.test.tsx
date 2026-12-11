@@ -9,7 +9,7 @@ import type { PosterReadResult } from "@/types/contracts";
 
 const { fetchApi, resizeImage } = vi.hoisted(() => ({ fetchApi: vi.fn(), resizeImage: vi.fn() }));
 vi.mock("@/lib/http/fetchApi", async (orig) => ({ ...(await orig<object>()), fetchApi: (...a: unknown[]) => fetchApi(...a) }));
-vi.mock("@/lib/image/resize", async (orig) => ({ ...(await orig<object>()), resizeImage: (...a: unknown[]) => resizeImage(...a) }));
+vi.mock("./posterImage", async (orig) => ({ ...(await orig<object>()), preparePoster: (...a: unknown[]) => resizeImage(...a) }));
 
 import { PosterScreen } from "./PosterScreen";
 
