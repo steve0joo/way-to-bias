@@ -60,7 +60,7 @@ function makeDeps(origin: Origin, o: Overrides = {}) {
 const kinds = (r: { steps: { kind: string }[] }) => r.steps.map((s) => s.kind);
 
 describe("getRoute", () => {
-  it("먼 출발지: 대중교통 2회(한 번은 en) + 도보 2회로 10단계 경로를 만든다", async () => {
+  it("먼 출발지: 대중교통 2회(한 번은 en)로 10단계 기본 경로를 만든다", async () => {
     const { deps, fetchTransit, fetchWalk } = makeDeps(FAR);
     const route = await getRoute({ origin: FAR, venue, now: NOW }, deps);
 
@@ -73,7 +73,7 @@ describe("getRoute", () => {
       expect(call[0]).toEqual(FAR.location);
       expect(call[1]).toEqual(venue.location);
     }
-    expect(fetchWalk).toHaveBeenCalledTimes(2);
+    expect(fetchWalk.mock.calls.length).toBeLessThanOrEqual(6);
   });
 
   it("영어 응답의 이름을 쓴다", async () => {
@@ -153,7 +153,7 @@ describe("getRoute", () => {
     const { deps, fetchWalk } = makeDeps(NEAR);
     const route = await getRoute({ origin: NEAR, venue, now: NOW }, deps);
     expect(kinds(route)).toEqual(["walk", "arrive"]);
-    expect(fetchWalk).toHaveBeenCalledTimes(3);
+    expect(fetchWalk.mock.calls.length).toBeLessThanOrEqual(7);
   });
 
   it("가까운 출발지 + 도보가 대중교통보다 느리면 대중교통 10단계", async () => {
@@ -187,11 +187,9 @@ describe("getRoute", () => {
     });
     const route = await getRoute({ origin: FAR, venue, now: NOW }, { ...deps, resolveTargets: custom });
 
-    expect(custom).toHaveBeenCalledTimes(1);
-    expect(custom).toHaveBeenCalledWith(
-      { lineName: "5호선", from: "광화문", to: "올림픽공원", next: "종로3가", expressOnly: false },
-      NOW,
-    );
+    const primaryQuery = { lineName: "5호선", from: "광화문", to: "올림픽공원", next: "종로3가", expressOnly: false };
+    expect(custom.mock.calls.filter((c) => JSON.stringify(c[0]) === JSON.stringify(primaryQuery))).toHaveLength(1);
+    expect(custom).toHaveBeenCalledWith(primaryQuery, NOW);
     const board = route.steps.find((s) => s.kind === "board")!;
     expect(board.trainDestination?.ko).toBe("테스트행선지");
     expect(board.signCheck?.evidenceEn).toBe("Seoul Open Data timetable: test");
@@ -234,5 +232,122 @@ describe("getRoute", () => {
       },
     );
     expect(route).toEqual(plain);
+  });
+});
+
+type RawRoute = { properties: { type: string } };
+
+function onlyTypes(raw: Json, types: string[]): Json {
+  return { ...raw, routes: (raw.routes as RawRoute[]).filter((r) => types.includes(r.properties.type)) };
+}
+
+const key = (from: LatLng, to: LatLng) => `${from.lat},${from.lng}>${to.lat},${to.lng}`;
+
+describe("getRoute 경로 대안", () => {
+  const modes = (routes: { summary: { mode: string } }[] | undefined) => (routes ?? []).map((r) => r.summary.mode);
+
+  it("먼 출발지: 기본 경로는 지하철 10단계, 대안은 버스+지하철과 버스", async () => {
+    const { deps } = makeDeps(FAR);
+    const route = await getRoute({ origin: FAR, venue, now: NOW }, deps);
+
+    expect(route.summary.mode).toBe("subway");
+    expect(kinds(route)).toEqual(TEN_KINDS);
+    expect(modes(route.alternatives)).toEqual(["bus_and_subway", "bus"]);
+    for (const alt of route.alternatives!) {
+      expect(alt.steps[0].kind).toBe("walk");
+      expect(alt.steps.at(-1)!.kind).toBe("arrive");
+      expect(alt).not.toHaveProperty("alternatives");
+      expect(alt.provider.name).toBe("kakao");
+    }
+    expect(kinds(route.alternatives![1])).toContain("bus_board");
+  });
+
+  it("대중교통은 2번, 도보는 6번 이하이고 같은 구간의 도보는 한 번만 부른다", async () => {
+    const { deps, fetchTransit, fetchWalk } = makeDeps(FAR);
+    await getRoute({ origin: FAR, venue, now: NOW }, deps);
+    expect(fetchTransit).toHaveBeenCalledTimes(2);
+    const keys = fetchWalk.mock.calls.map((c) => key(c[0], c[1]));
+    expect(keys.length).toBeLessThanOrEqual(6);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("가까운 출발지: 도보만 가는 경로까지 합쳐도 도보는 7번 이하이고 중복이 없다", async () => {
+    const { deps, fetchWalk } = makeDeps(NEAR);
+    await getRoute({ origin: NEAR, venue, now: NOW }, deps);
+    const keys = fetchWalk.mock.calls.map((c) => key(c[0], c[1]));
+    expect(keys.length).toBeLessThanOrEqual(7);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("기본 경로와 버스+지하철 대안이 같은 지하철 구간이면 resolveTargets를 한 번만 부르고 버스 구간에는 부르지 않는다", async () => {
+    const { deps } = makeDeps(FAR, {
+      transitKo: () => Promise.resolve(fixture("transit.hongdae-gocheok")),
+      transitEn: () => Promise.reject(new Error("down")),
+    });
+    const resolveTargets = vi.fn(createTargetResolver(null));
+    const route = await getRoute({ origin: FAR, venue, now: NOW }, { ...deps, resolveTargets });
+
+    expect(modes(route.alternatives)).toEqual(["bus_and_subway", "bus"]);
+    const queries = resolveTargets.mock.calls.map((c) => `${c[0].lineName}|${c[0].from}|${c[0].to}`);
+    expect(queries.filter((q) => q === "2호선|홍대입구|신도림")).toHaveLength(1);
+    expect(new Set(queries).size).toBe(queries.length);
+    expect(queries.sort()).toEqual(["1호선|신도림|구일", "2호선|홍대입구|신도림"]);
+  });
+
+  it("대안의 버스 정류장 영어 이름은 영어 응답에서 온다", async () => {
+    const ko = fixture("transit.gwanghwamun-kspo");
+    const en = JSON.parse(JSON.stringify(ko).replaceAll('"길동사거리.강동세무서"', '"Gildong-EN"'));
+    const { deps } = makeDeps(FAR, { transitEn: () => Promise.resolve(en) });
+    const route = await getRoute({ origin: FAR, venue, now: NOW }, deps);
+
+    const bus = route.alternatives!.find((r) => r.summary.mode === "bus")!;
+    const ride = bus.steps.find((s) => s.kind === "bus_ride")!;
+    expect(ride.alightAt).toEqual({ ko: "길동사거리.강동세무서", en: "Gildong-EN" });
+  });
+
+  it("버스 대안의 도착 도보가 실패해도 기본 경로와 대안이 모두 온다", async () => {
+    const ko = fixture("transit.gwanghwamun-kspo") as { routes: { properties: { type: string }; steps: { properties: { type: string }; path: { points: number[][] } }[] }[] };
+    const busRoute = ko.routes.find((r) => r.properties.type === "BUS")!;
+    const [lng, lat] = busRoute.steps.filter((s) => s.properties.type === "BUS").at(-1)!.path.points.at(-1)!;
+    const { deps: base } = makeDeps(FAR);
+    const plain = await getRoute({ origin: FAR, venue, now: NOW }, base);
+    const deps: RouteDeps = {
+      ...base,
+      fetchWalk: (from, to) =>
+        sameLatLng(from, { lat, lng }) && sameLatLng(to, venue.location)
+          ? Promise.reject(new Error("down"))
+          : base.fetchWalk(from, to),
+    };
+    const route = await getRoute({ origin: FAR, venue, now: NOW }, deps);
+
+    expect(kinds(route)).toEqual(TEN_KINDS);
+    expect(modes(route.alternatives)).toEqual(["bus_and_subway", "bus"]);
+    expect({ ...route, alternatives: undefined }).toEqual({ ...plain, alternatives: undefined });
+    for (const alt of route.alternatives!) expect(alt.steps.at(-1)!.kind).toBe("arrive");
+  });
+
+  it("버스 경로만 있으면 기본 경로가 버스이고 alternatives 키가 없다", async () => {
+    const ko = onlyTypes(fixture("transit.gwanghwamun-kspo"), ["BUS"]);
+    const { deps } = makeDeps(FAR, { transitKo: () => Promise.resolve(ko), transitEn: () => Promise.resolve(ko) });
+    const route = await getRoute({ origin: FAR, venue, now: NOW }, deps);
+    expect(route.summary.mode).toBe("bus");
+    expect(route).not.toHaveProperty("alternatives");
+  });
+
+  it("가까운 출발지 + 도보가 더 빠르면 기본 경로가 도보이고 첫 대안이 대중교통 기본 경로", async () => {
+    const { deps } = makeDeps(NEAR);
+    const route = await getRoute({ origin: NEAR, venue, now: NOW }, deps);
+    expect(route.summary.mode).toBe("walk");
+    expect(kinds(route)).toEqual(["walk", "arrive"]);
+    expect(modes(route.alternatives)).toEqual(["subway", "bus_and_subway", "bus"]);
+  });
+
+  it("가까운 출발지 + 도보가 더 느리면 기본 경로가 대중교통이고 마지막 대안이 도보", async () => {
+    const slow = fixture("walk.exit3.kspo");
+    (slow.route as { properties: { totalTime: number } }).properties.totalTime = 99999;
+    const { deps } = makeDeps(NEAR, { walkOnly: () => Promise.resolve(slow) });
+    const route = await getRoute({ origin: NEAR, venue, now: NOW }, deps);
+    expect(route.summary.mode).toBe("subway");
+    expect(modes(route.alternatives)).toEqual(["bus_and_subway", "bus", "walk"]);
   });
 });
