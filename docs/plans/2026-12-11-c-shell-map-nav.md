@@ -451,7 +451,7 @@ export function getCurrentFix(): Promise<Fix>;                          // 실�
   - s00: 직원용 문장 "광화문역 2번 출구가 어디예요?"가 보인다
 - [ ] **2단계:** `npx vitest run components/nav/StepCard.test.tsx`를 돌려 FAIL을 확인한다.
 - [ ] **3단계:** 구현한다.
-  - 순서: `StepBanner`(current = `index + 1`, `lineColor = step.line?.color`) → `instructionEn` → 사실 줄 → ✓ 칩 → ✕ 칩 → (데이터 공백 안내 + `StaffPhraseCard`) → "Check a sign"
+  - 순서: `StepBanner`(current = `index + 1`, `title = step.titleEn`, `lineColor = step.line?.color`) → `instructionEn` → 사실 줄 → ✓ 칩 → ✕ 칩 → (데이터 공백 안내 + `StaffPhraseCard`) → "Check a sign"
   - 사실 줄 문구는 고정한다: `exitNo` "Exit {n}", `stopsTotal` "{n} stops", `firstStop` "Next stop: {ko} {en}"
   - `dataGaps` 라벨: `exitNo` "Exit number", `trainDestination` "Train destination", `toward` "Direction", `firstStop` "Next stop", `stopsTotal` "Number of stops", `station` "Station". 공백이 있으면 그 사실은 숨긴다.
 - [ ] **4단계:** PASS를 확인한다.
@@ -627,6 +627,12 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
   - 성공하면 `source` "gps", `label` "My location"으로 POST한다
 - [ ] **2단계:** `npx vitest run components/nav/OriginScreen.test.tsx`를 돌려 FAIL을 확인한다.
 - [ ] **3단계:** 구현한다. 프리셋 좌표는 T0 표와 같다. 오류는 `ErrorState`로 보인다(`message = error.messageEn`, `staffPhrase = error.staffPhrase`).
+  - 부품은 `components/ui`에 있는 것만 쓴다. 디자인 시스템에는 고르는 칩과 목록 행 부품이 없으니 `components/nav`에 새 모양을 만들지 않는다(DESIGN.md 규칙 7).
+    - 프리셋 5개: `Button variant="secondary"`
+    - "Use my location": `Button`(primary, 화면에 하나)
+    - 검색창: `Input`
+    - 검색 결과: `Button variant="ghost" className="w-full text-left"` 목록. 영어 이름 아래 한국어 이름을 `lang="ko"`로 붙인다
+    - 위치가 꺼졌을 때: `Alert title="Location is off. Search a place instead."`
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add OriginScreen with presets, place search and GPS start"`
 
@@ -659,6 +665,8 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **3단계:** 구현한다.
   - 화면 순서: `VerdictBanner` → "From the photo"(`readTexts`: `match` follow는 ✓ 칩, avoid는 ✕ 칩, none은 일반 글자, `role` instruction은 "Ignored" 배지) → "From route data" → `ignored` 목록(`text`와 `reasonEn`) → `nextActionEn` → `staffPhrase` → "Retake photo"
   - POST 본문은 `{ ...image, target }`이다.
+  - `readTexts`의 ✓/✕ 칩은 `KoSignChip kind={match} ko={text}`로 그리고 `en`은 넘기지 않는다. `ReadText`에는 영어 뜻이 없다. 화면이 영어를 지어 넣거나 `target`과 글자를 맞춰 보는 것은 판정을 화면에서 다시 하는 것이라 하지 않는다.
+  - 사진 입력은 `UploadDropzone label="Take or choose a photo"`다. 시연 표지판(PRD 성공 기준의 구글 이미지)은 폰에 저장된 사진을 고르므로, 이 부품은 카메라만 여는 `capture`를 두지 않는다(PR #30).
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add SignCheckSheet showing verdict, evidence and ignored text"`
 
@@ -709,11 +717,12 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
     - `/mock/i` 글자가 어디에도 없다
   - 셸(가짜 타이머):
     - 로고("Road to Bias")를 600ms 누르면 "Presenter menu"가 열린다. 200ms 뒤에 떼면 열리지 않는다
+    - 누르는 중에 `pointercancel`이 오면 600ms가 지나도 열리지 않는다
     - Reset하면 Poster 화면으로 돌아가고 `choiae.state.v1`이 지워진다
     - 30 s를 고르면 AlertBanner `pollSeconds`가 30이 된다
 - [ ] **2단계:** FAIL을 확인한다.
 - [ ] **3단계:** 구현한다.
-  - 길게 누르기: `pointerdown`에서 600ms 타이머를 걸고, `pointerup`·`pointerleave`에서 취소한다.
+  - 길게 누르기: `AppHeader`는 이벤트 props가 없으니 고치지 않고, 셸이 `<div>`로 감싸 받는다. `pointerdown`에서 600ms 타이머를 걸고, `pointerup`·`pointerleave`·`pointercancel`에서 취소한다. 감싼 `div`에 `select-none`을 주고 `onContextMenu`는 `preventDefault()`한다. 폰에서 글자를 길게 누르면 글자 선택이나 메뉴가 뜨면서 `pointercancel`이 오기 때문이다. jsdom은 이것을 재현하지 못하니 배포한 뒤 폰에서 한 번 확인한다.
   - 시간 선택은 `Button` 그룹이다. 3/6/12 s와 30/60 s 중 고른 것은 `variant="primary"`, 나머지는 `"ghost"`다.
 - [ ] **4단계:** PASS를 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add presenter menu with reset and timing options"`
