@@ -26,6 +26,12 @@ export function Drawer({
 
   function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
     dragStartY.current = event.clientY;
+    ignoreNextClick.current = false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerCancel() {
+    dragStartY.current = null;
   }
 
   function onPointerUp(event: PointerEvent<HTMLButtonElement>) {
@@ -70,6 +76,7 @@ export function Drawer({
         aria-controls={bodyId}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onClick={onClick}
         className="flex min-h-touch w-full shrink-0 touch-none items-center justify-center"
       >

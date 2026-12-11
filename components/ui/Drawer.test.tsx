@@ -1,8 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Drawer } from "./Drawer";
 
-afterEach(cleanup);
+const originalSetPointerCapture = HTMLElement.prototype.setPointerCapture;
+const setPointerCapture = vi.fn();
+
+beforeEach(() => {
+  setPointerCapture.mockClear();
+  HTMLElement.prototype.setPointerCapture = setPointerCapture;
+});
+
+afterEach(() => {
+  cleanup();
+  HTMLElement.prototype.setPointerCapture = originalSetPointerCapture;
+});
 
 function renderDrawer(expanded: boolean, onExpandedChange = vi.fn()) {
   render(
@@ -92,6 +103,29 @@ describe("Drawer", () => {
     fireEvent.click(handle);
     fireEvent.click(handle);
     expect(onExpandedChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("captures the pointer that pressed the handle", () => {
+    const { handle } = renderDrawer(false);
+    fireEvent.pointerDown(handle, { clientY: 300, pointerId: 7 });
+    expect(setPointerCapture).toHaveBeenCalledWith(7);
+  });
+
+  it("does not ignore a later press when the drag was not followed by a click", () => {
+    const { handle, onExpandedChange } = renderDrawer(false);
+    fireEvent.pointerDown(handle, { clientY: 300 });
+    fireEvent.pointerUp(handle, { clientY: 200 });
+    fireEvent.pointerDown(handle, { clientY: 300 });
+    fireEvent.click(handle);
+    expect(onExpandedChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("forgets the drag start when the pointer is cancelled", () => {
+    const { handle, onExpandedChange } = renderDrawer(false);
+    fireEvent.pointerDown(handle, { clientY: 300 });
+    fireEvent.pointerCancel(handle);
+    fireEvent.pointerUp(handle, { clientY: 200 });
+    expect(onExpandedChange).not.toHaveBeenCalled();
   });
 
   it("collapses on Escape when expanded and moves focus to the handle", () => {
