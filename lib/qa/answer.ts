@@ -28,7 +28,7 @@ export async function answerQuestion(
       },
     ],
     schema: QA_SCHEMA as unknown as Record<string, unknown>,
-    effort: "low",
+    effort: "medium",
   });
 
   const answer = verifyCitations(draft, venue, posts, page);
