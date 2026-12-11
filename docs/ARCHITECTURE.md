@@ -207,6 +207,9 @@ B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는
   - 영어 응답을 버렸을 때 `en`은 `data/lines/seoul.json`의 `stationEn`에 있으면 그 값, 없으면 한국어 이름 그대로다. 로마자 변환을 하지 않는다.
   - `lang=en`은 공식 문서에 없는 인자다. 도보 안내문도 영어로 오지만, 출구 번호는 한국어 안내문에서 뽑으므로 도보 경로는 한국어로만 부른다.
 - 응답의 `routes[].properties.type`은 `SUBWAY` / `BUS` / `BUS_AND_SUBWAY`다. 한 번 호출에 경로 14~15개가 유형별로 나뉘어 오고 경로마다 `totalTime`, `totalDistance`, `transfers`, `fare`가 있다.
+- **요금**: `routes[].properties.fare`는 경로마다 하나다. 모양은 `{ value }`(값 하나) 또는 `{ min, max }`(묶인 버스의 요금이 서로 다를 때)다 (2026-12-12 공식 문서와 픽스처 3개의 44경로: 값 하나 36, 범위 8). `parseKakao`가 `{ min, max }`로 읽고(값 하나면 둘이 같다) `buildRoute`가 `summary.fareWon`에 그대로 넣는다. `fare`가 없거나 숫자가 아니면 경로는 그대로 만들고 `fareWon`만 비운다. 서버는 요금을 계산하거나 더하지 않는다.
+  - 한계: 경로 총액 하나뿐이다. 구간별 요금, 카드·현금·1회권 구분, 청소년·어린이 요금은 응답에도 공식 문서에도 없다.
+  - 공식 문서는 누구 기준 요금인지 밝히지 않는다. 값은 성인 교통카드 운임표와 맞는다 (광화문 → KSPO DOME 5호선 19.9km가 1,750원 = 기본 1,550원 + 거리 추가 200원. 이 한 경로로만 견줬다).
 - **경로 기준 선택** (ADR-023. ADR-016의 탈것 종류별 선택을 대신한다. `lib/directions/criteria.ts`):
   - 후보: 읽을 수 있는 경로 가운데 기준마다 하나를 고른다. 최소 시간은 `totalTime`이 가장 작은 경로, 최소 환승은 `transfers`가 가장 작은 경로(같으면 `totalTime`), 최소 도보는 추정 걷는 거리가 가장 작은 경로(같으면 `totalTime`)다. 그래도 같으면 카카오 순서가 앞선 쪽이다. 추정 걷는 거리는 `totalDistance`에서 지하철·버스 구간의 `distance` 합을 뺀 값이다. 한 경로가 여러 기준에 뽑히면 한 번만 만든다 (최대 3개).
   - 이름표: 만든 경로들(도보만 가는 경로 포함)의 `summary` 값으로 단다. `fastest`는 `totalMinutes`, `fewest_transfers`는 `transfers`(같으면 `totalMinutes`), `least_walking`은 `walkMeters`(같으면 `totalMinutes`)가 가장 작은 경로다. 그래도 같으면 도보만 가는 경로, 그다음 후보 순서(최소 시간 → 최소 환승 → 최소 도보)가 앞선 쪽이다. 추정값이 아니라 만든 값으로 다는 이유: 추정값은 공연장 데이터의 권장 출구를 모른다 (광화문 5호선 직통: 추정 897m, 만든 값 799m).
@@ -639,7 +642,10 @@ export type Route = {
   venueId: VenueId;
   origin: Origin;
   createdAt: string;
-  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode };  // lines에는 지하철 노선만
+  summary: {
+    totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode;  // lines에는 지하철 노선만
+    fareWon?: { min: number; max: number };  // 카카오가 준 경로 총 요금(원). 값이 하나면 min과 max가 같다. 응답에 없으면 비운다
+  };
   path: LatLng[];               // 출발지부터 공연장까지 이어진 전체 선. 지도 Polyline과 Simulated walk가 쓴다
   steps: RouteStep[];
   provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
@@ -665,7 +671,9 @@ export type Route = {
 - `anchor`가 같은 지하 단계(transit_card ~ board)는 `pathIndex`도 같다.
 - 갈림길 전 승강장 단계의 `signCheck.follow`에는 같은 승강장을 쓰는 행선지를 모두 넣는다 (광화문 5호선: 마천, 하남검단산, 종로3가 / avoid: 방화, 서대문). 탑승 단계의 `follow`는 내릴 역에 가는 행선지뿐이다 (마천 / avoid: 하남검단산, 방화).
 
-도보만 가는 경로는 `walk` → `arrive` 둘이다 (`summary.lines`는 `[]`, `summary.mode`는 `"walk"`).
+도보만 가는 경로는 `walk` → `arrive` 둘이다 (`summary.lines`는 `[]`, `summary.mode`는 `"walk"`, `summary.fareWon`은 없다).
+
+`summary.fareWon`은 카카오가 준 경로 총 요금(원)이다. 기본 경로와 `alternatives`의 대중교통 경로에 있고, 카카오가 요금을 주지 않았으면 없다. `Route`에는 `dataGaps`가 없으므로 필드만 비운다. 값이 뜻하는 것과 한계는 `외부 연동 규칙 > 카카오 경로`의 `요금`에 있다.
 
 #### 버스 단계와 경로 대안 (ADR-016)
 
@@ -719,6 +727,7 @@ export type Route = {
 | Simulated walk | `simulate`는 `signCheck`가 있는 단계에서 멈춘다. 출구·환승 단계(4번), 개찰구·버스 정류장 단계(6번)에서도 멈추게 된다 | 그대로 두거나(영상의 출구·환승 장면에는 멈추는 쪽이 맞다) 갈림길에서만 멈추게 바꾼다. C가 정한다 |
 | 환승 카드 | `walkMeters`·`walkMinutes`·`toward`·`trainDestination`은 안내 문장(`instructionEn`)에도 들어 있어 고치지 않아도 글로 보인다 | 사실 줄로 따로 보일지 정한다 |
 | 경로 기준 메뉴 | Other routes 시트가 `alternatives`를 탈것 종류 이름(`MODE_LABELS[summary.mode]`)으로 보인다. 5번이 들어가도 그대로 동작한다 | 경로에 `criteria`가 있으면 기준 세 개(Fastest, Fewest transfers, Least walking)를 고르는 메뉴와 경로마다의 기준 이름표를 보인다. 기준 X의 경로는 `[route, ...route.alternatives]`에서 `criteria`에 X가 든 경로다. 맞바꾸기(`routeSwitched`)는 그대로 쓸 수 있다. `criteria`가 없으면(5번 전) 지금 시트를 보인다 |
+| 요금 | 경로 기준 메뉴와 단계 화면에 요금이 없다 | `summary.fareWon`이 있으면 경로 총액으로 보인다. `min`과 `max`가 같으면 값 하나, 다르면 범위다. 없으면 요금 줄을 뺀다. 응답에 없는 구간별·결제 수단별·연령별 요금은 만들어 보이지 않는다. 1회권 금액을 계산해 보일지는 PRD `열린 질문`에 있다 |
 
 ### 표지판 판정 — `POST /api/sign-check` (B)
 
@@ -970,7 +979,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `GET /api/x/accounts` | `x.accounts` | 후보 2개: 인용 글이 있는 `NOVA9_official`, 소개가 "fan account"인 계정 |
 | `GET /api/alerts` | `alerts` | goods 알림 1개(글 id `2130588258923446272`), `scannedPosts: 7` |
 | `GET /api/places` | `places` | "Gwanghwamun" → 광화문광장 (37.5726, 126.9769) |
-| `POST /api/directions` | `route.gwanghwamun-kspo` | 광화문광장 → KSPO DOME, 5호선 직통, 10단계(`walk, station_entrance, transit_card, fare_gate, platform_direction, board, ride, exit, walk, arrive`), `path` 13점, 승차역 anchor (37.5710, 126.9768), 하차역 anchor (37.5162, 127.1309), ride `stopsTotal` 17, 탑승 단계 `마천 ✓ / 하남검단산 ✕`, 출구 3번, `summary.mode: "subway"`, `alternatives`에 버스 경로 1개. 변형: `route.bus`(`walk, bus_stop, transit_card, bus_board, bus_ride, walk, arrive`, 버스 2개가 묶인 `buses`), `route.walk`(`walk, arrive`) |
+| `POST /api/directions` | `route.gwanghwamun-kspo` | 광화문광장 → KSPO DOME, 5호선 직통, 10단계(`walk, station_entrance, transit_card, fare_gate, platform_direction, board, ride, exit, walk, arrive`), `path` 13점, 승차역 anchor (37.5710, 126.9768), 하차역 anchor (37.5162, 127.1309), ride `stopsTotal` 17, 탑승 단계 `마천 ✓ / 하남검단산 ✕`, 출구 3번, `summary.mode: "subway"`, `alternatives`에 버스 경로 1개. 변형: `route.bus`(`walk, bus_stop, transit_card, bus_board, bus_ride, walk, arrive`, 버스 2개가 묶인 `buses`), `route.walk`(`walk, arrive`). `summary.fareWon`은 기본 목업의 5호선 직통에만 있다(`{ min: 1750, max: 1750 }`, 픽스처 `transit.gwanghwamun-kspo`의 0번 경로 값). 나머지 목업 경로는 대응하는 픽스처 경로가 없어 비웠다 |
 | `POST /api/sign-check` | `sign-check.follow`(기본), `.not_this_way`, `.both_listed`, `.no_target`, `.unreadable` | both_listed에는 지시문 한 줄이 함께 찍혀 `ignored`에 들어간다 |
 | `POST /api/notices` | `notices` | 공지 2개: NOVA9 위버스 공지(entry), NOL 공연 상세(ticket). 인용 원문은 목업 글자 |
 | `POST /api/arrival-guide` | `guide`(기본), `guide.follow_up` | 스탠딩·현장 MD 2단계(인용은 목업 글자). follow_up: `wants_goods` |

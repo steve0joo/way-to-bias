@@ -674,6 +674,12 @@ describe("buildRoute: 버스가 낀 경로", () => {
     for (const transit of routes) expectWellFormed(build(transit));
   });
 
+  it("summary.fareWon은 카카오 요금 그대로이고, 요금이 없으면 키가 없다", () => {
+    expect(build(routes[0]).summary.fareWon).toEqual({ min: 1750, max: 1750 });
+    expect(build(routes[13]).summary.fareWon).toEqual({ min: 1750, max: 1850 });
+    expect(build({ ...routes[0], fare: undefined }).summary).not.toHaveProperty("fareWon");
+  });
+
   it("지하철만 있는 경로는 ParsedTransitRoute로 넘겨도 mode와 id 말고는 같다", () => {
     const route = build(routes[0]);
     const old = gwanghwamun();

@@ -707,6 +707,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       walkMeters: (originWalk?.distanceM ?? 0) + betweenMeters + (arrivalWalk?.distanceM ?? 0),
       lines,
       mode,
+      ...(transit.fare ? { fareWon: transit.fare } : {}),
     },
     path: pb.path,
     steps,
