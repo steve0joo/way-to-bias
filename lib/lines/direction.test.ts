@@ -210,6 +210,22 @@ describe("data/lines/seoul.json", () => {
     }
   });
 
+  it("프리셋 5곳에서 두 공연장까지 가는 경로의 역은 모두 영문 이름이 있다", () => {
+    // 2026-12-11에 카카오가 준 경로 10개에 나온 역 중 runs에 없는 것 (2·4호선, 신분당선)
+    const presetRouteStations = [
+      "홍대입구", "합정", "문래", "대림", "구로디지털단지", "신대방", "신림", "봉천", "서울대입구",
+      "낙성대", "사당", "방배", "서초", "교대", "강남", "명동", "충무로", "회현",
+    ];
+    for (const name of presetRouteStations) {
+      const text = stationText(name);
+      expect(text.en, name).not.toBe(text.ko);
+      expect(text.en, name).toMatch(/^[\x20-\x7E]+$/);
+    }
+    expect(stationText("홍대입구").en).toBe("Hongik University");
+    expect(stationText("명동").en).toBe("Myeong-dong");
+    expect(stationText("강남").en).toBe("Gangnam");
+  });
+
   it("1호선 run의 출처에 종착역 목록 미검증을 적었다", () => {
     for (const r of seoul.lines.find((l) => l.id === "1")!.runs) {
       expect(r.source.label).toContain("종착역 목록 미검증");
