@@ -80,3 +80,32 @@ describe("signCheckStaffPhrase", () => {
     });
   });
 });
+
+describe("표지 종류", () => {
+  it.each(["exit", "transfer", "line"])("kind %s를 받는다", (kind) => {
+    const body = validBody();
+    (body.target as Record<string, unknown>).kind = kind;
+    expect(parseSignCheckRequest(body)?.target.kind).toBe(kind);
+  });
+
+  it.each(["bus_stop", "other"])("kind %s를 거절한다", (kind) => {
+    const body = validBody();
+    (body.target as Record<string, unknown>).kind = kind;
+    expect(parseSignCheckRequest(body)).toBeNull();
+  });
+
+  it("line이 없는 exit를 거절한다", () => {
+    const body = validBody();
+    (body.target as Record<string, unknown>).kind = "exit";
+    delete (body.target as Record<string, unknown>).line;
+    expect(parseSignCheckRequest(body)).toBeNull();
+  });
+
+  it.each([
+    ["exit", { ko: "3번 출구", en: "Exit 3" }, { ko: "3번 출구가 어디예요?", en: "Where is Exit 3?" }],
+    ["transfer", { ko: "5호선", en: "Line 5" }, { ko: "5호선 갈아타는 곳이 어디예요?", en: "Where do I transfer to Line 5?" }],
+    ["line", { ko: "5호선", en: "Line 5" }, { ko: "5호선 타는 곳이 어디예요?", en: "Where is the Line 5 platform?" }],
+  ] as const)("signCheckStaffPhrase %s", (kind, follow, expected) => {
+    expect(signCheckStaffPhrase({ ...boardTarget, kind, follow: [follow], avoid: [] })).toEqual(expected);
+  });
+});
