@@ -143,3 +143,64 @@ describe("createTargetResolver", () => {
     await expect(createTargetResolver(deps)(RIDE, WEEKDAY)).resolves.toMatchObject({ source: "line-data" });
   });
 });
+
+describe("실시간 도착으로 방면 확인", () => {
+  function arrivalsRaw(trainLineNm: string) {
+    return {
+      errorMessage: { status: 200, code: "INFO-000", message: "정상 처리되었습니다.", total: 1 },
+      realtimeArrivalList: [{ subwayId: "1005", updnLine: "하행", trainLineNm, statnNm: "광화문", bstatnNm: "하남검단산" }],
+    };
+  }
+
+  it("다음 역 방면 열차가 있으면 platform 근거 문장에만 더하고 값은 바꾸지 않는다", async () => {
+    const fetchArrivals = vi.fn(async () => arrivalsRaw("하남검단산행 - 종로3가방면"));
+    const without = await createTargetResolver(fakeDeps())(RIDE, WEEKDAY);
+    const result = await createTargetResolver(fakeDeps({ fetchArrivals }))(RIDE, WEEKDAY);
+
+    expect(fetchArrivals).toHaveBeenCalledWith("광화문");
+    expect(result.platform.evidenceEn).toContain("Live arrivals");
+    expect(result.platform.evidenceEn.startsWith(without.platform.evidenceEn)).toBe(true);
+    expect(result.platform.toward).toEqual(without.platform.toward);
+    expect(result.platform.follow).toEqual(without.platform.follow);
+    expect(result.platform.avoid).toEqual(without.platform.avoid);
+    expect(result.branch).toEqual(without.branch);
+  });
+
+  it("타는 역 이름에서 괄호 부기와 '역'을 떼고 부른다", async () => {
+    const fetchArrivals = vi.fn(async () => arrivalsRaw("마천행 - 종로3가방면"));
+    await createTargetResolver({ fetchArrivals })({ ...RIDE, from: "광화문역(세종문화회관)" }, WEEKDAY);
+    expect(fetchArrivals).toHaveBeenCalledWith("광화문");
+  });
+
+  it("시간표 없이 실시간만 있으면 노선 데이터에 근거를 더한다", async () => {
+    const fetchArrivals = vi.fn(async () => arrivalsRaw("마천행 - 종로3가방면"));
+    const result = await createTargetResolver({ fetchArrivals })(RIDE, WEEKDAY);
+    expect(result.source).toBe("line-data");
+    expect(result.platform.evidenceEn).toContain("Live arrivals");
+  });
+
+  it.each([
+    ["reject", async () => Promise.reject(new Error("boom"))],
+    ["실패 모양", async () => ({ status: 500, code: "ERROR-336", message: "오류" })],
+    ["맞는 행 없음", async () => arrivalsRaw("방화행 - 서대문방면")],
+  ])("%s이면 fetchArrivals 없이 부른 것과 같다", async (_name, impl) => {
+    const without = await createTargetResolver(fakeDeps())(RIDE, WEEKDAY);
+    const result = await createTargetResolver(fakeDeps({ fetchArrivals: vi.fn(impl) }))(RIDE, WEEKDAY);
+    expect(result.platform.evidenceEn).not.toContain("Live arrivals");
+    expect(result).toEqual(without);
+  });
+
+  it("ride.next가 없으면 실시간 도착을 부르지 않는다", async () => {
+    const fetchArrivals = vi.fn(async () => arrivalsRaw("마천행 - 종로3가방면"));
+    await createTargetResolver(fakeDeps({ fetchArrivals }))({ ...RIDE, next: undefined }, WEEKDAY);
+    expect(fetchArrivals).not.toHaveBeenCalled();
+  });
+
+  it("실시간 도착은 캐시하지 않는다", async () => {
+    const fetchArrivals = vi.fn(async () => arrivalsRaw("마천행 - 종로3가방면"));
+    const resolve = createTargetResolver(fakeDeps({ fetchArrivals }));
+    await resolve(RIDE, WEEKDAY);
+    await resolve(RIDE, WEEKDAY);
+    expect(fetchArrivals).toHaveBeenCalledTimes(2);
+  });
+});
