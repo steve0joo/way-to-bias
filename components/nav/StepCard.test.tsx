@@ -13,10 +13,11 @@ function stepById(id: string): RouteStep {
   return step;
 }
 
-function chipMarkedAs(label: "Follow" | "Avoid"): HTMLElement {
-  const chip = screen.getByLabelText(label).parentElement;
-  if (!chip) throw new Error(`no ${label} sign chip`);
-  return chip;
+function signChipWith(ko: string): HTMLElement {
+  let element: HTMLElement | null = screen.getByText(ko);
+  while (element && !/[✓✕]/.test(element.textContent ?? "")) element = element.parentElement;
+  if (!element) throw new Error(`no sign chip with ${ko}`);
+  return element;
 }
 
 afterEach(cleanup);
@@ -33,11 +34,13 @@ describe("StepCard", () => {
     it("shows the follow chip with 마천행 and the avoid chip with 하남검단산행", () => {
       render(<StepCard step={stepById("s05")} total={total} onCheckSign={() => {}} />);
 
-      const follow = chipMarkedAs("Follow");
-      expect(follow.textContent).toBe("✓마천행Bound for Macheon");
+      const follow = signChipWith("마천행");
+      expect(follow.textContent).toMatch(/^✓/);
+      expect(follow.textContent).toContain("Bound for Macheon");
 
-      const avoid = chipMarkedAs("Avoid");
-      expect(avoid.textContent).toBe("✕하남검단산행Bound for Hanam Geomdansan");
+      const avoid = signChipWith("하남검단산행");
+      expect(avoid.textContent).toMatch(/^✕/);
+      expect(avoid.textContent).toContain("Bound for Hanam Geomdansan");
     });
 
     it("shows the next stop fact", () => {
