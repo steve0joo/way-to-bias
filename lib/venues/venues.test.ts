@@ -29,7 +29,7 @@ describe("공연장 데이터", () => {
     it("권장 경로(access[0])에 출구 번호와 도보 시간이 있다", () => {
       expect(v.access.length).toBeGreaterThan(0);
       const a = v.access[0];
-      expect(a.exitNo).toMatch(/^\d+$/);
+      expect(a.exitNo).toMatch(/^\d+(·\d+)*$/); // 공식 안내가 여러 출구면 "3·4"처럼 그대로 둔다
       expect(a.walkMinutes).toBeGreaterThan(0);
       expect(a.lines.length).toBeGreaterThan(0);
       expect(a.station.ko && a.station.en).toBeTruthy();
