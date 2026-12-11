@@ -155,3 +155,54 @@ describe("PosterScreen", () => {
     expect(fetchApi).not.toHaveBeenCalled();
   });
 });
+
+describe("PosterScreen with a ticket link", () => {
+  const NOL = "https://nol.yanolja.com/ticket/products/26007138";
+
+  function pasteLink(value: string) {
+    fireEvent.change(screen.getByLabelText("Or paste a ticket link"), { target: { value } });
+  }
+
+  it("starts from a ticket link and keeps it as the notice URL", async () => {
+    fetchApi.mockResolvedValueOnce(matched).mockReturnValueOnce(new Promise(() => {}));
+    const onConfirmed = vi.fn();
+    render(<PosterScreen onConfirmed={onConfirmed} />);
+    pasteLink(` ${NOL} `);
+    fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
+    await screen.findByText("Is this your venue?");
+    expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: { noticeUrl: NOL } });
+    expect((screen.getByLabelText("Ticket page link (optional)") as HTMLInputElement).value).toBe(NOL);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(onConfirmed).toHaveBeenCalledWith("kspo-dome", matched, NOL);
+  });
+
+  it("blocks a link from a site that isn't supported", () => {
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    pasteLink("https://evil.example/x");
+    expect(screen.getByText("This ticket site isn't supported yet.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Use this link" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
+
+  it("says it couldn't find the venue on the page", async () => {
+    fetchApi.mockResolvedValue(unreadable);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    pasteLink(NOL);
+    fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
+    await screen.findByText("Couldn't find the venue on this page.");
+  });
+
+  it("retries the same link after an error", async () => {
+    fetchApi.mockRejectedValueOnce(
+      new ApiRequestError({ code: "UPSTREAM_ERROR", messageEn: "Couldn't open the ticket page.", retryable: true }, 502),
+    );
+    fetchApi.mockResolvedValueOnce(matched);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    pasteLink(NOL);
+    fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
+    await screen.findByText("Couldn't open the ticket page.");
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await screen.findByText("Is this your venue?");
+    expect(fetchApi).toHaveBeenLastCalledWith("/api/poster", { method: "POST", body: { noticeUrl: NOL } });
+  });
+});
