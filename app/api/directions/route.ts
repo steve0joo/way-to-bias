@@ -7,7 +7,9 @@ import { createTargetResolver, type SeoulDeps, type TargetResolver } from "@/lib
 import { apiErrorResponse } from "@/lib/http/apiError";
 import { serveMock } from "@/lib/mock/serveMock";
 import { getVenue } from "@/lib/venues";
+import routeBus from "@/mocks/route.bus.json";
 import route from "@/mocks/route.gwanghwamun-kspo.json";
+import routeWalk from "@/mocks/route.walk.json";
 
 let targetResolver: TargetResolver | null = null;
 
@@ -32,7 +34,7 @@ function sharedTargetResolver(): TargetResolver {
 }
 
 export async function POST(req: Request) {
-  return serveMock(req, { default: route }) ?? findRoute(req);
+  return serveMock(req, { default: route, bus: routeBus, walk: routeWalk }) ?? findRoute(req);
 }
 
 async function findRoute(req: Request): Promise<Response> {

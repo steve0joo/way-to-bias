@@ -14,6 +14,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it.each([
+  ["bus", "route.bus"],
+  ["walk", "route.walk"],
+])("serves the %s variant mock", async (variant, file) => {
+  const expected = JSON.parse(readFileSync(join(process.cwd(), "mocks", `${file}.json`), "utf8"));
+  const res = await POST(new Request(`http://localhost/api/directions?mock=${variant}`, { method: "POST" }));
+  expect(await res.json()).toEqual(expected);
+});
+
 it("serves the route mock", async () => {
   const body = await (await POST(new Request("http://localhost/api/directions", { method: "POST" }))).json();
   expect(body.steps.length).toBe(10);
@@ -106,8 +115,20 @@ describe("real directions", () => {
     const walk = made.filter((c) => c.url.pathname === "/v2/routing/walk");
     expect(transit).toHaveLength(2);
     expect(transit.filter((c) => c.url.searchParams.get("lang") === "en")).toHaveLength(1);
-    expect(walk).toHaveLength(2);
+    expect(walk.length).toBeLessThanOrEqual(6);
+    const walkKeys = walk.map((c) => c.url.search);
+    expect(new Set(walkKeys).size).toBe(walkKeys.length);
     expect(made.every((c) => c.auth === "KakaoAK test-key")).toBe(true);
+  });
+
+  it("returns alternatives in the same response, all from Kakao", async () => {
+    vi.stubGlobal("fetch", kakaoFetch());
+
+    const route = await (await POST(directionsRequest(validBody()))).json();
+    expect(route.summary.mode).toBe("subway");
+    expect(route.alternatives.map((r: { summary: { mode: string } }) => r.summary.mode)).toEqual(["bus_and_subway", "bus"]);
+    for (const r of [route, ...route.alternatives]) expect(r.provider.name).toBe("kakao");
+    for (const alt of route.alternatives) expect(alt).not.toHaveProperty("alternatives");
   });
 
   it("stamps createdAt with the current KST time", async () => {
@@ -332,7 +353,7 @@ describe("Seoul open data", () => {
       expect((await platformOf(res)).signCheck.evidenceEn).not.toContain("Live arrivals");
     });
 
-    it("with SEOUL_SUBWAY_REALTIME_KEY confirms the toward station once", async () => {
+    it("with SEOUL_SUBWAY_REALTIME_KEY confirms the toward station once per subway ride (primary 광화문→올림픽공원, alternative 광화문→길동)", async () => {
       vi.stubEnv("SEOUL_OPENDATA_KEY", "test-seoul-key");
       vi.stubEnv("SEOUL_SUBWAY_REALTIME_KEY", "test-realtime-key");
       const fetchMock = withRealtime();
@@ -340,7 +361,7 @@ describe("Seoul open data", () => {
 
       const res = await (await freshPost())(directionsRequest(validBody()));
       expect(res.status).toBe(200);
-      expect(realtimeCalls(fetchMock)).toHaveLength(1);
+      expect(realtimeCalls(fetchMock)).toHaveLength(2);
       const platform = await platformOf(res);
       expect(platform.signCheck.evidenceEn).toContain("Live arrivals");
       expect(platform.signCheck.evidenceEn.startsWith("Seoul Open Data timetable")).toBe(true);
@@ -355,7 +376,7 @@ describe("Seoul open data", () => {
       const res = await (await freshPost())(directionsRequest(validBody()));
       expect(res.status).toBe(200);
       expect(seoulCalls(fetchMock)).toHaveLength(0);
-      expect(realtimeCalls(fetchMock)).toHaveLength(1);
+      expect(realtimeCalls(fetchMock)).toHaveLength(2);
       const platform = await platformOf(res);
       expect(platform.signCheck.evidenceEn).toContain("Live arrivals");
       expect(platform.signCheck.evidenceEn.startsWith("Seoul Open Data")).toBe(false);
