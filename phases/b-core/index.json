@@ -1,0 +1,12 @@
+{
+  "project": "최애보러가는길",
+  "phase": "b-core",
+  "steps": [
+    { "step": 0, "name": "sign-normalize", "status": "pending" },
+    { "step": 1, "name": "lines-direction", "status": "pending" },
+    { "step": 2, "name": "sign-decide", "status": "pending" },
+    { "step": 3, "name": "kakao-parse", "status": "pending" },
+    { "step": 4, "name": "build-steps", "status": "pending" },
+    { "step": 5, "name": "sign-read", "status": "pending" }
+  ]
+}

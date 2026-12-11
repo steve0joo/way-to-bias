@@ -1,0 +1,84 @@
+{
+ "documents": [
+  {
+   "address_name": "서울 종로구 세종로 1-68",
+   "category_group_code": "",
+   "category_group_name": "",
+   "category_name": "여행 > 관광,명소 > 광장",
+   "distance": "",
+   "id": "8193961",
+   "phone": "02-120",
+   "place_name": "광화문광장",
+   "place_url": "http://place.map.kakao.com/8193961",
+   "road_address_name": "",
+   "x": "126.97691639601517",
+   "y": "37.572602860810186"
+  },
+  {
+   "address_name": "서울 종로구 세종로 1-1",
+   "category_group_code": "",
+   "category_group_name": "",
+   "category_name": "여행 > 관광,명소 > 문화유적 > 문",
+   "distance": "",
+   "id": "8234642",
+   "phone": "02-3700-3901",
+   "place_name": "광화문",
+   "place_url": "http://place.map.kakao.com/8234642",
+   "road_address_name": "서울 종로구 사직로 161",
+   "x": "126.97685309595215",
+   "y": "37.57596445980707"
+  },
+  {
+   "address_name": "서울 종로구 수송동 156",
+   "category_group_code": "AD5",
+   "category_group_name": "숙박",
+   "category_name": "여행 > 숙박 > 호텔 > 신라스테이",
+   "distance": "",
+   "id": "26993676",
+   "phone": "02-6060-9000",
+   "place_name": "신라스테이 광화문",
+   "place_url": "http://place.map.kakao.com/26993676",
+   "road_address_name": "서울 종로구 삼봉로 71",
+   "x": "126.98115799085134",
+   "y": "37.57253694035176"
+  },
+  {
+   "address_name": "서울 종로구 청진동 246",
+   "category_group_code": "",
+   "category_group_name": "",
+   "category_name": "가정,생활 > 드럭스토어 > 올리브영",
+   "distance": "",
+   "id": "1701559385",
+   "phone": "1577-4887",
+   "place_name": "올리브베러 광화문점",
+   "place_url": "http://place.map.kakao.com/1701559385",
+   "road_address_name": "서울 종로구 종로3길 17",
+   "x": "126.978914816924",
+   "y": "37.5709958593415"
+  },
+  {
+   "address_name": "서울 종로구 청진동 246",
+   "category_group_code": "",
+   "category_group_name": "",
+   "category_name": "부동산 > 빌딩",
+   "distance": "",
+   "id": "696303693",
+   "phone": "",
+   "place_name": "디타워 광화문",
+   "place_url": "http://place.map.kakao.com/696303693",
+   "road_address_name": "서울 종로구 종로3길 17",
+   "x": "126.978913684955",
+   "y": "37.5709958591454"
+  }
+ ],
+ "meta": {
+  "is_end": false,
+  "pageable_count": 45,
+  "same_name": {
+   "keyword": "Gwanghwamun",
+   "region": [],
+   "selected_region": ""
+  },
+  "total_count": 660
+ }
+}
