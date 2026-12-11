@@ -26,7 +26,6 @@ function ReadTextRow({ readText, index }: { readText: ReadText; index: number })
       {match === "none" ? (
         <span className="text-body-md text-on-surface">{text}</span>
       ) : (
-        // @ts-expect-error KoSignChip makes en optional in PR #30; ReadText has no English meaning to pass
         <KoSignChip kind={match} ko={text} />
       )}
       {role === "instruction" && <Badge tone="warning">Ignored</Badge>}
