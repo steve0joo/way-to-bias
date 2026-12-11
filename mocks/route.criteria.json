@@ -1,0 +1,1463 @@
+{
+  "id": "route-mock-criteria",
+  "venueId": "kspo-dome",
+  "origin": {
+    "label": "Jamsil Station",
+    "location": {
+      "lat": 37.5133,
+      "lng": 127.1001
+    },
+    "source": "search"
+  },
+  "createdAt": "2026-12-12T16:05:00+09:00",
+  "summary": {
+    "totalMinutes": 22,
+    "transfers": 1,
+    "walkMeters": 560,
+    "lines": [
+      {
+        "id": "8",
+        "name": {
+          "ko": "8호선",
+          "en": "Line 8"
+        },
+        "color": "#E6186C"
+      },
+      {
+        "id": "9",
+        "name": {
+          "ko": "9호선",
+          "en": "Line 9"
+        },
+        "color": "#BDB092"
+      }
+    ],
+    "mode": "subway"
+  },
+  "path": [
+    {
+      "lat": 37.5133,
+      "lng": 127.1001
+    },
+    {
+      "lat": 37.5134,
+      "lng": 127.1003
+    },
+    {
+      "lat": 37.5134,
+      "lng": 127.1003
+    },
+    {
+      "lat": 37.5094,
+      "lng": 127.1036
+    },
+    {
+      "lat": 37.5054,
+      "lng": 127.1069
+    },
+    {
+      "lat": 37.5106,
+      "lng": 127.119
+    },
+    {
+      "lat": 37.5162,
+      "lng": 127.1309
+    },
+    {
+      "lat": 37.5163,
+      "lng": 127.1307
+    },
+    {
+      "lat": 37.518,
+      "lng": 127.129
+    },
+    {
+      "lat": 37.5194,
+      "lng": 127.1272
+    }
+  ],
+  "steps": [
+    {
+      "id": "s00",
+      "index": 0,
+      "kind": "walk",
+      "titleEn": "Walk to Jamsil Station, Exit 9",
+      "instructionEn": "Walk about 50 m to Exit 9 of Jamsil Station (Line 8).",
+      "lookFor": [
+        {
+          "ko": "잠실역",
+          "en": "Jamsil Station"
+        },
+        {
+          "ko": "9번 출구",
+          "en": "Exit 9"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "잠실역 9번 출구가 어디예요?",
+        "en": "Where is Exit 9 of Jamsil Station?"
+      },
+      "station": {
+        "ko": "잠실",
+        "en": "Jamsil"
+      },
+      "exitNo": "9",
+      "anchor": {
+        "lat": 37.5134,
+        "lng": 127.1003
+      },
+      "pathIndex": 1,
+      "advance": "geofence",
+      "radiusM": 30,
+      "dataGaps": []
+    },
+    {
+      "id": "s01",
+      "index": 1,
+      "kind": "station_entrance",
+      "titleEn": "Go down at Exit 9",
+      "instructionEn": "Take the stairs or elevator down into Jamsil Station.",
+      "lookFor": [
+        {
+          "ko": "잠실역 8호선",
+          "en": "Jamsil Station, Line 8"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "8호선 타는 곳이 어디예요?",
+        "en": "Where do I take Line 8?"
+      },
+      "station": {
+        "ko": "잠실",
+        "en": "Jamsil"
+      },
+      "exitNo": "9",
+      "anchor": {
+        "lat": 37.5134,
+        "lng": 127.1003
+      },
+      "pathIndex": 1,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s02",
+      "index": 2,
+      "kind": "transit_card",
+      "titleEn": "Get your transit card ready",
+      "instructionEn": "Tap a T-money card at the gate. No card? Buy a single-journey ticket at the machine (English menu).",
+      "lookFor": [
+        {
+          "ko": "승차권 발매기",
+          "en": "Ticket machine"
+        },
+        {
+          "ko": "교통카드 충전",
+          "en": "Card top-up"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "교통카드는 어디서 사거나 충전해요?",
+        "en": "Where can I buy or top up a transit card?"
+      },
+      "station": {
+        "ko": "잠실",
+        "en": "Jamsil"
+      },
+      "anchor": {
+        "lat": 37.5134,
+        "lng": 127.1003
+      },
+      "pathIndex": 1,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s03",
+      "index": 3,
+      "kind": "fare_gate",
+      "titleEn": "Pass the fare gate",
+      "instructionEn": "Tap your card on the gate reader and walk through.",
+      "lookFor": [
+        {
+          "ko": "타는 곳",
+          "en": "Platforms"
+        },
+        {
+          "ko": "8호선",
+          "en": "Line 8"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "8호선 모란 방면 타는 곳이 어디예요?",
+        "en": "Where is the Line 8 platform toward Moran?"
+      },
+      "line": {
+        "id": "8",
+        "name": {
+          "ko": "8호선",
+          "en": "Line 8"
+        },
+        "color": "#E6186C"
+      },
+      "station": {
+        "ko": "잠실",
+        "en": "Jamsil"
+      },
+      "anchor": {
+        "lat": 37.5134,
+        "lng": 127.1003
+      },
+      "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s03",
+        "kind": "line",
+        "line": {
+          "id": "8",
+          "name": {
+            "ko": "8호선",
+            "en": "Line 8"
+          },
+          "color": "#E6186C"
+        },
+        "atStation": {
+          "ko": "잠실",
+          "en": "Jamsil"
+        },
+        "follow": [
+          {
+            "ko": "8호선",
+            "en": "Line 8"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "2호선",
+            "en": "Line 2"
+          }
+        ],
+        "evidenceEn": "Your route takes Line 8 from 잠실 Jamsil. Seoul Open Data lists 8호선 Line 8, 2호선 Line 2 at this station."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s04",
+      "index": 4,
+      "kind": "platform_direction",
+      "titleEn": "Find the platform toward Moran",
+      "instructionEn": "Follow signs for 모란 (Moran). Do not go to the 별내 (Byeollae) side.",
+      "lookFor": [
+        {
+          "ko": "모란 방면",
+          "en": "Toward Moran"
+        },
+        {
+          "ko": "석촌 방면",
+          "en": "Toward Seokchon"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "별내 방면",
+          "en": "Toward Byeollae"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "모란 가는 열차 타는 곳이 여기 맞나요?",
+        "en": "Is this the platform for trains to Moran?"
+      },
+      "line": {
+        "id": "8",
+        "name": {
+          "ko": "8호선",
+          "en": "Line 8"
+        },
+        "color": "#E6186C"
+      },
+      "station": {
+        "ko": "잠실",
+        "en": "Jamsil"
+      },
+      "toward": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "anchor": {
+        "lat": 37.5134,
+        "lng": 127.1003
+      },
+      "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s04",
+        "kind": "platform_direction",
+        "line": {
+          "id": "8",
+          "name": {
+            "ko": "8호선",
+            "en": "Line 8"
+          },
+          "color": "#E6186C"
+        },
+        "atStation": {
+          "ko": "잠실",
+          "en": "Jamsil"
+        },
+        "follow": [
+          {
+            "ko": "모란",
+            "en": "Moran"
+          },
+          {
+            "ko": "석촌",
+            "en": "Seokchon"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "별내",
+            "en": "Byeollae"
+          },
+          {
+            "ko": "몽촌토성",
+            "en": "Mongchontoseong"
+          }
+        ],
+        "evidenceEn": "Line 8 from 잠실 Jamsil toward 석촌 Seokchon runs south: next stop 석촌 Seokchon. Trains to 모란 Moran use this platform."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s05",
+      "index": 5,
+      "kind": "board",
+      "titleEn": "Board a train bound for 모란 Moran",
+      "instructionEn": "Board trains marked 모란 (Moran). Do not board trains marked 별내 (Byeollae).",
+      "lookFor": [
+        {
+          "ko": "모란행",
+          "en": "Bound for Moran"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "별내행",
+          "en": "Bound for Byeollae"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "이 열차 석촌역에 가나요?",
+        "en": "Does this train go to Seokchon Station?"
+      },
+      "line": {
+        "id": "8",
+        "name": {
+          "ko": "8호선",
+          "en": "Line 8"
+        },
+        "color": "#E6186C"
+      },
+      "station": {
+        "ko": "잠실",
+        "en": "Jamsil"
+      },
+      "trainDestination": {
+        "ko": "모란",
+        "en": "Moran"
+      },
+      "firstStop": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "anchor": {
+        "lat": 37.5134,
+        "lng": 127.1003
+      },
+      "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s05",
+        "kind": "board",
+        "line": {
+          "id": "8",
+          "name": {
+            "ko": "8호선",
+            "en": "Line 8"
+          },
+          "color": "#E6186C"
+        },
+        "atStation": {
+          "ko": "잠실",
+          "en": "Jamsil"
+        },
+        "follow": [
+          {
+            "ko": "모란",
+            "en": "Moran"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "별내",
+            "en": "Byeollae"
+          }
+        ],
+        "evidenceEn": "Line 8 trains bound for 모란 Moran stop at 석촌 Seokchon."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s06",
+      "index": 6,
+      "kind": "ride",
+      "titleEn": "Ride 1 stop to 석촌 Seokchon",
+      "instructionEn": "Stay on until 석촌 Seokchon.",
+      "lookFor": [
+        {
+          "ko": "석촌",
+          "en": "Seokchon"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "석촌역에서 내려야 해요. 몇 정거장 남았어요?",
+        "en": "I need to get off at Seokchon. How many stops are left?"
+      },
+      "line": {
+        "id": "8",
+        "name": {
+          "ko": "8호선",
+          "en": "Line 8"
+        },
+        "color": "#E6186C"
+      },
+      "stopsTotal": 1,
+      "alightAt": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "anchor": {
+        "lat": 37.5054,
+        "lng": 127.1069
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s07",
+      "index": 7,
+      "kind": "transfer",
+      "titleEn": "Transfer to Line 9 at 석촌",
+      "instructionEn": "Get off at 석촌 Seokchon and follow the Line 9 signs, about 3 min (120 m) on foot. Then take Line 9 toward 송파나루 Songpanaru (중앙보훈병원 VHS Medical Center trains).",
+      "lookFor": [
+        {
+          "ko": "9호선 갈아타는 곳",
+          "en": "Transfer to Line 9"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "9호선 갈아타는 곳이 어디예요?",
+        "en": "Where do I transfer to Line 9?"
+      },
+      "line": {
+        "id": "9",
+        "name": {
+          "ko": "9호선",
+          "en": "Line 9"
+        },
+        "color": "#BDB092"
+      },
+      "station": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "toward": {
+        "ko": "송파나루",
+        "en": "Songpanaru"
+      },
+      "trainDestination": {
+        "ko": "중앙보훈병원",
+        "en": "VHS Medical Center"
+      },
+      "alightAt": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "walkMeters": 120,
+      "walkMinutes": 3,
+      "anchor": {
+        "lat": 37.5054,
+        "lng": 127.1069
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s07",
+        "kind": "transfer",
+        "line": {
+          "id": "9",
+          "name": {
+            "ko": "9호선",
+            "en": "Line 9"
+          },
+          "color": "#BDB092"
+        },
+        "atStation": {
+          "ko": "석촌",
+          "en": "Seokchon"
+        },
+        "follow": [
+          {
+            "ko": "9호선",
+            "en": "Line 9"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "8호선",
+            "en": "Line 8"
+          }
+        ],
+        "evidenceEn": "Your route changes to Line 9 at 석촌 Seokchon. Seoul Open Data lists 9호선 Line 9, 8호선 Line 8 at this station."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s08",
+      "index": 8,
+      "kind": "platform_direction",
+      "titleEn": "Find the platform toward VHS Medical Center",
+      "instructionEn": "Follow signs for 중앙보훈병원 (VHS Medical Center). Do not go to the 개화 (Gaehwa) side.",
+      "lookFor": [
+        {
+          "ko": "중앙보훈병원 방면",
+          "en": "Toward VHS Medical Center"
+        },
+        {
+          "ko": "송파나루 방면",
+          "en": "Toward Songpanaru"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "개화 방면",
+          "en": "Toward Gaehwa"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "중앙보훈병원 가는 열차 타는 곳이 여기 맞나요?",
+        "en": "Is this the platform for trains to VHS Medical Center?"
+      },
+      "line": {
+        "id": "9",
+        "name": {
+          "ko": "9호선",
+          "en": "Line 9"
+        },
+        "color": "#BDB092"
+      },
+      "station": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "toward": {
+        "ko": "송파나루",
+        "en": "Songpanaru"
+      },
+      "anchor": {
+        "lat": 37.5054,
+        "lng": 127.1069
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s08",
+        "kind": "platform_direction",
+        "line": {
+          "id": "9",
+          "name": {
+            "ko": "9호선",
+            "en": "Line 9"
+          },
+          "color": "#BDB092"
+        },
+        "atStation": {
+          "ko": "석촌",
+          "en": "Seokchon"
+        },
+        "follow": [
+          {
+            "ko": "중앙보훈병원",
+            "en": "VHS Medical Center"
+          },
+          {
+            "ko": "송파나루",
+            "en": "Songpanaru"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "개화",
+            "en": "Gaehwa"
+          },
+          {
+            "ko": "석촌고분",
+            "en": "Seokchon Gobun"
+          }
+        ],
+        "evidenceEn": "Line 9 from 석촌 Seokchon toward 올림픽공원 Olympic Park runs east: next stop 송파나루 Songpanaru. Trains to 중앙보훈병원 VHS Medical Center use this platform."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s09",
+      "index": 9,
+      "kind": "board",
+      "titleEn": "Board a train bound for 중앙보훈병원 VHS Medical Center",
+      "instructionEn": "Board trains marked 중앙보훈병원 (VHS Medical Center). Do not board trains marked 개화 (Gaehwa).",
+      "lookFor": [
+        {
+          "ko": "중앙보훈병원행",
+          "en": "Bound for VHS Medical Center"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "개화행",
+          "en": "Bound for Gaehwa"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "이 열차 올림픽공원역에 가나요?",
+        "en": "Does this train go to Olympic Park Station?"
+      },
+      "line": {
+        "id": "9",
+        "name": {
+          "ko": "9호선",
+          "en": "Line 9"
+        },
+        "color": "#BDB092"
+      },
+      "station": {
+        "ko": "석촌",
+        "en": "Seokchon"
+      },
+      "trainDestination": {
+        "ko": "중앙보훈병원",
+        "en": "VHS Medical Center"
+      },
+      "firstStop": {
+        "ko": "송파나루",
+        "en": "Songpanaru"
+      },
+      "anchor": {
+        "lat": 37.5054,
+        "lng": 127.1069
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s09",
+        "kind": "board",
+        "line": {
+          "id": "9",
+          "name": {
+            "ko": "9호선",
+            "en": "Line 9"
+          },
+          "color": "#BDB092"
+        },
+        "atStation": {
+          "ko": "석촌",
+          "en": "Seokchon"
+        },
+        "follow": [
+          {
+            "ko": "중앙보훈병원",
+            "en": "VHS Medical Center"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "개화",
+            "en": "Gaehwa"
+          }
+        ],
+        "evidenceEn": "Line 9 trains bound for 중앙보훈병원 VHS Medical Center stop at 올림픽공원 Olympic Park."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s10",
+      "index": 10,
+      "kind": "ride",
+      "titleEn": "Ride 3 stops to 올림픽공원 Olympic Park",
+      "instructionEn": "Stay on until 올림픽공원 Olympic Park.",
+      "lookFor": [
+        {
+          "ko": "올림픽공원",
+          "en": "Olympic Park"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "올림픽공원역에서 내려야 해요. 몇 정거장 남았어요?",
+        "en": "I need to get off at Olympic Park. How many stops are left?"
+      },
+      "line": {
+        "id": "9",
+        "name": {
+          "ko": "9호선",
+          "en": "Line 9"
+        },
+        "color": "#BDB092"
+      },
+      "stopsTotal": 3,
+      "alightAt": {
+        "ko": "올림픽공원",
+        "en": "Olympic Park"
+      },
+      "anchor": {
+        "lat": 37.5162,
+        "lng": 127.1309
+      },
+      "pathIndex": 6,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s11",
+      "index": 11,
+      "kind": "exit",
+      "titleEn": "Leave by Exit 3",
+      "instructionEn": "Tap your card at the gate again and follow signs to Exit 3.",
+      "lookFor": [
+        {
+          "ko": "나가는 곳",
+          "en": "Way out"
+        },
+        {
+          "ko": "3번 출구",
+          "en": "Exit 3"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "3번 출구가 어디예요?",
+        "en": "Where is Exit 3?"
+      },
+      "station": {
+        "ko": "올림픽공원",
+        "en": "Olympic Park"
+      },
+      "exitNo": "3",
+      "anchor": {
+        "lat": 37.5163,
+        "lng": 127.1307
+      },
+      "pathIndex": 7,
+      "advance": "geofence",
+      "radiusM": 40,
+      "signCheck": {
+        "stepId": "s11",
+        "kind": "exit",
+        "line": {
+          "id": "9",
+          "name": {
+            "ko": "9호선",
+            "en": "Line 9"
+          },
+          "color": "#BDB092"
+        },
+        "atStation": {
+          "ko": "올림픽공원",
+          "en": "Olympic Park"
+        },
+        "follow": [
+          {
+            "ko": "3번 출구",
+            "en": "Exit 3"
+          }
+        ],
+        "avoid": [],
+        "evidenceEn": "KSPO DOME venue data recommends Exit 3 at 올림픽공원 Olympic Park."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s12",
+      "index": 12,
+      "kind": "walk",
+      "titleEn": "Walk to KSPO DOME",
+      "instructionEn": "Walk about 7 minutes into Olympic Park toward KSPO DOME.",
+      "lookFor": [
+        {
+          "ko": "KSPO DOME",
+          "en": "KSPO DOME"
+        },
+        {
+          "ko": "체조경기장",
+          "en": "Gymnastics Arena"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "KSPO DOME(체조경기장)이 어디예요?",
+        "en": "Where is KSPO DOME (Gymnastics Arena)?"
+      },
+      "anchor": {
+        "lat": 37.5194,
+        "lng": 127.1272
+      },
+      "pathIndex": 9,
+      "advance": "geofence",
+      "radiusM": 80,
+      "dataGaps": []
+    },
+    {
+      "id": "s13",
+      "index": 13,
+      "kind": "arrive",
+      "titleEn": "You're at KSPO DOME",
+      "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+      "lookFor": [],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "KSPO DOME 입구가 어디예요?",
+        "en": "Where is the KSPO DOME entrance?"
+      },
+      "anchor": {
+        "lat": 37.5194,
+        "lng": 127.1272
+      },
+      "pathIndex": 9,
+      "advance": "manual",
+      "dataGaps": []
+    }
+  ],
+  "provider": {
+    "name": "mock",
+    "fetchedAt": "2026-12-12T16:05:00+09:00"
+  },
+  "criteria": [
+    "fastest"
+  ],
+  "alternatives": [
+    {
+      "id": "route-mock-criteria-direct",
+      "venueId": "kspo-dome",
+      "origin": {
+        "label": "Jamsil Station",
+        "location": {
+          "lat": 37.5133,
+          "lng": 127.1001
+        },
+        "source": "search"
+      },
+      "createdAt": "2026-12-12T16:05:00+09:00",
+      "summary": {
+        "totalMinutes": 31,
+        "transfers": 0,
+        "walkMeters": 640,
+        "lines": [],
+        "mode": "bus"
+      },
+      "path": [
+        {
+          "lat": 37.5133,
+          "lng": 127.1001
+        },
+        {
+          "lat": 37.5139,
+          "lng": 127.101
+        },
+        {
+          "lat": 37.515550000000005,
+          "lng": 127.1115
+        },
+        {
+          "lat": 37.5172,
+          "lng": 127.122
+        },
+        {
+          "lat": 37.518,
+          "lng": 127.125
+        },
+        {
+          "lat": 37.5194,
+          "lng": 127.1272
+        }
+      ],
+      "steps": [
+        {
+          "id": "s00",
+          "index": 0,
+          "kind": "walk",
+          "titleEn": "Walk to the Jamsil Station bus stop",
+          "instructionEn": "Walk about 100 m to the Jamsil Station bus stop.",
+          "lookFor": [
+            {
+              "ko": "잠실역",
+              "en": "Jamsil Station"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "잠실역 버스 정류장이 어디예요?",
+            "en": "Where is the Jamsil Station bus stop?"
+          },
+          "station": {
+            "ko": "잠실역",
+            "en": "Jamsil Station"
+          },
+          "anchor": {
+            "lat": 37.5139,
+            "lng": 127.101
+          },
+          "pathIndex": 1,
+          "advance": "geofence",
+          "radiusM": 30,
+          "dataGaps": []
+        },
+        {
+          "id": "s01",
+          "index": 1,
+          "kind": "bus_stop",
+          "titleEn": "Go to the Jamsil Station bus stop",
+          "instructionEn": "Wait at the stop named 잠실역 Jamsil Station.",
+          "lookFor": [
+            {
+              "ko": "잠실역",
+              "en": "Jamsil Station"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "잠실역 버스 정류장이 어디예요?",
+            "en": "Where is the Jamsil Station bus stop?"
+          },
+          "station": {
+            "ko": "잠실역",
+            "en": "Jamsil Station"
+          },
+          "stopsTotal": 9,
+          "alightAt": {
+            "ko": "올림픽공원",
+            "en": "Olympic Park"
+          },
+          "anchor": {
+            "lat": 37.5139,
+            "lng": 127.101
+          },
+          "pathIndex": 1,
+          "advance": "geofence",
+          "radiusM": 30,
+          "signCheck": {
+            "stepId": "s01",
+            "kind": "bus_stop",
+            "atStation": {
+              "ko": "잠실역",
+              "en": "Jamsil Station"
+            },
+            "follow": [
+              {
+                "ko": "3216",
+                "en": "3216"
+              }
+            ],
+            "avoid": [],
+            "evidenceEn": "Your route takes bus 3216 from 잠실역 Jamsil Station."
+          },
+          "dataGaps": []
+        },
+        {
+          "id": "s02",
+          "index": 2,
+          "kind": "transit_card",
+          "titleEn": "Get your transit card ready",
+          "instructionEn": "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+          "lookFor": [
+            {
+              "ko": "교통카드",
+              "en": "Transit card"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "교통카드는 어디서 사거나 충전해요?",
+            "en": "Where can I buy or top up a transit card?"
+          },
+          "station": {
+            "ko": "잠실역",
+            "en": "Jamsil Station"
+          },
+          "anchor": {
+            "lat": 37.5139,
+            "lng": 127.101
+          },
+          "pathIndex": 1,
+          "advance": "manual",
+          "dataGaps": []
+        },
+        {
+          "id": "s03",
+          "index": 3,
+          "kind": "bus_board",
+          "titleEn": "Take bus 3216",
+          "instructionEn": "Get on this bus and tap your card.",
+          "lookFor": [
+            {
+              "ko": "3216",
+              "en": "3216"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "이 버스 올림픽공원 가요?",
+            "en": "Does this bus go to Olympic Park?"
+          },
+          "station": {
+            "ko": "잠실역",
+            "en": "Jamsil Station"
+          },
+          "stopsTotal": 9,
+          "alightAt": {
+            "ko": "올림픽공원",
+            "en": "Olympic Park"
+          },
+          "buses": [
+            {
+              "name": "3216",
+              "type": "지선"
+            }
+          ],
+          "anchor": {
+            "lat": 37.5139,
+            "lng": 127.101
+          },
+          "pathIndex": 1,
+          "advance": "manual",
+          "dataGaps": []
+        },
+        {
+          "id": "s04",
+          "index": 4,
+          "kind": "bus_ride",
+          "titleEn": "Ride 9 stops to Olympic Park",
+          "instructionEn": "Stay on for 9 stops and get off at 올림픽공원 Olympic Park. Tap your card again when you get off.",
+          "lookFor": [
+            {
+              "ko": "올림픽공원",
+              "en": "Olympic Park"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "올림픽공원에서 내려요. 알려 주세요.",
+            "en": "I get off at Olympic Park. Please tell me when."
+          },
+          "station": {
+            "ko": "잠실역",
+            "en": "Jamsil Station"
+          },
+          "stopsTotal": 9,
+          "alightAt": {
+            "ko": "올림픽공원",
+            "en": "Olympic Park"
+          },
+          "buses": [
+            {
+              "name": "3216",
+              "type": "지선"
+            }
+          ],
+          "anchor": {
+            "lat": 37.5172,
+            "lng": 127.122
+          },
+          "pathIndex": 3,
+          "advance": "geofence",
+          "radiusM": 30,
+          "dataGaps": []
+        },
+        {
+          "id": "s05",
+          "index": 5,
+          "kind": "walk",
+          "titleEn": "Walk to KSPO DOME",
+          "instructionEn": "Walk about 5 minutes into Olympic Park toward KSPO DOME.",
+          "lookFor": [
+            {
+              "ko": "KSPO DOME",
+              "en": "KSPO DOME"
+            },
+            {
+              "ko": "체조경기장",
+              "en": "Gymnastics Arena"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "KSPO DOME(체조경기장)이 어디예요?",
+            "en": "Where is KSPO DOME (Gymnastics Arena)?"
+          },
+          "anchor": {
+            "lat": 37.5194,
+            "lng": 127.1272
+          },
+          "pathIndex": 5,
+          "advance": "geofence",
+          "radiusM": 80,
+          "dataGaps": []
+        },
+        {
+          "id": "s06",
+          "index": 6,
+          "kind": "arrive",
+          "titleEn": "You're at KSPO DOME",
+          "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+          "lookFor": [],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "KSPO DOME 입구가 어디예요?",
+            "en": "Where is the KSPO DOME entrance?"
+          },
+          "anchor": {
+            "lat": 37.5194,
+            "lng": 127.1272
+          },
+          "pathIndex": 5,
+          "advance": "manual",
+          "dataGaps": []
+        }
+      ],
+      "provider": {
+        "name": "mock",
+        "fetchedAt": "2026-12-12T16:05:00+09:00"
+      },
+      "criteria": [
+        "fewest_transfers"
+      ]
+    },
+    {
+      "id": "route-mock-criteria-walk",
+      "venueId": "kspo-dome",
+      "origin": {
+        "label": "Jamsil Station",
+        "location": {
+          "lat": 37.5133,
+          "lng": 127.1001
+        },
+        "source": "search"
+      },
+      "createdAt": "2026-12-12T16:05:00+09:00",
+      "summary": {
+        "totalMinutes": 34,
+        "transfers": 0,
+        "walkMeters": 260,
+        "lines": [],
+        "mode": "bus"
+      },
+      "path": [
+        {
+          "lat": 37.5133,
+          "lng": 127.1001
+        },
+        {
+          "lat": 37.5131,
+          "lng": 127.1004
+        },
+        {
+          "lat": 37.51585,
+          "lng": 127.1133
+        },
+        {
+          "lat": 37.5186,
+          "lng": 127.1262
+        },
+        {
+          "lat": 37.518,
+          "lng": 127.125
+        },
+        {
+          "lat": 37.5194,
+          "lng": 127.1272
+        }
+      ],
+      "steps": [
+        {
+          "id": "s00",
+          "index": 0,
+          "kind": "walk",
+          "titleEn": "Walk to the Jamsil Station, Lotte World bus stop",
+          "instructionEn": "Walk about 100 m to the Jamsil Station, Lotte World bus stop.",
+          "lookFor": [
+            {
+              "ko": "잠실역.롯데월드",
+              "en": "Jamsil Station, Lotte World"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "잠실역.롯데월드 버스 정류장이 어디예요?",
+            "en": "Where is the Jamsil Station, Lotte World bus stop?"
+          },
+          "station": {
+            "ko": "잠실역.롯데월드",
+            "en": "Jamsil Station, Lotte World"
+          },
+          "anchor": {
+            "lat": 37.5131,
+            "lng": 127.1004
+          },
+          "pathIndex": 1,
+          "advance": "geofence",
+          "radiusM": 30,
+          "dataGaps": []
+        },
+        {
+          "id": "s01",
+          "index": 1,
+          "kind": "bus_stop",
+          "titleEn": "Go to the Jamsil Station, Lotte World bus stop",
+          "instructionEn": "Wait at the stop named 잠실역.롯데월드 Jamsil Station, Lotte World.",
+          "lookFor": [
+            {
+              "ko": "잠실역.롯데월드",
+              "en": "Jamsil Station, Lotte World"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "잠실역.롯데월드 버스 정류장이 어디예요?",
+            "en": "Where is the Jamsil Station, Lotte World bus stop?"
+          },
+          "station": {
+            "ko": "잠실역.롯데월드",
+            "en": "Jamsil Station, Lotte World"
+          },
+          "stopsTotal": 11,
+          "alightAt": {
+            "ko": "올림픽공원.한국체대",
+            "en": "Olympic Park, KNSU"
+          },
+          "anchor": {
+            "lat": 37.5131,
+            "lng": 127.1004
+          },
+          "pathIndex": 1,
+          "advance": "geofence",
+          "radiusM": 30,
+          "signCheck": {
+            "stepId": "s01",
+            "kind": "bus_stop",
+            "atStation": {
+              "ko": "잠실역.롯데월드",
+              "en": "Jamsil Station, Lotte World"
+            },
+            "follow": [
+              {
+                "ko": "30-3",
+                "en": "30-3"
+              },
+              {
+                "ko": "3412",
+                "en": "3412"
+              }
+            ],
+            "avoid": [],
+            "evidenceEn": "Your route takes bus 30-3 or 3412 from 잠실역.롯데월드 Jamsil Station, Lotte World."
+          },
+          "dataGaps": []
+        },
+        {
+          "id": "s02",
+          "index": 2,
+          "kind": "transit_card",
+          "titleEn": "Get your transit card ready",
+          "instructionEn": "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+          "lookFor": [
+            {
+              "ko": "교통카드",
+              "en": "Transit card"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "교통카드는 어디서 사거나 충전해요?",
+            "en": "Where can I buy or top up a transit card?"
+          },
+          "station": {
+            "ko": "잠실역.롯데월드",
+            "en": "Jamsil Station, Lotte World"
+          },
+          "anchor": {
+            "lat": 37.5131,
+            "lng": 127.1004
+          },
+          "pathIndex": 1,
+          "advance": "manual",
+          "dataGaps": []
+        },
+        {
+          "id": "s03",
+          "index": 3,
+          "kind": "bus_board",
+          "titleEn": "Take bus 30-3 or 3412",
+          "instructionEn": "Either bus works. Get on whichever comes first and tap your card.",
+          "lookFor": [
+            {
+              "ko": "30-3",
+              "en": "30-3"
+            },
+            {
+              "ko": "3412",
+              "en": "3412"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "이 버스 올림픽공원.한국체대 가요?",
+            "en": "Does this bus go to Olympic Park, KNSU?"
+          },
+          "station": {
+            "ko": "잠실역.롯데월드",
+            "en": "Jamsil Station, Lotte World"
+          },
+          "stopsTotal": 11,
+          "alightAt": {
+            "ko": "올림픽공원.한국체대",
+            "en": "Olympic Park, KNSU"
+          },
+          "buses": [
+            {
+              "name": "30-3",
+              "type": "일반"
+            },
+            {
+              "name": "3412",
+              "type": "지선"
+            }
+          ],
+          "anchor": {
+            "lat": 37.5131,
+            "lng": 127.1004
+          },
+          "pathIndex": 1,
+          "advance": "manual",
+          "dataGaps": []
+        },
+        {
+          "id": "s04",
+          "index": 4,
+          "kind": "bus_ride",
+          "titleEn": "Ride 11 stops to Olympic Park, KNSU",
+          "instructionEn": "Stay on for 11 stops and get off at 올림픽공원.한국체대 Olympic Park, KNSU. Tap your card again when you get off.",
+          "lookFor": [
+            {
+              "ko": "올림픽공원.한국체대",
+              "en": "Olympic Park, KNSU"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "올림픽공원.한국체대에서 내려요. 알려 주세요.",
+            "en": "I get off at Olympic Park, KNSU. Please tell me when."
+          },
+          "station": {
+            "ko": "잠실역.롯데월드",
+            "en": "Jamsil Station, Lotte World"
+          },
+          "stopsTotal": 11,
+          "alightAt": {
+            "ko": "올림픽공원.한국체대",
+            "en": "Olympic Park, KNSU"
+          },
+          "buses": [
+            {
+              "name": "30-3",
+              "type": "일반"
+            },
+            {
+              "name": "3412",
+              "type": "지선"
+            }
+          ],
+          "anchor": {
+            "lat": 37.5186,
+            "lng": 127.1262
+          },
+          "pathIndex": 3,
+          "advance": "geofence",
+          "radiusM": 30,
+          "dataGaps": []
+        },
+        {
+          "id": "s05",
+          "index": 5,
+          "kind": "walk",
+          "titleEn": "Walk to KSPO DOME",
+          "instructionEn": "Walk about 5 minutes into Olympic Park toward KSPO DOME.",
+          "lookFor": [
+            {
+              "ko": "KSPO DOME",
+              "en": "KSPO DOME"
+            },
+            {
+              "ko": "체조경기장",
+              "en": "Gymnastics Arena"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "KSPO DOME(체조경기장)이 어디예요?",
+            "en": "Where is KSPO DOME (Gymnastics Arena)?"
+          },
+          "anchor": {
+            "lat": 37.5194,
+            "lng": 127.1272
+          },
+          "pathIndex": 5,
+          "advance": "geofence",
+          "radiusM": 80,
+          "dataGaps": []
+        },
+        {
+          "id": "s06",
+          "index": 6,
+          "kind": "arrive",
+          "titleEn": "You're at KSPO DOME",
+          "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+          "lookFor": [],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "KSPO DOME 입구가 어디예요?",
+            "en": "Where is the KSPO DOME entrance?"
+          },
+          "anchor": {
+            "lat": 37.5194,
+            "lng": 127.1272
+          },
+          "pathIndex": 5,
+          "advance": "manual",
+          "dataGaps": []
+        }
+      ],
+      "provider": {
+        "name": "mock",
+        "fetchedAt": "2026-12-12T16:05:00+09:00"
+      },
+      "criteria": [
+        "least_walking"
+      ]
+    }
+  ]
+}
