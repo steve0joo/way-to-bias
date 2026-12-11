@@ -74,4 +74,12 @@ describe("VenueMapCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("button", { name: /Hanuel Plaza/ })).toBeTruthy();
   });
+
+  it("links the venue's official maps even before the map is opened", () => {
+    useGeolocation.mockReturnValue({ fix: null, error: null });
+    render(<VenueMapCard venueId="kspo-dome" />);
+    const link = screen.getByRole("link", { name: "Olympic Park map (official)" });
+    expect(link.getAttribute("href")).toBe("https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000");
+    expect(screen.getByRole("link", { name: "KSPO DOME facility guide (official)" })).toBeTruthy();
+  });
 });

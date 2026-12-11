@@ -442,6 +442,7 @@ export type Venue = {
   arrivalRadiusM: number;
   access: StationAccess[];      // 첫 항목이 권장 경로
   facilities: Facility[];
+  officialMaps?: SourceRef[];   // 공연장·공원 공식 안내도 페이지. 이미지는 가져오지 않고 링크만 보인다 (label은 화면에 그대로 나오는 영어)
   events: VenueEvent[];
   sources: SourceRef[];
 };
@@ -470,6 +471,7 @@ export type VenueMapResult = {
 - `mapQuery`가 있는 시설마다 카카오 키워드 검색(B의 `lib/places/client`의 `searchKeyword`, 5초)을 부르고, `lib/venueMap/buildVenueMap`이 결과 중 공연장 `location`에서 1.5km(`MAX_PIN_DISTANCE_M`) 안의 첫 장소만 핀으로 쓴다. 실패한 검색은 `missing`에 넣는다. 공연장 데이터에는 좌표를 저장하지 않는다.
 - route 모듈 메모리에 공연장별로 10분 캐시한다(핀이 하나 이상일 때만).
 - 화면: `components/arrival/VenueMapCard`(A)가 C의 `KakaoMap`과 `useGeolocation`을 가져다 쓴다. 핀은 `anchors`, 고른 핀은 `currentAnchor`, 내 위치에서 고른 핀까지 직선을 도보 `segments` 하나로 그린다. 거리·방향 글은 `lib/venueMap/direction`의 `fromHere`(20m 안이면 "You're here"). `Evidence`의 `onShowOnMap`으로 공연장 근거(`kind: "venue"`이고 `mapQuery`가 있는 시설)에서 지도를 연다.
+- 카드 위쪽에 `Venue.officialMaps` 링크를 지도를 열기 전부터 보인다. 카카오맵 API에 실내지도가 없어 건물 안은 공식 안내도 페이지로 넘긴다. 안내도 이미지는 저장소에 넣지 않는다.
 - 목업: `mocks/venue-map.json`.
 
 ### 포스터 판독 — `POST /api/poster` (A)

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { fetchApi } from "@/lib/http/fetchApi";
 import { useGeolocation } from "@/lib/geo/position";
+import { getVenue } from "@/lib/venues";
 import { fromHere } from "@/lib/venueMap/direction";
 import type { PathSegment } from "@/lib/geo/segments";
 import type { VenueId, VenueMapResult } from "@/types/contracts";
@@ -44,6 +45,7 @@ export function VenueMapCard({ venueId, focus }: VenueMapCardProps) {
   return (
     <Card id="venue-map" className="flex flex-col gap-gutter-md">
       <h2 className="text-title-md">Venue map</h2>
+      <OfficialMaps venueId={venueId} />
       {view.kind === "closed" && (
         <Button variant="secondary" onClick={load}>
           Show venue map
@@ -115,5 +117,21 @@ function ReadyMap({
       </ul>
       <p className="text-body-sm text-on-surface-variant">Pins come from Kakao Map place search. Places inside the building show the building.</p>
     </div>
+  );
+}
+
+function OfficialMaps({ venueId }: { venueId: VenueId }) {
+  const maps = getVenue(venueId)?.officialMaps ?? [];
+  if (maps.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-gutter-xs">
+      {maps.map((m) => (
+        <li key={m.url ?? m.label}>
+          <a href={m.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">
+            {m.label}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

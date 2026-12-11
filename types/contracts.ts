@@ -76,6 +76,7 @@ export type Venue = {
   arrivalRadiusM: number;
   access: StationAccess[];      // 첫 항목이 권장 경로
   facilities: Facility[];
+  officialMaps?: SourceRef[];   // 공연장·공원 공식 안내도 페이지. 이미지는 가져오지 않고 링크만 보인다 (label은 화면에 그대로 나오는 영어)
   events: VenueEvent[];
   sources: SourceRef[];
 };

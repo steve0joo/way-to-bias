@@ -176,6 +176,10 @@
       }
     }
   ],
+  "officialMaps": [
+    { "label": "Olympic Park map (official)", "url": "https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000", "checkedAt": "2026-12-12" },
+    { "label": "KSPO DOME facility guide (official)", "url": "https://www.ksponco.or.kr/menu.es?mid=a10405060100", "checkedAt": "2026-12-12" }
+  ],
   "events": [
     {
       "id": "boynextdoor-2026-seoul",

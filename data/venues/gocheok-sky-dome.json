@@ -86,6 +86,9 @@
       }
     }
   ],
+  "officialMaps": [
+    { "label": "Gocheok Sky Dome facility and seating map (official)", "url": "https://www.sisul.or.kr/open_content/skydome/introduce/facility.jsp", "checkedAt": "2026-12-12" }
+  ],
   "events": [],
   "sources": [
     { "label": "찾아오시는 길 (서울시설공단 고척스카이돔)", "url": "https://www.sisul.or.kr/open_content/skydome/introduce/location.jsp", "checkedAt": "2026-12-10" },
