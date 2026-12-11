@@ -675,9 +675,10 @@ export function buildRoute(input: BuildRouteInput): Route {
   );
 
   const mode = "mode" in transit ? transit.mode : "subway";
+  const id = "index" in transit ? `route-${venue.id}-r${transit.index}-${now}` : `route-${venue.id}-${mode}-${now}`;
 
   return {
-    id: `route-${venue.id}-${mode}-${now}`,
+    id,
     venueId: venue.id,
     origin,
     createdAt: now,
