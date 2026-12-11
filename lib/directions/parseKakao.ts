@@ -40,8 +40,10 @@ export type ParsedLinkWalk = { kind: "link_walk"; points: LatLng[]; distanceM: n
 export type ParsedSegment = ParsedRide | ParsedTransfer | ParsedBus | ParsedLinkWalk;
 
 export type ParsedTransitRoute = {
+  index: number;
   mode: Exclude<RouteMode, "walk">;
   totalSec: number;
+  totalDistanceM: number;
   transfers: number;
   segments: ParsedSegment[];
 };
@@ -212,23 +214,24 @@ function parseRouteSegments(steps: Obj[]): ParsedSegment[] | null {
   return segments.length > 0 ? segments : null;
 }
 
-function parseTransitRoute(route: Obj): ParsedTransitRoute | null {
+function parseTransitRoute(route: Obj, index: number): ParsedTransitRoute | null {
   if (!isObj(route.properties)) return null;
   const type = str(route.properties.type);
   const mode = type !== null && Object.hasOwn(ROUTE_MODES, type) ? ROUTE_MODES[type] : null;
   const totalSec = num(route.properties.totalTime);
+  const totalDistanceM = num(route.properties.totalDistance);
   const transfers = num(route.properties.transfers);
   const steps = objArray(route.steps);
-  if (mode === null || totalSec === null || transfers === null || !steps) return null;
+  if (mode === null || totalSec === null || totalDistanceM === null || transfers === null || !steps) return null;
   const segments = parseRouteSegments(steps);
-  return segments ? { mode, totalSec, transfers, segments } : null;
+  return segments ? { index, mode, totalSec, totalDistanceM, transfers, segments } : null;
 }
 
 export function parseTransitRoutes(raw: unknown): ParsedTransitRoute[] | null {
   if (!isObj(raw) || raw.status !== "OK") return null;
   const routes = objArray(raw.routes);
   if (!routes) return null;
-  const parsed = routes.map(parseTransitRoute).filter((r): r is ParsedTransitRoute => r !== null);
+  const parsed = routes.map((r, i) => parseTransitRoute(r, i)).filter((r): r is ParsedTransitRoute => r !== null);
   return parsed.length > 0 ? parsed : null;
 }
 

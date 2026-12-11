@@ -409,7 +409,9 @@ export function buildRoute(input: BuildRouteInput): Route {
       });
     }
 
-    const firstRideSteps = rideSteps(firstRide, a0, p0, segEnd(firstIdx), names, targetsFor(firstRide));
+    const firstTargets = targetsFor(firstRide);
+    const firstRideSteps = rideSteps(firstRide, a0, p0, segEnd(firstIdx), names, firstTargets);
+    const linesAtGate = firstTargets?.linesAtBoarding;
     const aim0 = firstRideSteps[1].trainDestination ?? firstRideSteps[0].toward;
     out.push({
       kind: "fare_gate",
@@ -426,6 +428,16 @@ export function buildRoute(input: BuildRouteInput): Route {
       pathIndex: p0,
       advance: "manual",
       dataGaps: [],
+      check: {
+        kind: "line",
+        line: line0,
+        atStation: st0,
+        follow: [line0.name],
+        avoid: linesAtGate ? linesAtGate.filter((l) => l.ko !== line0.name.ko) : [],
+        evidenceEn:
+          `Your route boards ${line0.name.en} at ${label(st0)}.` +
+          (linesAtGate ? ` Seoul Open Data lists ${linesAtGate.map(label).join(", ")} at this station.` : ""),
+      },
     });
     out.push(...firstRideSteps);
 
@@ -563,6 +575,13 @@ export function buildRoute(input: BuildRouteInput): Route {
         advance: "geofence",
         radiusM: 30,
         ...common,
+        check: {
+          kind: "bus_stop",
+          atStation: from,
+          follow: bus.buses.map((b) => ({ ko: b.name, en: b.name })),
+          avoid: [],
+          evidenceEn: `Kakao directions board bus ${busList(bus.buses)} at ${label(from)}.`,
+        },
       },
     ];
     if (!cardGiven) {
@@ -675,9 +694,10 @@ export function buildRoute(input: BuildRouteInput): Route {
   );
 
   const mode = "mode" in transit ? transit.mode : "subway";
+  const id = "index" in transit ? `route-${venue.id}-r${transit.index}-${now}` : `route-${venue.id}-${mode}-${now}`;
 
   return {
-    id: `route-${venue.id}-${mode}-${now}`,
+    id,
     venueId: venue.id,
     origin,
     createdAt: now,
