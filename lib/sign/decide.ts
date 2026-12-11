@@ -63,11 +63,6 @@ function staffPhraseFor(name: KoText): KoText {
   };
 }
 
-/**
- * 화살표로 두 쪽이 갈릴 때만 방향을 낸다 (ADR-007).
- * 따라갈 글자(줄에서 나뉜 조각 제외)의 화살표가 한 방향이고, 피할 글자가 모두 화살표를 가지며
- * 그 방향과 모두 다를 때만이다. 글자 순서나 위치는 보지 않는다.
- */
 function splitDirection(items: Classified[]): NonNullable<ReadText["arrow"]> | null {
   const followArrows = new Set(
     items
@@ -75,9 +70,18 @@ function splitDirection(items: Classified[]): NonNullable<ReadText["arrow"]> | n
       .map((c) => c.readText.arrow!),
   );
   const avoids = items.filter((c) => c.readText.match === "avoid");
-  if (followArrows.size !== 1 || avoids.some((c) => !c.readText.arrow)) return null;
+  if (followArrows.size !== 1) return null;
   const [arrow] = followArrows;
   return avoids.some((c) => c.readText.arrow === arrow) ? null : arrow;
+}
+
+function markedName(items: Classified[], arrow: NonNullable<ReadText["arrow"]>, follow: KoText[]): KoText {
+  const keys = new Set(
+    items
+      .filter((c) => c.readText.match === "follow" && !c.fromSplitLine && c.readText.arrow === arrow)
+      .flatMap((c) => splitNames(c.readText.text)),
+  );
+  return follow.find((n) => keys.has(normalizeName(n.ko)) || keys.has(normalizeName(n.en))) ?? follow[0];
 }
 
 function directionSentence(arrow: NonNullable<ReadText["arrow"]>, name: string): string {
@@ -140,7 +144,7 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
     case "BOTH_LISTED": {
       const arrow = splitDirection(items);
       if (arrow) {
-        nextActionEn = directionSentence(arrow, nameLabel);
+        nextActionEn = directionSentence(arrow, label(markedName(items, arrow, target.follow)));
       } else {
         nextActionEn =
           target.kind === "board"

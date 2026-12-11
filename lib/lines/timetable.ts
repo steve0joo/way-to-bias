@@ -34,6 +34,23 @@ function uniqueNames(names: string[]): string[] {
   });
 }
 
+function byFrequency(names: string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    const key = normalizeName(name);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const unique = uniqueNames(names);
+  return unique
+    .map((name, order) => ({ name, order, count: counts.get(normalizeName(name)) ?? 0 }))
+    .sort((a, b) => b.count - a.count || a.order - b.order)
+    .map((entry) => entry.name);
+}
+
+function departing(rows: TimetableRow[]): TimetableRow[] {
+  return rows.filter((r) => !r.terminates);
+}
+
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -44,7 +61,7 @@ function reachIn(sides: TimetableSides, tag: InoutTag, expressOnly: boolean): Re
   const arrivals = new Map(sides.alight[tag].map((r) => [r.trainNo, r.arriveSec]));
   const trains: TimetableRow[] = [];
   const durations: number[] = [];
-  for (const r of sides.board[tag]) {
+  for (const r of departing(sides.board[tag])) {
     if (expressOnly && !r.express) continue;
     const arriveSec = arrivals.get(r.trainNo);
     if (arriveSec === undefined || r.departSec >= arriveSec) continue;
@@ -64,9 +81,9 @@ export function destinationsFromTimetables(
   const chosen = reaches.reduce((best, r) => (r.medianSec < best.medianSec ? r : best));
 
   return {
-    reaching: uniqueNames(chosen.trains.map((r) => r.destination)),
-    sameDirection: uniqueNames(sides.board[chosen.tag].map((r) => r.destination)),
-    reverse: uniqueNames(sides.board[otherTag(chosen.tag)].map((r) => r.destination)),
+    reaching: byFrequency(chosen.trains.map((r) => r.destination)),
+    sameDirection: byFrequency(departing(sides.board[chosen.tag]).map((r) => r.destination)),
+    reverse: byFrequency(departing(sides.board[otherTag(chosen.tag)]).map((r) => r.destination)),
   };
 }
 
