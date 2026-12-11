@@ -68,7 +68,7 @@ W4  V1 전체 확인 · H2 (통합 2 전에 배포의 MOCK_MODE 끄기)
 | T7 API 호출 도우미 | W1 | ε | T0 | `lib/http/fetchApi.*` | ③ |
 | T8 단계 카드 | W1 | ε | – | `components/nav/StepCard.*` | ③ |
 | T9 지도 | W1 | ζ | – | `components/map/*`, `lib/geo/segments.*`, `types/kakao-maps.d.ts` | ③ |
-| T10 앱 셸 | W2 | 새 에이전트 | T2, T4 | `app/page.tsx`, `app/page.test.tsx`, `app/layout.tsx` | ④ |
+| T10 앱 셸 | W2 | 새 에이전트 | T2, T4 | `app/page.tsx`, `app/page.test.tsx` | ④ |
 | T11 이동 화면(GPS) | W2 | 새 에이전트 | T2, T5, T6, T8, T9 | `components/nav/NavigateScreen.*` | ④ |
 | T12 Simulated walk 위치 계산 | W3 | 새 에이전트(T13까지 이어서 한다) | T5 | `lib/sim/*` | ⑤ |
 | T14 출발지 화면 | W2 | 새 에이전트 | T2, T5, T7 | `components/nav/OriginScreen.*` | ④ |
@@ -509,7 +509,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 
 ### Task 10: 앱 셸 (W2 · PR ④ → H1)
 
-**파일:** 수정: `app/page.tsx`, `app/layout.tsx`. 생성: `app/page.test.tsx`
+**파일:** 수정: `app/page.tsx`. 생성: `app/page.test.tsx`. `app/layout.tsx`는 고치지 않는다(3단계 참고)
 
 **인터페이스:**
 - 쓰는 것: T4 `useAppState`, T2 스텁 6개의 props
@@ -528,7 +528,7 @@ export function KakaoMap(props: { segments: PathSegment[]; anchors: LatLng[]; cu
 - [ ] **3단계:** 구현한다.
   - `app/page.tsx`는 `"use client"`다. `state`가 null인 동안은 빈 화면이다.
   - 맨 위에 `AppHeader title="Road to Bias"`를 두고, 그 아래 `AlertBanner`(구독했을 때만), 그 아래 `phase`별 화면을 둔다.
-  - `layout.tsx`는 `body`에 `bg-background text-on-surface font-sans`를 쓰고, `export const viewport = { width: "device-width", initialScale: 1 }`을 둔다.
+  - `layout.tsx`는 그대로 둔다. `body`의 바탕색·글자색·글꼴은 `app/globals.css`의 `body` 규칙이 이미 토큰(`--color-background`, `--color-on-surface`, `--font-sans`)으로 주고, `width=device-width, initial-scale=1` viewport 메타는 Next.js가 기본으로 넣는다(`node_modules/next/dist/docs/app/getting-started/metadata-and-og-images.md`). 같은 값을 클래스로 또 쓰지 않는다.
 - [ ] **4단계:** PASS와 `npm run build` 성공을 확인한다.
 - [ ] **5단계:** 커밋한다: `git commit -m "feat: add app shell routing screens by phase"`. PR ④를 올린 뒤 H1을 한다.
 
