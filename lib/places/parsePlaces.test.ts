@@ -47,6 +47,50 @@ describe("parsePlaces", () => {
     expect(places.map((p) => p.id)).toEqual(["kakao-5"]);
   });
 
+  describe("영어 응답", () => {
+    type Doc = Record<string, unknown> & { id: string; place_name: string };
+    const ko = fixture("keyword.gwanghwamun.json") as { documents: Doc[] };
+    const koDocs = ko.documents.slice(0, 5);
+    const enName = (d: Doc) => `EN ${d.id}`;
+    const enDocs = () => koDocs.map((d) => ({ ...d, place_name: enName(d) }));
+
+    it("id가 같은 영어 항목의 이름을 label에, 한국어 이름을 labelKo에 넣는다", () => {
+      const base = parsePlaces("q", ko);
+      const { places } = parsePlaces("q", ko, { documents: enDocs() });
+
+      expect(places.map((p) => p.label)).toEqual(koDocs.map(enName));
+      expect(places.map((p) => p.labelKo)).toEqual(base.places.map((p) => p.labelKo));
+      expect(places.map((p) => [p.id, p.location])).toEqual(base.places.map((p) => [p.id, p.location]));
+    });
+
+    it("영어 응답에 id가 없는 항목만 label이 한국어다", () => {
+      const { places } = parsePlaces("q", ko, { documents: enDocs().slice(1) });
+
+      expect(places[0].label).toBe(koDocs[0].place_name);
+      expect(places.slice(1).map((p) => p.label)).toEqual(koDocs.slice(1).map(enName));
+    });
+
+    it("영어 이름이 빈 문자열이면 한국어 이름을 쓴다", () => {
+      const documents = enDocs();
+      documents[0].place_name = "";
+      const { places } = parsePlaces("q", ko, { documents });
+      expect(places[0].label).toBe(koDocs[0].place_name);
+    });
+
+    it("영어 응답의 순서가 달라도 id로 짝지어 결과가 같다", () => {
+      const inOrder = parsePlaces("q", ko, { documents: enDocs() });
+      const reversed = parsePlaces("q", ko, { documents: enDocs().reverse() });
+      expect(reversed).toEqual(inOrder);
+    });
+
+    it("영어 응답이 없거나 모양이 다르면 label이 모두 한국어다", () => {
+      for (const rawEn of [undefined, null, {}, { documents: "x" }]) {
+        const { places } = parsePlaces("q", ko, rawEn);
+        expect(places.map((p) => p.label)).toEqual(places.map((p) => p.labelKo));
+      }
+    });
+  });
+
   it("결과가 없거나 응답 모양이 다르면 빈 목록이다", () => {
     expect(parsePlaces("q", { documents: [] }).places).toEqual([]);
     expect(parsePlaces("q", {}).places).toEqual([]);
