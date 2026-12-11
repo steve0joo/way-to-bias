@@ -4,11 +4,11 @@
 
 ## 한 줄
 
-P1, P2, AL, A1 화면을 `docs/mockups/presentation-screens.html`의 같은 프레임과 같게 맞춘다. 사용자가 2026-12-12에 이 시안을 앱의 결정으로 확정했다 (ADR-029, ADR-030, PRD v16.0).
+P1, P2, AL, A1 화면을 `docs/plans/2026-12-12-b-presentation-screens.html`의 같은 프레임과 같게 맞춘다. 사용자가 2026-12-12에 이 시안을 앱의 결정으로 확정했다 (ADR-029, ADR-030).
 
 ## 먼저 볼 것
 
-1. `docs/mockups/presentation-screens.html`을 브라우저로 연다. A의 화면은 P1 포스터 확인, P2 공식 계정, AL 알림, A1 도착 후 네 개다.
+1. `docs/plans/2026-12-12-b-presentation-screens.html`을 브라우저로 연다. A의 화면은 P1 포스터 확인, P2 공식 계정, AL 알림, A1 도착 후 네 개다.
 2. 색·글꼴 값: `docs/plans/2026-12-12-b-presentation-screen-mockups.md`의 `시안의 색과 글꼴`.
 3. 저장소 맨 위 `CLAUDE.md`의 `디자인 시스템` 절(밝은 테마로 고쳤다).
 
@@ -38,7 +38,3 @@ P1, P2, AL, A1 화면을 `docs/mockups/presentation-screens.html`의 같은 프�
 - 시안 속 계정 이름, 글, 알림 문구는 예시다. 실제 값은 API 응답에서 온다.
 - `DEMO` 뱃지 같은 데모 표시를 만들지 않는다.
 - 새 부품이나 토큰이 필요하면 C에게 요청한다.
-
-## 공연장 이름 (요청)
-
-도착 단계의 제목이 "You're at KSPO DOME (Olympic Gymnastics Arena)"로 길다. 공연장 데이터의 `name.en`을 그대로 쓰기 때문이다. 제목을 줄이려면 공연장 데이터에 짧은 영어 이름이 있어야 한다. 넣을지와 필드 이름은 A가 정하고, 정해지면 B가 제목에 쓴다.

@@ -82,7 +82,7 @@ npx eslint . && npx vitest run && npm run build
 
 ## 디자인 시스템
 
-화면의 정답은 화면 시안 `docs/mockups/presentation-screens.html`이다 (사용자 결정 2026-12-12, ADR-029~032, PRD v16.0). 브라우저로 열어 보고, 화면 구성·색·글자 크기를 시안에 맞춘다. 역할별 할 일은 `docs/plans/2026-12-12-screen-adoption-c.md`와 `docs/plans/2026-12-12-screen-adoption-a.md`에 있다. 부품별 용도는 `DESIGN.md`, 눈으로 보는 목록은 `npm run storybook`이다. `DESIGN.md`가 아래 규칙과 다르면 아래 규칙이 이긴다(C가 고칠 때까지 옛 어두운 테마를 적고 있다). 아래는 지켜야 할 핵심 규칙이다.
+화면의 정답은 화면 시안 `docs/plans/2026-12-12-b-presentation-screens.html`이다 (사용자 결정 2026-12-12, ADR-029~033). 브라우저로 열어 보고, 화면 구성·색·글자 크기를 시안에 맞춘다. 역할별 할 일은 `docs/plans/2026-12-12-screen-adoption-c.md`와 `docs/plans/2026-12-12-screen-adoption-a.md`에 있다. 부품별 용도는 `DESIGN.md`, 눈으로 보는 목록은 `npm run storybook`이다. `DESIGN.md`가 아래 규칙과 다르면 아래 규칙이 이긴다(C가 고칠 때까지 옛 어두운 테마를 적고 있다). 아래는 지켜야 할 핵심 규칙이다.
 
 - 정본은 `app/globals.css`의 `@theme` 토큰이다 (ADR-013). 토큰 값의 출처는 화면 시안이다 (ADR-029). 값은 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`의 `시안의 색과 글꼴`에 있다. `docs/design/`의 Iris·Stitch 산출물은 더 이상 출처가 아니다.
 - 밝은 테마 하나만 쓴다. 어두운 테마와 테마 전환을 두지 않는다. 예외는 직원용 문장 전체 화면(짙은 바탕에 밝은 글자)이다. 그라데이션, 그림자, 글로우를 쓰지 않는다.

@@ -68,6 +68,14 @@ describe("getPayGuide", () => {
     expect(text).not.toContain("insert");
   });
 
+  it("출처에서 다시 확인하지 못한 내용(해외 발급 카드, 현금만, 새 발매기)은 없다", () => {
+    const text = allText().toLowerCase();
+    expect(text).not.toContain("foreign");
+    expect(text).not.toContain("cash only");
+    expect(text).not.toContain("newer");
+    expect(text).toContain("top up with korean won cash");
+  });
+
   it("1회권 금액을 계산해 적지 않는다", () => {
     expect(allText()).not.toMatch(/1,650|1,850/);
   });
