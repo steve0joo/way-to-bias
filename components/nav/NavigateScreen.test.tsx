@@ -77,6 +77,15 @@ describe("NavigateScreen", () => {
     expect(root?.classList.contains("h-dvh")).toBe(false);
   });
 
+  it("pins Back and Next at the bottom outside the scrolling step panel", () => {
+    const { root } = setup(0);
+    const controls = screen.getByRole("navigation", { name: "Steps" });
+    expect(root?.lastElementChild).toBe(controls);
+    expect(controls.closest(".overflow-y-auto")).toBeNull();
+    expect(screen.getByRole("button", { name: "Back" }).closest("nav")).toBe(controls);
+    expect(screen.getByRole("button", { name: "Next" }).closest("nav")).toBe(controls);
+  });
+
   it("shows the current step out of the total with Back disabled on the first step", () => {
     setup(0);
     expect(screen.getByText("Step 1 of 10")).toBeTruthy();

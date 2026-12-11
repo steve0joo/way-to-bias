@@ -70,19 +70,19 @@ export function NavigateScreen({ route, stepIndex, mode, onStep, onMode, onArriv
           </Button>
         )}
         <StepCard step={step} total={route.steps.length} onCheckSign={checkSignNotConnected} />
-        <div className="flex gap-gutter-sm">
-          <Button variant="secondary" className="flex-1" disabled={isFirstStep} onClick={() => onStep(stepIndex - 1)}>
-            Back
-          </Button>
-          <Button className="flex-1" disabled={isLastStep} onClick={() => onStep(stepIndex + 1)}>
-            Next
-          </Button>
-        </div>
         <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
         <Button variant="ghost" onClick={() => onChangeOrigin()}>
           Change start
         </Button>
       </div>
+      <nav aria-label="Steps" className="flex gap-gutter-sm border-t border-outline-variant p-gutter-lg">
+        <Button variant="secondary" className="flex-1" disabled={isFirstStep} onClick={() => onStep(stepIndex - 1)}>
+          Back
+        </Button>
+        <Button className="flex-1" disabled={isLastStep} onClick={() => onStep(stepIndex + 1)}>
+          Next
+        </Button>
+      </nav>
     </div>
   );
 }
