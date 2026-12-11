@@ -118,7 +118,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 역할 | main에 있는 것 | 하는 중 | 기획과 달라진 점, 다른 사람이 알아야 할 것 | 갱신 |
 |---|---|---|---|---|
 | A | `lib/llm/claude.ts` + 테스트 (PR #2) | | `npx eslint .`가 `lib/llm/claude.ts`와 그 테스트의 `any` 9곳에서 실패한다. `lib/llm/claude.test.ts` 49행은 strict 타입 오류(`err`가 `unknown`)다. B는 A의 파일을 고치지 않았다 | 2026-12-11 21:25 (B가 main을 보고 적음) |
-| B | 스캐폴드 1~2번: 프로젝트 설정, Vitest, `types/contracts.ts`. 카카오 응답 픽스처 8개(`tests/fixtures/kakao/`). step 계획 `phases/b-core/` | `b-core` 6단계(순수 로직, 다른 사람 산출물 불필요): `lib/sign/normalize` → `data/lines` + `lib/lines/direction` → `lib/sign/decide` → `lib/directions/parseKakao`·`exitFromGuidance` → `lib/directions/buildSteps` → `lib/sign/prompt`·`readSign`. 그다음 `b-api`: `lib/directions/client` → `/api/directions` → `/api/sign-check` → `/api/places` | ① `b-api`는 C의 `lib/mock/serveMock`·API 스텁과 A의 `data/venues`가 main에 있어야 시작한다. ② 도착 출구 규칙, 영문 역명 규칙, `readTexts` 나누기 규칙을 위 `외부 연동 규칙`·`표지판 판정`에 고쳐 적었다. ③ `/api/directions`는 도착 도보를 `Venue.access`의 `exitLocation`에서 공연장까지로 부른다. A의 공연장 JSON에 `exitLocation`이 꼭 있어야 한다. ④ `npx eslint .`는 A 파일 때문에 실패하므로 B는 자기 폴더만 린트한다 | 2026-12-11 21:35 |
+| B | 스캐폴드 1~2번: 프로젝트 설정, Vitest, `types/contracts.ts`. 카카오 응답 픽스처 9개(`tests/fixtures/kakao/`) | `b-core` 6단계(순수 로직, 다른 사람 산출물 불필요): `lib/sign/normalize` → `data/lines` + `lib/lines/direction` → `lib/sign/decide` → `lib/directions/parseKakao`·`exitFromGuidance` → `lib/directions/buildSteps` → `lib/sign/prompt`·`readSign`. 그다음 `b-api`: `lib/directions/client` → `/api/directions` → `/api/sign-check` → `/api/places` | ① `b-api`는 C의 `lib/mock/serveMock`·API 스텁과 A의 `data/venues`가 main에 있어야 시작한다. ② 도착 출구 규칙, 영문 역명 규칙, `readTexts` 나누기 규칙을 위 `외부 연동 규칙`·`표지판 판정`에 고쳐 적었다. ③ `/api/directions`는 도착 도보를 `Venue.access`의 `exitLocation`에서 공연장까지로 부른다. A의 공연장 JSON에 `exitLocation`이 꼭 있어야 한다. ④ `npx eslint .`는 A 파일 때문에 실패하므로 B는 자기 폴더만 린트한다 | 2026-12-11 21:35 |
 | C | 없음. 스캐폴드 3~6번(`lib/mock/serveMock`, API 스텁 7개, 화면 스텁 4개, `.env.example`, Vercel 배포)이 남아 있다 | | | 2026-12-11 21:25 (B가 main을 보고 적음) |
 
 ## 패턴 (required)
@@ -135,7 +135,7 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 
 **카카오 경로 (B, `lib/directions`)**
 - 응답의 `routes[].properties.type`은 `SUBWAY` / `BUS` / `BUS_AND_SUBWAY`다. `SUBWAY`를 먼저 고르고, 없으면 `BUS_AND_SUBWAY` 중 첫 경로를 본다. 버스 단계가 끼면 그 경로를 버리고 다음 경로를 본다. 다 버스면 `NOT_FOUND` + 직원용 문장.
-- 지하철 단계: `vehicles[].name`("5호선"), `stops[].name`(괄호 부기 포함, 승차역부터 하차역까지 순서대로), `path.points`([경도, 위도]). 1호선 구간은 `vehicles`에 일반·급행이 함께 온다. 환승은 `WALKING` 단계("신도림역 환승")로 온다.
+- 지하철 단계: `vehicles[].name`("5호선"), `stops[].name`(괄호 부기 포함, 승차역부터 하차역까지 순서대로), `path.points`([경도, 위도]). 1호선 구간은 `vehicles`에 일반·급행이 함께 온다. 9호선은 급행만 오는 경로가 있고(홍대입구→KSPO DOME의 첫 경로), 그때 `stops`는 급행 정차역뿐이다. 급행만 오면 탑승 단계의 `lookFor`에 "급행 Express"를 넣고 정거장 수가 급행 기준임을 제목에 밝힌다. 환승은 `WALKING` 단계("신도림역 환승")로 온다.
 - 역 이름은 정규화(괄호 부기 제거)한 뒤 `data/lines`와 맞춘다. 방면과 행선지는 `data/lines`의 노선별 역 순서로 계산한다.
 - 응답의 `totalTime`·`totalDistance`는 출발·도착 도보를 이미 포함한다 (2026-12-11 픽스처 2건에서 총 거리가 단계 거리 합 + 두 도보 거리와 16m 이내로 같다). `summary.totalMinutes`에 도보 시간을 다시 더하지 않는다.
 - 출발·도착 도보 단계는 응답에 없다. 출발 도보는 `출발지 → 첫 지하철 구간 path[0]` 도보 경로를 불러 폴리라인과 출구 번호를 얻는다. 출구 번호는 안내문에서 정규식 `(\d+(?:-\d+)?)번 출구`로 뽑고, 없으면 `dataGaps`에 넣는다.
@@ -231,7 +231,7 @@ export async function callClaudeJson<T>(args: {
 ```
 
 - `runs[]`는 열차가 실제로 다니는 계통이고, `stations`는 확인한 구간의 운행 순서다. `endTerminals`/`startTerminals`는 그 방향 열차에 표시되는 행선지다.
-- 1~9호선의 이름과 색은 모두 넣고, `runs`는 5호선(강동 갈림)과 1호선(구로 갈림, 서울역~인천·금정 구간)만 쓴다. `runs`가 없는 노선은 행선지를 말하지 않고 다음 역만 안내하며 `dataGaps`에 `"trainDestination"`을 넣는다.
+- 1~9호선의 이름과 색은 모두 넣고, `runs`는 5호선(강동 갈림), 1호선(구로 갈림, 서울역~인천·금정 구간), 9호선(개화~중앙보훈병원)만 쓴다. 9호선은 프리셋 5곳 중 3곳(Hongdae, Gangnam, Seoul Station)의 KSPO DOME 경로가 지나서 넣었다 (2026-12-11 호출). `runs`가 없는 노선은 행선지를 말하지 않고 다음 역만 안내하며 `dataGaps`에 `"trainDestination"`을 넣는다.
 - `lib/lines/direction`이 이 데이터로 계산한다. `branchTargets`(탑승 단계: 내릴 역에 가는 행선지가 follow)와 `platformTargets`(승강장 단계: 같은 방향 행선지 전부와 다음 역이 follow).
 
 ### 공통
