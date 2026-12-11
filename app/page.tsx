@@ -64,6 +64,7 @@ function PhaseScreen({
         onMode={(mode) => dispatch({ type: "modeChanged", mode })}
         onArrived={() => dispatch({ type: "arrived" })}
         onChangeOrigin={() => dispatch({ type: "originChangeRequested" })}
+        onSwitchRoute={(index) => dispatch({ type: "routeSwitched", index })}
       />
     );
   }

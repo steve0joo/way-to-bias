@@ -1,7 +1,8 @@
 import { StrictMode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import routeJson from "@/mocks/route.gwanghwamun-kspo.json";
+import walkRouteJson from "@/mocks/route.walk.json";
 import type { KoText, MoveMode, Route, SignCheckResult, SignCheckTarget } from "@/types/contracts";
 import type { MapMe } from "@/components/map/KakaoMap";
 import { NavigateScreen } from "./NavigateScreen";
@@ -74,17 +75,17 @@ function sendDenied() {
   });
 }
 
-function setup(stepIndex: number, mode: MoveMode = "gps") {
-  const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn() };
+function setup(stepIndex: number, mode: MoveMode = "gps", followed: Route = route) {
+  const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
   const screenAt = (i: number) => (
-    <NavigateScreen route={route} stepIndex={i} mode={mode} simSegmentSec={6} {...handlers} />
+    <NavigateScreen route={followed} stepIndex={i} mode={mode} simSegmentSec={6} {...handlers} />
   );
   const utils = render(screenAt(stepIndex));
   return { ...handlers, root: utils.container.firstElementChild, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
 }
 
 function setupWalk(initialStep: number, mode: MoveMode) {
-  const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn() };
+  const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
   function Walk() {
     const [stepIndex, setStepIndex] = useState(initialStep);
     return (
@@ -190,7 +191,7 @@ describe("NavigateScreen", () => {
   });
 
   it("calls onArrived once on the arrive step, even under StrictMode re-renders", () => {
-    const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn() };
+    const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
     const tree = () => (
       <StrictMode>
         <NavigateScreen route={route} stepIndex={9} mode="gps" simSegmentSec={6} {...handlers} />
@@ -221,6 +222,45 @@ describe("NavigateScreen", () => {
     const { onChangeOrigin } = setup(0);
     fireEvent.click(screen.getByRole("button", { name: "Change start" }));
     expect(onChangeOrigin).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  describe("Other routes", () => {
+    it("shows Other routes on every step when the route has alternatives", () => {
+      const { rerenderAt } = setup(0);
+      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
+      rerenderAt(5);
+      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
+      rerenderAt(9);
+      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
+    });
+
+    it("hides Other routes when the route has no alternatives", () => {
+      setup(0, "gps", walkRouteJson as Route);
+      expect(screen.queryByRole("button", { name: "Other routes" })).toBeNull();
+    });
+
+    it("hides Other routes when the alternatives are empty", () => {
+      setup(0, "gps", { ...route, alternatives: [] });
+      expect(screen.queryByRole("button", { name: "Other routes" })).toBeNull();
+    });
+
+    it("opens the Other routes sheet and switches to the bus route once, closing the sheet", () => {
+      const { onSwitchRoute } = setup(3);
+      fireEvent.click(screen.getByRole("button", { name: "Other routes" }));
+      const sheet = screen.getByRole("dialog", { name: "Other routes" });
+      fireEvent.click(within(sheet).getByRole("button", { name: /Bus/ }));
+      expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
+      expect(screen.queryByRole("dialog", { name: "Other routes" })).toBeNull();
+    });
+
+    it("closes the sheet with Close without switching the route", () => {
+      const { onSwitchRoute } = setup(3);
+      fireEvent.click(screen.getByRole("button", { name: "Other routes" }));
+      const sheet = screen.getByRole("dialog", { name: "Other routes" });
+      fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog", { name: "Other routes" })).toBeNull();
+      expect(onSwitchRoute).not.toHaveBeenCalled();
+    });
   });
 
   it("switches to sim mode with the Simulated walk toggle", () => {
