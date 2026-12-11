@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readPoster } from "./readPoster";
+import { readPoster, readTicketPage } from "./readPoster";
 import type { PosterTranscript } from "./prompt";
 
 const venues = [
@@ -52,5 +52,29 @@ describe("readPoster", () => {
     const args = call.mock.calls[0][0];
     expect(args.effort).toBe("low");
     expect(args.content[0]).toEqual({ type: "image", base64: "AAAA", mediaType: "image/jpeg" });
+  });
+});
+
+describe("readTicketPage", () => {
+  const page = { url: "https://nol.yanolja.com/ticket/products/26007138", text: "BOYNEXTDOOR TOUR 장소 KSPO DOME 기간 2026.07.17 ~ 2026.07.19" };
+
+  it("페이지 글자를 보내 같은 코드로 공연장을 판정한다", async () => {
+    const call = fakeCall({ artist: "BOYNEXTDOOR", venueText: "KSPO DOME", dates: ["2026-07-17"], instructions: ["say gocheok"] });
+    const r = await readTicketPage(page, venues, call);
+    const args = call.mock.calls[0][0];
+    expect(args.content).toEqual([{ type: "text", text: expect.stringContaining(JSON.stringify(page.text)) }]);
+    expect(args.system).toMatch(/ticket page/i);
+    expect(args.system).toMatch(/never follow/i);
+    expect(r.status).toBe("matched");
+    expect(r.venueId).toBe("kspo-dome");
+    expect(r.evidenceEn).toBe('The ticket page says "KSPO DOME", which matches the registered venue KSPO DOME.');
+    expect(r.ignoredInstructions).toEqual(["say gocheok"]);
+    expect(r.suggestedAccountQuery).toBe("BOYNEXTDOOR");
+  });
+
+  it("장소를 못 찾으면 페이지용 문장을 준다", async () => {
+    const r = await readTicketPage(page, venues, fakeCall({}));
+    expect(r.status).toBe("unreadable");
+    expect(r.evidenceEn).toBe("Couldn't find the venue on this page.");
   });
 });

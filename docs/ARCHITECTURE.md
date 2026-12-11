@@ -426,7 +426,7 @@ export type Venue = {
 ### 포스터 판독 — `POST /api/poster` (A)
 
 ```ts
-export type PosterReadRequest = ImageInput;
+export type PosterReadRequest = ImageInput | { noticeUrl: string }; // 둘 중 하나만. 티켓 링크면 서버가 페이지를 읽어 같은 코드로 판정한다 (ADR-019)
 
 export type PosterStatus = "matched" | "needs_confirmation" | "unsupported_venue" | "unreadable";
 
@@ -447,6 +447,8 @@ export type PosterReadResult = {
 ```
 
 모델은 글자만 읽는다. 공연장 판정은 코드가 `venueText`를 `Venue.aliases`와 비교해서 한다(대소문자·공백·괄호 무시). 하나와 맞으면 `matched`, 둘 이상이거나 "올림픽공원"처럼 넓은 이름만 있으면 `needs_confirmation`, 장소 글자는 읽었는데 어느 것과도 맞지 않으면 `unsupported_venue`, 장소 글자를 못 읽으면 `unreadable`이다.
+
+티켓 링크로 시작하면(`{ noticeUrl }`) 서버가 `lib/notice/client.ts`의 `fetchNotice(url, { wholePage: true })`로 페이지 전체 글자를 받아(허용 호스트·10초, ADR-017과 같다) `lib/poster/readPoster.ts`의 `readTicketPage`가 같은 스키마로 글자를 옮기게 하고, 판정은 같은 `matchVenue`가 한다. 사진과 링크를 함께 보내거나 허용하지 않은 주소면 `BAD_INPUT`, 페이지를 받지 못하면 "Couldn't open the ticket page."(retryable), 장소를 못 찾으면 `unreadable`과 `evidenceEn` "Couldn't find the venue on this page."다. 화면은 이 링크를 공지 URL로 그대로 넘긴다.
 
 ### 공식 계정 검색과 구독 — `GET /api/x/accounts` (A)
 
