@@ -124,13 +124,13 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | 1 | API 3개(`/api/places`, `/api/directions`, `/api/sign-check`), 카카오 영어 이름, 도보만 가는 경로 | 없음 | A의 `data/venues`(`/api/directions`가 읽는다) | — |
 | 2 | 서울 열린데이터로 1~9호선 행선지·방면 | 없음 | 인증키 두 개 (사용자가 12/12 오전 발급) | 손으로 쓴 3개 노선(5·1·9호선)으로 찍는다 |
 | 3 | 버스 단계와 경로 대안 | 있음 (`데이터 모델 > 경로 단계 목록`) | 계약·목업 변경 커밋이 main에 있어야 한다. 그 위에서 B가 구현하고 C가 `StepCard`·Other routes 시트를 고친다 | 지하철 경로만 찍는다 |
-| 4 | 출구 표지·환승 표지 판정과 환승 카드 (영상 장면 두 개, ADR-021·022) | 있음 (`데이터 모델`의 `변경안` 두 곳). 모두 선택 필드이거나 값이 느는 것이다 | 4~6번의 계약·목업 변경 커밋 하나가 main에 있어야 한다 | 된 판정만 넣어 찍는다 |
+| 4 | 출구 표지·환승 표지 판정과 환승 카드 (영상 장면 두 개, ADR-021·022) | 있음 (`데이터 모델`의 `판정 확대, 환승 상세, 경로 기준 선택`과 `변경안: 표지 종류별 판정`). 모두 선택 필드이거나 값이 느는 것이다 | 4~6번의 계약·목업 변경 커밋 하나가 main에 있어야 한다 | 된 판정만 넣어 찍는다 |
 | 5 | 경로 기준 선택 (ADR-023) | 있음 (`Route.criteria`) | 위와 같은 커밋. C의 기준 메뉴 | 탈것 종류별 경로 대안(3번)으로 찍는다 |
 | 6 | 노선 표지·버스 정류장 표지 판정 (ADR-021) | 없음 (4번의 계약에 들어 있다) | 4번 | 넣지 않는다. 영상에 나오지 않는다 |
 
 3번의 계약 변경은 이 문서 `데이터 모델`의 TypeScript 블록, `types/contracts.ts`, `mocks/`를 한 커밋으로 고친 것이다. 그 커밋이 main에 들어간 뒤에 B의 구현과 C의 화면 수정이 각자 이어진다.
 
-4~6번의 계약 변경은 아직 변경안이다 (`데이터 모델 > 경로 단계 목록`과 `표지판 판정`의 `변경안` 소절). B가 구현을 시작할 때 가장 먼저, 변경안을 `데이터 모델`의 TypeScript 블록과 `types/contracts.ts`에 옮기고 새 목업 변형(`목업`)을 더한 커밋 하나를 main에 올린다. 이 커밋은 선택 필드를 더하고 `SignCheckTarget.kind`의 값을 늘리고 `SignCheckTarget.line`을 선택 필드로 바꿀 뿐이라, 그 뒤의 구현이 하나도 들어가지 않아도 지금 화면과 응답은 그대로 동작한다. 4 → 5 → 6 순서로 phase 하나씩 main에 올리고, 12/12 14:00 코드 동결에 닿으면 올라간 데까지만 찍는다.
+4~6번의 계약 변경은 `데이터 모델`의 TypeScript 블록, `types/contracts.ts`, 새 목업 변형(`목업`)에 한 커밋으로 들어 있다. 표지 종류별 판정 규칙(`표지판 판정`의 `변경안` 소절)은 4번과 6번에서 구현한다. 계약 커밋은 선택 필드를 더하고 `SignCheckTarget.kind`의 값을 늘리고 `SignCheckTarget.line`을 선택 필드로 바꿀 뿐이라, 그 뒤의 구현이 하나도 들어가지 않아도 지금 화면과 응답은 그대로 동작한다. 4 → 5 → 6 순서로 phase 하나씩 main에 올리고, 12/12 14:00 코드 동결에 닿으면 올라간 데까지만 찍는다.
 
 B의 구현 단위 (하네스 phase, `phases/`는 로컬에만 있다). phase는 번호 순서로 실행하고, 하나가 main에 들어간 뒤 다음을 시작한다:
 
@@ -279,7 +279,7 @@ export async function callClaudeJson<T>(args: {
 **X API v2 (A, `lib/x/client.ts`)** — ADR-012
 - 인증: `X_CONSUMER_KEY`/`X_CONSUMER_SECRET`으로 `POST https://api.x.com/oauth2/token`(Basic 인증, `grant_type=client_credentials`) → Bearer 토큰. 서버 메모리에 캐시하고 401이면 한 번 다시 받는다. 시간 제한 10초.
 - 계정 검색: `GET /2/users/search?query=`(권한이 없으면 포스터 속 `@핸들`·공연장 데이터 `officialXHandle`·직접 입력 핸들만 `GET /2/users/by?usernames=`). `user.fields=verified_type,public_metrics,description,profile_image_url`. 후보마다 `GET /2/users/:id/tweets?max_results=5&tweet.fields=created_at,attachments`.
-- 알림: `GET /2/users/:id/tweets?start_time=<since>` → 새 글을 Claude(`lib/llm/claude.ts`, effort `low`)에 넘겨 분류와 `titleEn`·`summaryEn`·`quote`를 JSON으로 받는다.
+- 알림: `GET /2/users/:id/tweets?start_time=<since>` → 새 글을 Claude(`lib/llm/claude.ts`, effort `low`)에 넘겨 분류와 `titleEn`·`summaryEn`·`quote`·`stock`을 JSON으로 받는다. 타임라인은 `expansions=attachments.media_keys&media.fields=url,type`로 사진 주소를 함께 받아 `XPost.imageUrls`에 둔다. 서버는 새 글의 사진을 한 번에 최대 4장 `fetchTweetImage`(`https://pbs.twimg.com`만, 10초, 5MB 이하, jpeg/png/webp)로 받아 메모리에서만 모델에 넘긴다. 같은 주소는 route 모듈 메모리에 최대 50개까지 캐시한다. 재고 항목은 `verifyStock`이 상태를 뜻하는 말(품절·재입고 등)과 원문 포함 여부(text)로 거른다.
 - 확인된 것만 표시하는 규칙은 `데이터 모델`의 공식 계정·알림 항목에 있다.
 
 **카카오맵 SDK (C)**
@@ -485,6 +485,7 @@ export type XPost = {
   createdAt: string;            // X API created_at
   url: string;                  // https://x.com/<handle>/status/<id> (코드가 만든다)
   hasMedia: boolean | null;     // 모르면 null
+  imageUrls?: string[];         // 글에 붙은 사진 주소 (pbs.twimg.com). 서버가 재고를 읽을 때만 쓰고 저장하지 않는다
 };
 
 export type XVerifiedType = "business" | "government" | "blue" | "none" | "unknown";
@@ -533,6 +534,16 @@ export type Alert = {
   summaryEn: string;            // 원문에 있는 내용만 요약
   quote: string;                // 원문에서 그대로 옮긴 부분
   post: XPost;
+  stock?: StockItem[];          // goods 알림에서만. 코드가 확인한 굿즈 재고 (최대 10개)
+};
+
+export type StockStatus = "sold_out" | "low" | "restocked" | "available";
+
+export type StockItem = {
+  item: string;                 // 영어 품목 이름
+  status: StockStatus;
+  source: "text" | "image";     // image면 글 사진에서 읽은 것. 화면이 "Check the post"를 붙인다
+  quote: string;                // text면 글 원문의 일부, image면 사진 속 글자. 둘 다 상태를 뜻하는 말이 들어 있다
 };
 
 export type AlertsResult = {
@@ -576,16 +587,24 @@ export type BusRef = {
 
 export type RouteMode = "subway" | "bus_and_subway" | "bus" | "walk";   // 카카오 routes[].properties.type + 도보만
 
-/** 갈림길 단계(platform_direction, board)에서 표지판 판정에 넘기는 기준 */
+export type SignCheckKind =
+  | "platform_direction" | "board"   // 갈림길: 역·행선지 이름을 비교한다
+  | "exit"                           // 출구 표지: 출구 번호
+  | "transfer" | "line"              // 환승 표지, 노선 표지: 노선
+  | "bus_stop";                      // 버스 정류장 표지: 버스 번호
+
+/** 표지판 판정에 넘기는 기준. 종류마다 비교하는 글자가 다르다 (ADR-021) */
 export type SignCheckTarget = {
   stepId: string;
-  kind: "platform_direction" | "board";
-  line: LineRef;
-  atStation: KoText;
-  follow: KoText[];             // 사진에서 이 이름이 보이면 맞는 쪽 (예: 마천)
-  avoid: KoText[];              // 사진에서 이 이름이 보이면 아닌 쪽 (예: 하남검단산, 방화)
-  evidenceEn: string;           // 노선 데이터 근거 문장
+  kind: SignCheckKind;
+  line?: LineRef;               // bus_stop에는 없고 그 밖의 종류에는 있다
+  atStation: KoText;            // bus_stop: 타는 정류장
+  follow: KoText[];             // 사진에서 이 글자가 보이면 맞는 쪽. 갈림길: 이름(예: 마천) · exit: 나갈 출구 · transfer, line: 노선 · bus_stop: 버스 번호
+  avoid: KoText[];              // 사진에서 이 글자가 보이면 아닌 쪽 (예: 하남검단산, 방화). exit, bus_stop: []
+  evidenceEn: string;           // 근거 문장
 };
+
+export type RouteCriterion = "fastest" | "fewest_transfers" | "least_walking";
 
 export type RouteStep = {
   id: string;                   // "s05"
@@ -605,11 +624,13 @@ export type RouteStep = {
   stopsTotal?: number;          // ride, 버스 단계: 내릴 때까지 정거장(정류장) 수
   alightAt?: KoText;            // ride, transfer: 내릴 역. 버스 단계: 내릴 정류장
   buses?: BusRef[];             // bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
+  walkMeters?: number;          // transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
+  walkMinutes?: number;         // transfer: 걷는 시간(분, 올림, 최소 1)
   anchor: LatLng;               // 이 단계의 지도 지점
   pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
   advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
   radiusM?: number;             // geofence일 때 반경
-  signCheck?: SignCheckTarget;  // platform_direction, board에만
+  signCheck?: SignCheckTarget;  // platform_direction, board, exit, transfer, fare_gate, bus_stop에 붙는다
   dataGaps: string[];           // 근거가 없어 대체 문장을 쓴 필드 이름. 예: ["exitNo"]
 };
 
@@ -623,6 +644,7 @@ export type Route = {
   steps: RouteStep[];
   provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
   alternatives?: Route[];       // 기본 경로 밖의 다른 경로. 항목 안에는 alternatives가 없다
+  criteria?: RouteCriterion[];  // 이 경로가 뽑힌 기준. fastest, fewest_transfers, least_walking 순서
 };
 ```
 
@@ -671,37 +693,9 @@ export type Route = {
 }
 ```
 
-#### 변경안: 판정 확대, 환승 상세, 경로 기준 선택 (ADR-021, ADR-022, ADR-023)
+#### 판정 확대, 환승 상세, 경로 기준 선택 (ADR-021, ADR-022, ADR-023)
 
-아직 `types/contracts.ts`에 없다. `경로 파트 확대 순서` 4~6번을 시작할 때 B가 아래를 위 TypeScript 블록, `types/contracts.ts`, `mocks/`에 한 커밋으로 옮긴다. 지우거나 뜻을 바꾸는 필드는 없다.
-
-```ts
-export type SignCheckKind =
-  | "platform_direction" | "board"   // 갈림길: 역·행선지 이름을 비교한다
-  | "exit"                           // 출구 표지: 출구 번호
-  | "transfer" | "line"              // 환승 표지, 노선 표지: 노선
-  | "bus_stop";                      // 버스 정류장 표지: 버스 번호
-
-export type SignCheckTarget = {
-  stepId: string;
-  kind: SignCheckKind;          // 값이 늘어난다
-  line?: LineRef;               // 선택 필드로 바뀐다. bus_stop에는 없고 그 밖의 종류에는 있다
-  atStation: KoText;            // bus_stop: 타는 정류장
-  follow: KoText[];             // exit: 나갈 출구 · transfer, line: 노선 · bus_stop: 버스 번호
-  avoid: KoText[];              // exit, bus_stop: []
-  evidenceEn: string;
-};
-
-export type RouteCriterion = "fastest" | "fewest_transfers" | "least_walking";
-
-// RouteStep에 더하는 선택 필드
-  walkMeters?: number;          // transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
-  walkMinutes?: number;         // transfer: 걷는 시간(분, 올림, 최소 1)
-  signCheck?: SignCheckTarget;  // platform_direction, board, exit, transfer, fare_gate, bus_stop에 붙는다
-
-// Route에 더하는 선택 필드
-  criteria?: RouteCriterion[];  // 이 경로가 뽑힌 기준. fastest, fewest_transfers, least_walking 순서
-```
+`SignCheckKind`, 선택 필드가 된 `SignCheckTarget.line`, `RouteCriterion`, `RouteStep.walkMeters`·`walkMinutes`, `Route.criteria`는 위 TypeScript 블록과 `types/contracts.ts`에 있다. 지우거나 뜻을 바꾼 필드는 없다. 값을 채우는 코드는 `경로 파트 확대 순서` 4~6번에서 phase마다 main에 올라온다. 그 전의 응답에는 새 필드와 새 `kind`가 없다.
 
 - **환승 단계**: `walkMeters`·`walkMinutes`는 카카오 환승 구간의 `distance`·`time`이다. `toward`와 `trainDestination`(기존 필드)에 갈아탄 뒤 탈 방면과 행선지를 넣는다. 다음 탑승 단계와 같은 값이고, 행선지가 하나로 정해지지 않으면 `trainDestination`을 뺀다. `dataGaps`와 `staffPhrase`(갈아타는 곳을 묻는 문장)는 지금 그대로다. 빠른 환승 칸은 필드도 `dataGaps` 항목도 두지 않는다 (ADR-025). `instructionEn` 예: "Get off at 청구 Cheonggu and follow the Line 5 signs, about 2 min (80 m) on foot. Then take Line 5 toward 신금호 Singeumho (마천 Macheon trains)."
 - **판정 대상** (`signCheck`):
@@ -967,7 +961,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 - 소유자는 실제 구현을 넣은 뒤에도 `MOCK_MODE=1` 분기를 지우지 않는다. 시연은 `MOCK_MODE`를 끄고 한다. 목업은 시연 중 실제 응답을 대신하는 폴백으로 쓰지 않는다 (ADR-006).
 - 목업의 아티스트는 가상 아티스트 `NOVA9`(핸들 `NOVA9_official`)다. 좌표·출구·시설 값은 목업 값이고 `source.label`이 "목업"이다.
 - 버스 단계와 경로 대안의 목업: 기본 목업 `route.gwanghwamun-kspo`의 `alternatives`에 버스 경로 하나가 들어 있다. 변형 목업은 `route.bus`(버스만 가는 경로, 7단계)와 `route.walk`(도보만 가는 경로, 2단계)이고 `?mock=bus`, `?mock=walk`로 고른다. 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
-- 판정 확대·환승 상세·경로 기준의 목업(4~6번의 계약 커밋에서 더한다. 기존 목업 파일은 고치지 않는다): `route.transfer`(`?mock=transfer`. 이태원역 → KSPO DOME, 6호선 → 청구 → 5호선. 환승 단계에 `walkMeters`·`walkMinutes`·`toward`·`trainDestination`과 `signCheck`(`transfer`), `exit` 단계에 `signCheck`(`exit`), `fare_gate`에 `signCheck`(`line`), `criteria: ["fastest", "least_walking"]`, `alternatives`에 `fewest_transfers` 버스 경로 하나), `route.criteria`(`?mock=criteria`. 세 기준이 서로 다른 경로: 기본 `fastest` 지하철, `alternatives`에 `fewest_transfers` 버스 직행과 `least_walking` 버스. `bus_stop`에 `signCheck`(`bus_stop`)), `sign-check.exit`(`?mock=exit`. 출구 표지 `FOLLOW`, "Go right for Exit 3."), `sign-check.transfer`(`?mock=transfer`. 환승 표지 `FOLLOW`). 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
+- 판정 확대·환승 상세·경로 기준의 목업(계약 커밋에서 더했다. 기존 목업 파일은 고치지 않았다. `?mock=`으로 고르는 연결은 해당 phase가 main에 올라올 때 붙는다: `transfer`·`exit`는 4번, `criteria`는 5번): `route.transfer`(`?mock=transfer`. 이태원역 → KSPO DOME, 6호선 → 청구 → 5호선. 환승 단계에 `walkMeters`·`walkMinutes`·`toward`·`trainDestination`과 `signCheck`(`transfer`), `exit` 단계에 `signCheck`(`exit`), `fare_gate`에 `signCheck`(`line`), `criteria: ["fastest", "least_walking"]`, `alternatives`에 `fewest_transfers` 버스 경로 하나), `route.criteria`(`?mock=criteria`. 세 기준이 서로 다른 경로: 기본 `fastest` 지하철, `alternatives`에 `fewest_transfers` 버스 직행과 `least_walking` 버스. `bus_stop`에 `signCheck`(`bus_stop`)), `sign-check.exit`(`?mock=exit`. 출구 표지 `FOLLOW`, "Go right for Exit 3."), `sign-check.transfer`(`?mock=transfer`. 환승 표지 `FOLLOW`). 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
 - 아래 표의 파일 14개는 `mocks/`에 이미 있다. `poster.needs_confirmation`과 `poster.unreadable`만 없고, A가 같은 모양으로 만든다.
 
 | API | 목업 파일 | 담아야 할 내용 |

@@ -1,5 +1,7 @@
 import type { KoText, ReadText, SignCheckResult, SignCheckTarget, SignVerdict } from "@/types/contracts";
 import { normalizeName, splitNames, stripParens } from "./normalize";
+import { signCheckStaffPhrase } from "./signCheckRequest";
+import { exitNumbers, hasLineMark, lineKeys } from "./signKeys";
 
 export type ModelReadText = { text: string; role: ReadText["role"]; arrow?: ReadText["arrow"] };
 
@@ -19,8 +21,44 @@ const SEPARATORS = /[·ㆍ・•,/\n]/;
 
 type Classified = { readText: ReadText; fromSplitLine: boolean };
 
-function keysOf(names: KoText[]): Set<string> {
-  return new Set(names.flatMap((n) => [normalizeName(n.ko), normalizeName(n.en)]));
+type KeyReader = {
+  keysOfText(text: ModelReadText): string[] | null;
+  keysOfPiece(piece: string): string[];
+  keysOfName(name: KoText): string[];
+};
+
+const DESTINATION_KEYS: KeyReader = {
+  keysOfText: (text) => (text.role === "destination" ? splitNames(text.text) : null),
+  keysOfPiece: (piece) => [normalizeName(piece)],
+  keysOfName: (name) => [normalizeName(name.ko), normalizeName(name.en)],
+};
+
+const EXIT_MARK = /\d+\s*번\s*출구|exit\s*\d+/i;
+
+const EXIT_KEYS: KeyReader = {
+  keysOfText: (text) =>
+    text.role === "exit" || (text.role !== "instruction" && EXIT_MARK.test(text.text)) ? exitNumbers(text.text) : null,
+  keysOfPiece: exitNumbers,
+  keysOfName: (name) => exitNumbers(name.ko),
+};
+
+const LINE_KEYS: KeyReader = {
+  keysOfText: (text) =>
+    text.role === "line" || (text.role !== "instruction" && hasLineMark(text.text))
+      ? lineKeys(text.text, text.role)
+      : null,
+  keysOfPiece: (piece) => lineKeys(piece, "line"),
+  keysOfName: (name) => [...lineKeys(name.ko, "line"), ...lineKeys(name.en, "line")],
+};
+
+function keyReaderFor(kind: SignCheckTarget["kind"]): KeyReader {
+  if (kind === "exit") return EXIT_KEYS;
+  if (kind === "transfer" || kind === "line") return LINE_KEYS;
+  return DESTINATION_KEYS;
+}
+
+function keysOf(names: KoText[], reader: KeyReader): Set<string> {
+  return new Set(names.flatMap(reader.keysOfName));
 }
 
 function matchOf(keys: string[], follow: Set<string>, avoid: Set<string>): ReadText["match"] {
@@ -29,11 +67,11 @@ function matchOf(keys: string[], follow: Set<string>, avoid: Set<string>): ReadT
   return "none";
 }
 
-function classify(text: ModelReadText, follow: Set<string>, avoid: Set<string>): Classified[] {
+function classify(text: ModelReadText, follow: Set<string>, avoid: Set<string>, reader: KeyReader): Classified[] {
   const base = { text: text.text, role: text.role, ...(text.arrow !== undefined && { arrow: text.arrow }) };
-  if (text.role !== "destination") return [{ readText: { ...base, match: "none" }, fromSplitLine: false }];
+  const keys = reader.keysOfText(text);
+  if (keys === null) return [{ readText: { ...base, match: "none" }, fromSplitLine: false }];
 
-  const keys = splitNames(text.text);
   const hasFollow = keys.some((k) => follow.has(k));
   const hasAvoid = keys.some((k) => avoid.has(k));
   if (!(hasFollow && hasAvoid)) {
@@ -44,20 +82,13 @@ function classify(text: ModelReadText, follow: Set<string>, avoid: Set<string>):
     .map((piece) => piece.trim())
     .filter((piece) => normalizeName(piece) !== "")
     .map((piece) => ({
-      readText: { ...base, text: piece, match: matchOf([normalizeName(piece)], follow, avoid) },
+      readText: { ...base, text: piece, match: matchOf(reader.keysOfPiece(piece), follow, avoid) },
       fromSplitLine: true,
     }));
 }
 
 function label(name: KoText): string {
   return name.ko === name.en ? name.ko : `${name.ko} ${name.en}`;
-}
-
-function staffPhraseFor(name: KoText): KoText {
-  return {
-    ko: `${name.ko} 가는 열차 타는 곳이 어디예요?`,
-    en: `Where is the platform for trains to ${name.en}?`,
-  };
 }
 
 function splitDirection(items: Classified[]): NonNullable<ReadText["arrow"]> | null {
@@ -108,14 +139,129 @@ function photoEvidence(texts: ModelReadText[], legible: boolean): string {
   return `The sign reads ${read.join(", ")}.`;
 }
 
+type NextAction = { nextActionEn: string; needsStaff: boolean };
+
+function junctionAction(verdict: SignVerdict, items: Classified[], target: SignCheckTarget): NextAction {
+  const nameLabel = label(target.follow[0]);
+  switch (verdict) {
+    case "UNREADABLE":
+      return {
+        nextActionEn: `Retake the photo closer and steadier, look for a sign with ${nameLabel}, or ask staff.`,
+        needsStaff: true,
+      };
+    case "NO_TARGET":
+      return { nextActionEn: `Look for a sign with ${nameLabel}, or ask staff.`, needsStaff: true };
+    case "FOLLOW":
+      return {
+        nextActionEn: target.kind === "board" ? "Board this train." : "Follow this sign to your platform.",
+        needsStaff: false,
+      };
+    case "NOT_THIS_WAY":
+      return {
+        nextActionEn:
+          target.kind === "board"
+            ? `Do not board. Wait for a train marked ${nameLabel}.`
+            : `Do not go this way. Look for a sign marked ${nameLabel}.`,
+        needsStaff: false,
+      };
+    case "BOTH_LISTED": {
+      const arrow = splitDirection(items);
+      const opposite = oppositeArrow(items);
+      if (arrow) {
+        return {
+          nextActionEn: directionSentence(arrow, label(nameOnSign(items, "follow", target.follow, arrow))),
+          needsStaff: false,
+        };
+      }
+      if (opposite) {
+        const pointed = label(nameOnSign(items, "avoid", target.avoid, opposite));
+        const wanted = label(nameOnSign(items, "follow", target.follow));
+        return {
+          nextActionEn: `Not this side. The arrow points to ${pointed}. Go the opposite way, toward ${wanted}.`,
+          needsStaff: true,
+        };
+      }
+      return {
+        nextActionEn:
+          target.kind === "board"
+            ? `Both are on this side. Check the train display for ${nameLabel}.`
+            : `Both are on this side. Look for the next sign marked ${nameLabel}.`,
+        needsStaff: true,
+      };
+    }
+  }
+}
+
+function foundFollowName(
+  items: Classified[],
+  target: SignCheckTarget,
+  reader: KeyReader,
+  arrow?: NonNullable<ReadText["arrow"]>,
+): KoText {
+  const keys = new Set(
+    items
+      .filter((c) => c.readText.match === "follow" && (!arrow || c.readText.arrow === arrow))
+      .flatMap((c) => reader.keysOfPiece(c.readText.text)),
+  );
+  return target.follow.find((n) => reader.keysOfName(n).some((k) => keys.has(k))) ?? target.follow[0];
+}
+
+function followArrow(items: Classified[]): NonNullable<ReadText["arrow"]> | null {
+  const arrows = new Set(
+    items.filter((c) => c.readText.match === "follow" && c.readText.arrow).map((c) => c.readText.arrow!),
+  );
+  if (arrows.size !== 1) return null;
+  const [arrow] = arrows;
+  return arrow;
+}
+
+function markerAction(verdict: SignVerdict, items: Classified[], target: SignCheckTarget): NextAction {
+  const reader = keyReaderFor(target.kind);
+  const isExit = target.kind === "exit";
+  const shortName = (name: KoText) => (isExit ? name.en : label(name));
+  const first = target.follow[0];
+  switch (verdict) {
+    case "UNREADABLE":
+      return {
+        nextActionEn: `Retake the photo closer and steadier, look for a sign with ${shortName(first)}, or ask staff.`,
+        needsStaff: true,
+      };
+    case "NO_TARGET":
+      return {
+        nextActionEn: isExit
+          ? `This sign does not show ${first.en}. Look for a sign with ${label(first)}, or ask staff.`
+          : `Look for a sign with ${label(first)}, or ask staff.`,
+        needsStaff: true,
+      };
+    case "FOLLOW": {
+      const arrow = followArrow(items);
+      const name = shortName(foundFollowName(items, target, reader));
+      if (!arrow) return { nextActionEn: `Follow this sign to ${name}.`, needsStaff: false };
+      if (arrow === "left" || arrow === "right") return { nextActionEn: `Go ${arrow} for ${name}.`, needsStaff: false };
+      return { nextActionEn: `Follow the ${arrow} arrow for ${name}.`, needsStaff: false };
+    }
+    case "NOT_THIS_WAY":
+      return { nextActionEn: `Do not go this way. Look for a sign marked ${label(first)}.`, needsStaff: false };
+    case "BOTH_LISTED": {
+      const arrow = splitDirection(items);
+      if (arrow) {
+        return {
+          nextActionEn: directionSentence(arrow, label(foundFollowName(items, target, reader, arrow))),
+          needsStaff: false,
+        };
+      }
+      return { nextActionEn: `Both are on this side. Look for the next sign marked ${label(first)}.`, needsStaff: true };
+    }
+  }
+}
+
 export function decideSign(reading: ModelSignReading, target: SignCheckTarget): SignCheckResult {
-  const followKeys = keysOf(target.follow);
-  const avoidKeys = keysOf(target.avoid);
-  const name = target.follow[0];
-  const nameLabel = label(name);
+  const reader = keyReaderFor(target.kind);
+  const followKeys = keysOf(target.follow, reader);
+  const avoidKeys = keysOf(reader === EXIT_KEYS ? [] : target.avoid, reader);
 
   const items: Classified[] = reading.legible
-    ? reading.texts.flatMap((t) => classify(t, followKeys, avoidKeys))
+    ? reading.texts.flatMap((t) => classify(t, followKeys, avoidKeys, reader))
     : reading.texts.map((t) => ({ readText: { ...t, match: "none" }, fromSplitLine: false }));
   const readTexts = items.map((c) => c.readText);
   const ignored = reading.texts
@@ -132,46 +278,8 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
   else if (hasAvoid) verdict = "NOT_THIS_WAY";
   else verdict = "NO_TARGET";
 
-  let nextActionEn: string;
-  let needsStaff = false;
-  switch (verdict) {
-    case "UNREADABLE":
-      nextActionEn = `Retake the photo closer and steadier, look for a sign with ${nameLabel}, or ask staff.`;
-      needsStaff = true;
-      break;
-    case "NO_TARGET":
-      nextActionEn = `Look for a sign with ${nameLabel}, or ask staff.`;
-      needsStaff = true;
-      break;
-    case "FOLLOW":
-      nextActionEn = target.kind === "board" ? "Board this train." : "Follow this sign to your platform.";
-      break;
-    case "NOT_THIS_WAY":
-      nextActionEn =
-        target.kind === "board"
-          ? `Do not board. Wait for a train marked ${nameLabel}.`
-          : `Do not go this way. Look for a sign marked ${nameLabel}.`;
-      break;
-    case "BOTH_LISTED": {
-      const arrow = splitDirection(items);
-      const opposite = oppositeArrow(items);
-      if (arrow) {
-        nextActionEn = directionSentence(arrow, label(nameOnSign(items, "follow", target.follow, arrow)));
-      } else if (opposite) {
-        const pointed = label(nameOnSign(items, "avoid", target.avoid, opposite));
-        const wanted = label(nameOnSign(items, "follow", target.follow));
-        nextActionEn = `Not this side. The arrow points to ${pointed}. Go the opposite way, toward ${wanted}.`;
-        needsStaff = true;
-      } else {
-        nextActionEn =
-          target.kind === "board"
-            ? `Both are on this side. Check the train display for ${nameLabel}.`
-            : `Both are on this side. Look for the next sign marked ${nameLabel}.`;
-        needsStaff = true;
-      }
-      break;
-    }
-  }
+  const { nextActionEn, needsStaff } =
+    reader === DESTINATION_KEYS ? junctionAction(verdict, items, target) : markerAction(verdict, items, target);
 
   return {
     verdict,
@@ -180,6 +288,6 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
     evidence: { fromPhotoEn: photoEvidence(reading.texts, reading.legible), fromRouteDataEn: target.evidenceEn },
     ignored,
     nextActionEn,
-    ...(needsStaff && { staffPhrase: staffPhraseFor(name) }),
+    ...(needsStaff && { staffPhrase: signCheckStaffPhrase(target) }),
   };
 }

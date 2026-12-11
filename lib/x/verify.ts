@@ -15,10 +15,11 @@ export function toPosts(user: XUser, tweets: XTweet[]): XPost[] {
     posts.push({
       id: t.id,
       handle: user.username,
-      text: t.text,
+      text: decodeEntities(t.text),
       createdAt: t.created_at,
       url: `https://x.com/${user.username}/status/${t.id}`,
       hasMedia: (t.attachments?.media_keys?.length ?? 0) > 0,
+      ...(t.image_urls?.length ? { imageUrls: t.image_urls } : {}),
     });
   }
   return posts;
@@ -39,4 +40,10 @@ export function toCandidate(user: XUser, tweets: XTweet[], signalsEn: string[]):
     signalsEn,
     recentPosts: toPosts(user, tweets).slice(0, MAX_RECENT),
   };
+}
+
+const ENTITIES: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&amp;": "&" };
+
+export function decodeEntities(text: string): string {
+  return text.replace(/&(lt|gt|amp);/g, (m) => ENTITIES[m]);
 }

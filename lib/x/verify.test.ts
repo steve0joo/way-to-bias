@@ -13,6 +13,17 @@ const user: XUser = {
 };
 
 describe("toPosts", () => {
+  it("X가 바꿔 준 &lt; &gt; &amp; 를 원래 글자로 되돌린다", () => {
+    const [p] = toPosts(user, [{ id: "100", text: "&lt;엠버터플라이&gt; MD &amp; 굿즈 &amp;lt;", author_id: "9", created_at: "2026-07-17T01:00:00.000Z" }]);
+    expect(p.text).toBe("<엠버터플라이> MD & 굿즈 &lt;");
+  });
+
+  it("사진 주소가 있으면 imageUrls로 옮긴다", () => {
+    const [p] = toPosts(user, [{ id: "100", text: "MD", author_id: "9", created_at: "2026-07-17T01:00:00.000Z", attachments: { media_keys: ["3_1"] }, image_urls: ["https://pbs.twimg.com/media/A.jpg"] }]);
+    expect(p.imageUrls).toEqual(["https://pbs.twimg.com/media/A.jpg"]);
+    expect(p.hasMedia).toBe(true);
+  });
+
   it("status URL을 username과 id로 만든다", () => {
     const posts = toPosts(user, [{ id: "100", text: "MD", author_id: "9", created_at: "2026-07-17T01:00:00.000Z" }]);
     expect(posts).toEqual([

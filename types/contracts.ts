@@ -109,6 +109,7 @@ export type XPost = {
   createdAt: string;            // X API created_at
   url: string;                  // https://x.com/<handle>/status/<id> (코드가 만든다)
   hasMedia: boolean | null;     // 모르면 null
+  imageUrls?: string[];         // 글에 붙은 사진 주소 (pbs.twimg.com). 서버가 재고를 읽을 때만 쓰고 저장하지 않는다
 };
 
 export type XVerifiedType = "business" | "government" | "blue" | "none" | "unknown";
@@ -148,6 +149,16 @@ export type Alert = {
   summaryEn: string;            // 원문에 있는 내용만 요약
   quote: string;                // 원문에서 그대로 옮긴 부분
   post: XPost;
+  stock?: StockItem[];          // goods 알림에서만. 코드가 확인한 굿즈 재고 (최대 10개)
+};
+
+export type StockStatus = "sold_out" | "low" | "restocked" | "available";
+
+export type StockItem = {
+  item: string;                 // 영어 품목 이름
+  status: StockStatus;
+  source: "text" | "image";     // image면 글 사진에서 읽은 것. 화면이 "Check the post"를 붙인다
+  quote: string;                // text면 글 원문의 일부, image면 사진 속 글자. 둘 다 상태를 뜻하는 말이 들어 있다
 };
 
 export type AlertsResult = {
@@ -182,16 +193,24 @@ export type BusRef = {
 
 export type RouteMode = "subway" | "bus_and_subway" | "bus" | "walk";   // 카카오 routes[].properties.type + 도보만
 
-/** 갈림길 단계(platform_direction, board)에서 표지판 판정에 넘기는 기준 */
+export type SignCheckKind =
+  | "platform_direction" | "board"   // 갈림길: 역·행선지 이름을 비교한다
+  | "exit"                           // 출구 표지: 출구 번호
+  | "transfer" | "line"              // 환승 표지, 노선 표지: 노선
+  | "bus_stop";                      // 버스 정류장 표지: 버스 번호
+
+/** 표지판 판정에 넘기는 기준. 종류마다 비교하는 글자가 다르다 (ADR-021) */
 export type SignCheckTarget = {
   stepId: string;
-  kind: "platform_direction" | "board";
-  line: LineRef;
-  atStation: KoText;
-  follow: KoText[];             // 사진에서 이 이름이 보이면 맞는 쪽 (예: 마천)
-  avoid: KoText[];              // 사진에서 이 이름이 보이면 아닌 쪽 (예: 하남검단산, 방화)
-  evidenceEn: string;           // 노선 데이터 근거 문장
+  kind: SignCheckKind;
+  line?: LineRef;               // bus_stop에는 없고 그 밖의 종류에는 있다
+  atStation: KoText;            // bus_stop: 타는 정류장
+  follow: KoText[];             // 사진에서 이 글자가 보이면 맞는 쪽. 갈림길: 이름(예: 마천) · exit: 나갈 출구 · transfer, line: 노선 · bus_stop: 버스 번호
+  avoid: KoText[];              // 사진에서 이 글자가 보이면 아닌 쪽 (예: 하남검단산, 방화). exit, bus_stop: []
+  evidenceEn: string;           // 근거 문장
 };
+
+export type RouteCriterion = "fastest" | "fewest_transfers" | "least_walking";
 
 export type RouteStep = {
   id: string;                   // "s05"
@@ -211,11 +230,13 @@ export type RouteStep = {
   stopsTotal?: number;          // ride, 버스 단계: 내릴 때까지 정거장(정류장) 수
   alightAt?: KoText;            // ride, transfer: 내릴 역. 버스 단계: 내릴 정류장
   buses?: BusRef[];             // bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
+  walkMeters?: number;          // transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
+  walkMinutes?: number;         // transfer: 걷는 시간(분, 올림, 최소 1)
   anchor: LatLng;               // 이 단계의 지도 지점
   pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
   advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
   radiusM?: number;             // geofence일 때 반경
-  signCheck?: SignCheckTarget;  // platform_direction, board에만
+  signCheck?: SignCheckTarget;  // platform_direction, board, exit, transfer, fare_gate, bus_stop에 붙는다
   dataGaps: string[];           // 근거가 없어 대체 문장을 쓴 필드 이름. 예: ["exitNo"]
 };
 
@@ -229,6 +250,7 @@ export type Route = {
   steps: RouteStep[];
   provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
   alternatives?: Route[];       // 기본 경로 밖의 다른 경로. 항목 안에는 alternatives가 없다
+  criteria?: RouteCriterion[];  // 이 경로가 뽑힌 기준. fastest, fewest_transfers, least_walking 순서
 };
 
 // ── 표지판 판정 — `POST /api/sign-check` (B) ──

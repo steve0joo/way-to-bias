@@ -35,7 +35,10 @@ export type BuildRouteInput = {
   rideTargets?: (RideTargets | null)[];
 };
 
-type Draft = Omit<RouteStep, "id" | "index" | "signCheck"> & { targets?: DirectionTargets };
+type Draft = Omit<RouteStep, "id" | "index" | "signCheck"> & {
+  targets?: DirectionTargets;
+  check?: Omit<SignCheckTarget, "stepId">;
+};
 
 function label(t: KoText): string {
   return t.en === t.ko ? t.ko : `${t.ko} ${t.en}`;
@@ -262,6 +265,12 @@ const legStart = (leg: Leg): number => (leg.kind === "subway" ? leg.idx[0] : leg
 
 const roundMeters = (m: number) => Math.round(m / 10) * 10;
 const minutes = (sec: number) => Math.max(1, Math.round(sec / 60));
+const walkMinutesOf = (sec: number) => Math.max(1, Math.ceil(sec / 60));
+const exitNumbersOf = (exitNo: string) =>
+  exitNo
+    .split(/[·,]/)
+    .map((n) => n.trim())
+    .filter((n) => n.length > 0);
 
 const busStopAsk = (s: KoText): KoText => ({ ko: `${s.ko} 버스 정류장이 어디예요?`, en: `Where is the ${s.en} bus stop?` });
 const entranceAsk = (s: KoText): KoText => ({ ko: `${s.ko}역 들어가는 입구가 어디예요?`, en: `Where is the entrance to ${s.en} Station?` });
@@ -431,23 +440,56 @@ export function buildRoute(input: BuildRouteInput): Route {
       const nextIdx = idx.find((k) => k > i && segs[k].kind === "ride");
       if (nextIdx === undefined) continue;
       const nextRide = segs[nextIdx] as ParsedRide;
+      const prevIdx = [...idx].reverse().find((k) => k < i && segs[k].kind === "ride");
       const line = names.line(nextRide.lineName);
+      const fromLine = prevIdx === undefined ? undefined : names.line((segs[prevIdx] as ParsedRide).lineName);
       const at = names.station(seg.station);
       const start = segStart(nextIdx);
+      const nextTargets = targetsFor(nextRide);
+      const [nextPlatform, nextBoard] = rideSteps(nextRide, start.anchor, start.pathIndex, segEnd(nextIdx), names, nextTargets);
+      const nextToward = nextPlatform.toward;
+      const nextDestination = nextBoard.trainDestination;
+      const walkMeters = Math.round(seg.distanceM);
+      const walkMinutes = walkMinutesOf(seg.durationSec);
+      const thenTake = nextToward
+        ? ` Then take ${line.name.en} toward ${label(nextToward)}${nextDestination ? ` (${label(nextDestination)} trains)` : ""}.`
+        : "";
+      const stationLines = nextTargets?.linesAtBoarding;
+      const avoidLines = stationLines
+        ? stationLines.filter((l) => l.ko !== line.name.ko)
+        : fromLine
+          ? [fromLine.name]
+          : [];
       out.push({
         kind: "transfer",
         titleEn: `Transfer to ${line.name.en} at ${at.ko}`,
-        instructionEn: `Get off at ${label(at)} and follow the ${line.name.en} signs.`,
+        instructionEn:
+          `Get off at ${label(at)} and follow the ${line.name.en} signs, about ${walkMinutes} min (${roundMeters(seg.distanceM)} m) on foot.` +
+          thenTake,
         lookFor: [{ ko: `${line.name.ko} 갈아타는 곳`, en: `Transfer to ${line.name.en}` }],
         avoid: [],
         staffPhrase: { ko: `${line.name.ko} 갈아타는 곳이 어디예요?`, en: `Where do I transfer to ${line.name.en}?` },
         line,
         station: at,
+        ...(nextToward ? { toward: nextToward } : {}),
+        ...(nextDestination ? { trainDestination: nextDestination } : {}),
         alightAt: at,
+        walkMeters,
+        walkMinutes,
         anchor: start.anchor,
         pathIndex: start.pathIndex,
         advance: "manual",
         dataGaps: [],
+        check: {
+          kind: "transfer",
+          line,
+          atStation: at,
+          follow: [line.name],
+          avoid: avoidLines,
+          evidenceEn:
+            `Your route changes to ${line.name.en} at ${label(at)}.` +
+            (stationLines ? ` Seoul Open Data lists ${stationLines.map(label).join(", ")} at this station.` : ""),
+        },
       });
     }
 
@@ -458,6 +500,9 @@ export function buildRoute(input: BuildRouteInput): Route {
     const final = nextLeg === undefined;
     const access = final ? findAccess(venue, lastStop) : undefined;
     const exitNo = final ? (access?.exitNo ?? arrivalWalk?.exitNo ?? null) : null;
+    const exitEvidence = access?.exitNo
+      ? `${venue.name.en} venue data recommends Exit ${exitNo} at ${label(stEnd)}.`
+      : `Kakao walking directions leave ${label(stEnd)} by Exit ${exitNo}.`;
     const target = final
       ? { ko: venue.name.ko, en: venue.name.en }
       : boardingPlace(after.find((l) => l.kind !== "link_walk") ?? nextLeg);
@@ -482,6 +527,18 @@ export function buildRoute(input: BuildRouteInput): Route {
       advance: "geofence",
       radiusM: 40,
       dataGaps: exitNo ? [] : ["exitNo"],
+      ...(exitNo
+        ? {
+            check: {
+              kind: "exit" as const,
+              line: names.line(lastRide.lineName),
+              atStation: stEnd,
+              follow: exitNumbersOf(exitNo).map(exitSign),
+              avoid: [],
+              evidenceEn: exitEvidence,
+            },
+          }
+        : {}),
     });
     return out;
   };
@@ -597,12 +654,13 @@ export function buildRoute(input: BuildRouteInput): Route {
   );
   drafts.push(arriveStep(venue, lastIndex));
 
-  const steps: RouteStep[] = drafts.map(({ targets, ...d }, index) => {
+  const steps: RouteStep[] = drafts.map(({ targets, check, ...d }, index) => {
     const id = `s${String(index).padStart(2, "0")}`;
     const step: RouteStep = { id, index, ...d };
     if (targets && targets.follow.length > 0 && (d.kind === "platform_direction" || d.kind === "board")) {
       step.signCheck = signCheck(id, d.kind, d.line!, d.station!, targets);
     }
+    if (check) step.signCheck = { stepId: id, ...check };
     return step;
   });
 

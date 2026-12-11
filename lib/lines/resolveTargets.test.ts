@@ -147,6 +147,86 @@ describe("createTargetResolver", () => {
   });
 });
 
+describe("타는 역에 서는 노선", () => {
+  const CHEONGGU: RideQuery = { lineName: "5호선", from: "청구", to: "올림픽공원", next: "신금호", expressOnly: false };
+
+  it("역 정보와 시간표가 있으면 타는 역의 노선을 싣는다", async () => {
+    const result = await createTargetResolver(fakeDeps())(RIDE, WEEKDAY);
+    expect(result.source).toBe("timetable");
+    expect(result.linesAtBoarding).toEqual([{ ko: "5호선", en: "Line 5" }]);
+  });
+
+  it("시간표를 찾지 못해 노선 데이터로 계산해도 역 정보가 있으면 싣는다", async () => {
+    const result = await createTargetResolver(fakeDeps())(CHEONGGU, WEEKDAY);
+    expect(result.source).toBe("line-data");
+    expect(result.linesAtBoarding).toEqual([
+      { ko: "5호선", en: "Line 5" },
+      { ko: "6호선", en: "Line 6" },
+    ]);
+  });
+
+  it("시간표 호출이 실패해도 역 정보가 있으면 싣는다", async () => {
+    const deps = fakeDeps();
+    deps.fetchTimetable.mockRejectedValueOnce(new Error("timeout"));
+    const result = await createTargetResolver(deps)(RIDE, WEEKDAY);
+    expect(result.source).toBe("line-data");
+    expect(result.linesAtBoarding).toEqual([{ ko: "5호선", en: "Line 5" }]);
+  });
+
+  it("deps가 null이면 키가 없다", async () => {
+    const result = await createTargetResolver(null)(RIDE, WEEKDAY);
+    expect("linesAtBoarding" in result).toBe(false);
+  });
+
+  it("fetchStationList가 없으면 키가 없다", async () => {
+    const { fetchTimetable } = fakeDeps();
+    const result = await createTargetResolver({ fetchTimetable })(RIDE, WEEKDAY);
+    expect("linesAtBoarding" in result).toBe(false);
+  });
+
+  it("역 정보 호출이 실패하면 키가 없고 노선 데이터로 간다", async () => {
+    const deps = fakeDeps({
+      fetchStationList: vi.fn(async () => {
+        throw new Error("down");
+      }),
+    });
+    const result = await createTargetResolver(deps)(RIDE, WEEKDAY);
+    expect(result.source).toBe("line-data");
+    expect("linesAtBoarding" in result).toBe(false);
+  });
+
+  it("역 정보에 타는 역의 행이 없으면 키가 없다", async () => {
+    const result = await createTargetResolver(fakeDeps())({ ...RIDE, from: "어딘가" }, WEEKDAY);
+    expect("linesAtBoarding" in result).toBe(false);
+  });
+
+  it("같은 resolver로 두 번 불러도 역 정보는 한 번 부른다", async () => {
+    const deps = fakeDeps();
+    const resolve = createTargetResolver(deps);
+    await resolve(RIDE, WEEKDAY);
+    const again = await resolve(CHEONGGU, WEEKDAY);
+    expect(again.linesAtBoarding?.map((t) => t.ko)).toEqual(["5호선", "6호선"]);
+    expect(deps.fetchStationList).toHaveBeenCalledTimes(1);
+  });
+
+  it("실시간 도착으로 방면을 확인해도 남는다", async () => {
+    const fetchArrivals = vi.fn(async () => ({
+      errorMessage: { status: 200, code: "INFO-000" },
+      realtimeArrivalList: [{ subwayId: "1005", updnLine: "하행", trainLineNm: "마천행 - 종로3가방면" }],
+    }));
+    const result = await createTargetResolver(fakeDeps({ fetchArrivals }))(RIDE, WEEKDAY);
+    expect(result.platform.evidenceEn).toContain("Live arrivals");
+    expect(result.linesAtBoarding).toEqual([{ ko: "5호선", en: "Line 5" }]);
+  });
+
+  it("branch·platform·source는 역 정보를 싣기 전과 같다", async () => {
+    const result = await createTargetResolver(fakeDeps())(CHEONGGU, WEEKDAY);
+    const lineDataOnly = await createTargetResolver(null)(CHEONGGU, WEEKDAY);
+    expect(result.branch).toEqual(lineDataOnly.branch);
+    expect(result.platform).toEqual(lineDataOnly.platform);
+  });
+});
+
 describe("실시간 도착으로 방면 확인", () => {
   function arrivalsRaw(trainLineNm: string) {
     return {

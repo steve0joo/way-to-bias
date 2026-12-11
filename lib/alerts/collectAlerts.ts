@@ -1,7 +1,8 @@
 import type { AlertsResult, XPost } from "@/types/contracts";
 import { stripAt, type XClient, type XUser } from "@/lib/x/client";
 import { toPosts } from "@/lib/x/verify";
-import { fetchAlerts, type FetchAlertsInput } from "./fetchAlerts";
+import { callClaudeJson } from "@/lib/llm/claude";
+import { fetchAlerts, type FetchAlertsInput, type ImageLoader } from "./fetchAlerts";
 
 export const MAX_POSTS_PER_CHECK = 20;
 
@@ -9,6 +10,7 @@ export type CollectDeps = {
   client: Pick<XClient, "lookupUsers" | "userTweets">;
   classify?: (input: FetchAlertsInput) => Promise<AlertsResult>;
   users: Map<string, XUser>;
+  loadImage?: ImageLoader;
 };
 
 export function kstIso(d: Date): string {
@@ -17,7 +19,7 @@ export function kstIso(d: Date): string {
 
 export async function collectAlerts(
   { handle, since, now }: { handle: string; since: string; now: Date },
-  { client, classify = fetchAlerts, users }: CollectDeps,
+  { client, users, loadImage, classify = (input) => fetchAlerts(input, callClaudeJson, loadImage) }: CollectDeps,
 ): Promise<AlertsResult> {
   const checkedAt = kstIso(now);
   const key = stripAt(handle).toLowerCase();

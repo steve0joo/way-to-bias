@@ -72,4 +72,68 @@ describe("verifyAlerts", () => {
   it("drops a draft with an empty title", () => {
     expect(verifyAlerts([draft({ titleEn: "" })], posts, since)).toEqual([]);
   });
+
+  describe("stock", () => {
+    const stockPosts = [
+      post("1", "[MD 안내] 응원봉 품절, 포토카드 세트 재입고 완료", "2026-12-12T10:00:00+09:00"),
+      { ...post("2", "현장 MD 재고 현황 (사진)", "2026-12-12T10:05:00+09:00"), imageUrls: ["https://pbs.twimg.com/media/A.jpg"] },
+    ];
+    const goods = (postId: string, stock: AlertDraft["stock"]) =>
+      draft({ postId, quote: postId === "1" ? "응원봉 품절" : "현장 MD 재고 현황", stock });
+
+    it("keeps text stock whose quote is in the post and names the status", () => {
+      const [a] = verifyAlerts(
+        [goods("1", [
+          { item: "Light stick", status: "sold_out", source: "text", quote: "응원봉 품절" },
+          { item: "Photocard set", status: "restocked", source: "text", quote: "포토카드 세트 재입고" },
+        ])],
+        stockPosts,
+        since,
+      );
+      expect(a.stock).toEqual([
+        { item: "Light stick", status: "sold_out", source: "text", quote: "응원봉 품절" },
+        { item: "Photocard set", status: "restocked", source: "text", quote: "포토카드 세트 재입고" },
+      ]);
+    });
+
+    it("drops text stock whose quote is not in the post or has no status word", () => {
+      const [a] = verifyAlerts(
+        [goods("1", [
+          { item: "Hoodie", status: "sold_out", source: "text", quote: "후드티 품절" },
+          { item: "Light stick", status: "restocked", source: "text", quote: "응원봉 품절" },
+          { item: "Light stick", status: "sold_out", source: "text", quote: "응원봉" },
+        ])],
+        stockPosts,
+        since,
+      );
+      expect(a.stock).toBeUndefined();
+    });
+
+    it("keeps image stock only when the post has images and the read text names the status", () => {
+      const [a] = verifyAlerts(
+        [goods("2", [
+          { item: "Light stick", status: "sold_out", source: "image", quote: "응원봉 SOLD OUT" },
+          { item: "Slogan", status: "low", source: "image", quote: "슬로건" },
+        ])],
+        stockPosts,
+        since,
+      );
+      expect(a.stock).toEqual([{ item: "Light stick", status: "sold_out", source: "image", quote: "응원봉 SOLD OUT" }]);
+      const [b] = verifyAlerts(
+        [goods("1", [{ item: "Light stick", status: "sold_out", source: "image", quote: "응원봉 품절" }])],
+        stockPosts,
+        since,
+      );
+      expect(b.stock).toBeUndefined();
+    });
+
+    it("keeps stock only on goods alerts", () => {
+      const [a] = verifyAlerts(
+        [{ ...goods("1", [{ item: "Light stick", status: "sold_out", source: "text", quote: "응원봉 품절" }]), category: "entry" }],
+        stockPosts,
+        since,
+      );
+      expect(a.stock).toBeUndefined();
+    });
+  });
 });
