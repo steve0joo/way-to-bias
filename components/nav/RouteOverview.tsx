@@ -96,8 +96,20 @@ function stopsLabel(stops: number): string {
 function LegView({ leg }: { leg: Leg }) {
   if (leg.kind === "walk") {
     return (
-      <span data-testid="leg-walk" aria-hidden="true">
-        🚶
+      <span data-testid="leg-walk" role="img" aria-label="Walk" className="inline-flex items-center">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-gutter-lg"
+        >
+          <circle cx="13" cy="4" r="2" />
+          <path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 3 3M10 8l1 7" />
+        </svg>
       </span>
     );
   }
@@ -134,13 +146,13 @@ function RouteCard({ route, nowMs, current }: { route: Route; nowMs: number; cur
       <div className="flex flex-wrap items-center gap-gutter-sm">
         <span className="font-display text-title-md font-bold text-on-surface">{`${summary.totalMinutes} min`}</span>
         {(route.criteria ?? []).map((criterion) => (
-          <Badge key={criterion} tone="success">
+          <Badge key={criterion} tone="brand">
             {CRITERION_LABELS[criterion]}
           </Badge>
         ))}
         {current && <Badge tone="brand">Current</Badge>}
       </div>
-      <p className="text-body-md text-on-surface-variant">{timeRangeLabel(nowMs, summary.totalMinutes)}</p>
+      <p className="text-body-md tabular-nums text-on-surface-variant">{timeRangeLabel(nowMs, summary.totalMinutes)}</p>
       <div className="flex flex-wrap items-center gap-gutter-sm text-label-md text-on-surface-variant">
         {routeLegs(route).map((leg, index) => (
           <Fragment key={index}>
@@ -184,7 +196,7 @@ export function RouteOverviewPeek({
       </div>
       <div className="flex flex-col gap-gutter-xs">
         <div className="flex items-center justify-between gap-gutter-md">
-          <h2 className="font-display text-display-md-mobile font-bold text-on-surface">
+          <h2 className="font-display text-display-md-mobile font-bold tabular-nums text-on-surface">
             {`Arrive ${clockLabel(arrivalMs(nowMs, totalMinutes))}`}
           </h2>
           <Button className="shrink-0" onClick={() => onGuide()}>
