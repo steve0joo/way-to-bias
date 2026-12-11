@@ -16,7 +16,7 @@ const gwanghwamun = { "1": rows("timetable.gwanghwamun.1"), "2": rows("timetable
 const olympicPark = { "1": rows("timetable.olympicpark.1"), "2": rows("timetable.olympicpark.2") };
 
 function row(trainNo: string, arriveSec: number, destination: string, express = false): TimetableRow {
-  return { trainNo, arriveSec, departSec: arriveSec + 30, destination, express };
+  return { trainNo, arriveSec, departSec: arriveSec + 30, destination, express, terminates: false };
 }
 
 const LINE5: LineRef = { id: "5", name: { ko: "5호선", en: "Line 5" }, color: "#996CAC" };
@@ -89,10 +89,30 @@ describe("destinationsFromTimetables", () => {
     expect(destinationsFromTimetables({ board: gwanghwamun, alight: olympicPark }, { expressOnly: true })).toBeNull();
   });
 
-  it("목록은 중복 없이 처음 나온 순서다", () => {
-    const d = destinationsFromTimetables({ board: gwanghwamun, alight: olympicPark });
+  it("목록은 중복 없이 열차가 많은 종착역부터다", () => {
+    const sides: TimetableSides = {
+      board: {
+        "1": [row("S", 900, "군자"), row("A", 1000, "마천"), row("H1", 1100, "하남검단산"), row("B", 1200, "마천"), row("H2", 1300, "하남검단산"), row("C", 1400, "마천")],
+        "2": [row("X", 1000, "애오개"), row("Y", 1100, "방화"), row("Z", 1200, "방화")],
+      },
+      alight: { "1": [row("A", 3000, "마천"), row("B", 3200, "마천"), row("C", 3400, "마천")], "2": [] },
+    };
+    const d = destinationsFromTimetables(sides);
     expect(d!.reaching).toEqual(["마천"]);
-    expect(new Set(d!.sameDirection).size).toBe(d!.sameDirection.length);
+    expect(d!.sameDirection).toEqual(["마천", "하남검단산", "군자"]);
+    expect(d!.reverse).toEqual(["방화", "애오개"]);
+  });
+
+  it("타는 역에서 끝나는 열차는 닿는 열차로도, 종착역 목록으로도 세지 않는다", () => {
+    const ending: TimetableRow = { trainNo: "E", arriveSec: 86400, departSec: 0, destination: "홍대입구", express: false, terminates: true };
+    const sides: TimetableSides = {
+      board: { "1": [ending], "2": [row("A", 1000, "성수"), { ...ending, trainNo: "E2" }] },
+      alight: { "1": [row("E", 80000, "홍대입구")], "2": [row("A", 1600, "성수"), row("E2", 500, "홍대입구")] },
+    };
+    const d = destinationsFromTimetables(sides);
+    expect(d!.reaching).toEqual(["성수"]);
+    expect(d!.sameDirection).toEqual(["성수"]);
+    expect(d!.reverse).toEqual([]);
   });
 });
 
