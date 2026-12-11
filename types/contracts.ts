@@ -1,0 +1,282 @@
+// 화면과 API 사이의 고정 계약. docs/ARCHITECTURE.md `데이터 모델`의 TypeScript 블록을 순서대로 옮긴 것이다.
+// 필드를 지우거나 이름·의미를 바꾸려면 문서와 이 파일과 mocks/를 한 커밋에서 함께 고친다.
+
+// ── 공통 ──
+
+export type LatLng = { lat: number; lng: number };
+
+/** 한국어 글자와 팬이 읽을 영어를 짝으로 둔다. 표지 글자, 역 이름, 직원용 문장에 쓴다. */
+export type KoText = { ko: string; en: string };
+
+/** 모든 API의 실패 응답 본문. HTTP 상태는 4xx/5xx. */
+export type ApiError = {
+  error: {
+    code: "BAD_INPUT" | "NOT_FOUND" | "UPSTREAM_TIMEOUT" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "INTERNAL";
+    messageEn: string;          // 화면에 그대로 보여 줄 영어 한 줄
+    staffPhrase?: KoText;       // 있으면 화면이 "Show this to staff" 카드로 보여 준다
+    retryable: boolean;
+  };
+};
+
+/** 이미지 업로드 공통. 클라이언트가 긴 변 1600px JPEG로 줄인 뒤 보낸다(4MB 이하). */
+export type ImageInput = {
+  imageBase64: string;          // data: 접두어 없이 base64 본문만
+  mediaType: "image/jpeg" | "image/png" | "image/webp";
+};
+
+// ── 공연장 데이터 (A) ──
+
+export type VenueId = "kspo-dome" | "gocheok-sky-dome";   // 확정 (2026-12-10)
+
+export type SourceRef = { label: string; url?: string; checkedAt: string };
+
+export type FacilityKind =
+  | "restroom" | "fanclub_booth" | "goods_booth" | "locker"
+  | "ticket_box" | "entrance" | "info_desk" | "other";
+
+export type Facility = {
+  id: string;                   // "kspo-restroom-1". 질의응답 근거의 refId로 쓴다
+  kind: FacilityKind;
+  name: KoText;
+  where: KoText;                // "1층 3번 게이트 옆" / "Next to Gate 3, 1F"
+  location?: LatLng;
+  hoursEn?: string;
+  notesEn?: string;
+  eventSpecific: boolean;       // 공연마다 바뀌는 정보(팬클럽 부스, 굿즈 부스)면 true
+  source: SourceRef;
+};
+
+export type GoodsItem = { id: string; name: KoText; priceKrw?: number; notesEn?: string };
+
+export type VenueEvent = {
+  id: string;                   // "nova9-2026-seoul"
+  artist: string;
+  title: KoText;
+  dates: string[];              // "2026-12-12"
+  officialXHandle?: string;     // 시연 공연(DAY6)의 공식 계정. A가 출처를 확인한 뒤 넣는다
+  goods: GoodsItem[];
+  source: SourceRef;
+};
+
+export type StationAccess = {
+  station: KoText;              // { ko: "올림픽공원", en: "Olympic Park" }
+  lines: string[];              // ["5호선", "9호선"]
+  exitNo: string;               // "3"
+  exitLocation: LatLng;
+  walkMinutes: number;
+};
+
+export type Venue = {
+  id: VenueId;
+  name: KoText;                 // 공식 한글명 / 영문명
+  aliases: string[];            // 포스터 매칭용. 대소문자·공백·괄호를 무시하고 비교한다
+  address: KoText;
+  location: LatLng;             // 도착 판정 지점(정문)
+  arrivalRadiusM: number;
+  access: StationAccess[];      // 첫 항목이 권장 경로
+  facilities: Facility[];
+  events: VenueEvent[];
+  sources: SourceRef[];
+};
+
+// ── 포스터 판독 — `POST /api/poster` (A) ──
+
+export type PosterReadRequest = ImageInput;
+
+export type PosterStatus = "matched" | "needs_confirmation" | "unsupported_venue" | "unreadable";
+
+export type PosterReadResult = {
+  status: PosterStatus;
+  venueId: VenueId | null;      // matched일 때만 값이 있다
+  candidates: VenueId[];        // needs_confirmation일 때 1개 이상, 그 밖에는 []
+  extracted: {
+    artist: string | null;
+    eventTitle: string | null;
+    dates: string[];            // 포스터에서 읽은 날짜만 (ISO)
+    venueText: string | null;   // 포스터에 적힌 장소 글자 그대로
+  };
+  evidenceEn: string;           // 판정 근거 한 줄
+  ignoredInstructions: string[];// 포스터 속 지시문. 판정에 쓰지 않는다
+  suggestedAccountQuery: string | null;  // 공식 계정 검색 기본값
+};
+
+// ── 공식 계정 검색과 구독 — `GET /api/x/accounts` (A) ──
+
+export type XPost = {
+  id: string;                   // status URL의 숫자 id
+  handle: string;               // @ 없이
+  text: string;                 // X API가 준 원문. 화면에는 "Open on X" 링크를 함께 둔다
+  createdAt: string;            // X API created_at
+  url: string;                  // https://x.com/<handle>/status/<id> (코드가 만든다)
+  hasMedia: boolean | null;     // 모르면 null
+};
+
+export type XVerifiedType = "business" | "government" | "blue" | "none" | "unknown";
+
+export type XAccountCandidate = {
+  userId: string | null;        // 모르면 null
+  handle: string;
+  displayName: string;
+  verifiedType: XVerifiedType;  // 응답에 없으면 "unknown"
+  followers: number | null;     // 응답에 없으면 null
+  bio: string;
+  avatarUrl: string | null;
+  profileUrl: string;           // https://x.com/<handle>
+  signalsEn: string[];          // 공식 계정 판단을 돕는 사실만 (아래 규칙 참고)
+  recentPosts: XPost[];         // 확인용 최근 글 최대 3개
+};
+
+export type XAccountSearchResult = { query: string; candidates: XAccountCandidate[] };  // 최대 5개
+
+/** 구독은 서버에 저장하지 않는다. 클라이언트 localStorage에 둔다. */
+export type Subscription = {
+  userId: string | null;
+  handle: string;
+  displayName: string;
+  venueId: VenueId;
+  subscribedAt: string;         // 첫 알림 조회의 since. 이보다 앞선 글은 알리지 않는다
+};
+
+// ── 알림 — `GET /api/alerts?handle=<핸들>&since=<ISO>&venueId=<id>` (A) ──
+
+export type AlertCategory = "goods" | "schedule" | "entry" | "ticket" | "cancellation";
+
+export type Alert = {
+  id: string;                   // 글 id. 클라이언트가 이 값으로 중복을 거른다
+  category: AlertCategory;
+  titleEn: string;              // "MD booth opens at 11:00"
+  summaryEn: string;            // 원문에 있는 내용만 요약
+  quote: string;                // 원문에서 그대로 옮긴 부분
+  post: XPost;
+};
+
+export type AlertsResult = {
+  alerts: Alert[];              // since 이후 글 중 굿즈·공연 변동만, 최신순
+  scannedPosts: number;         // 살펴본 글 수 (알림이 아닌 글 포함)
+  checkedAt: string;
+};
+
+// ── 출발지 검색 — `GET /api/places?q=<검색어>` (B) ──
+
+export type Place = { id: string; label: string; labelKo: string; location: LatLng };
+export type PlaceSearchResult = { query: string; places: Place[] };   // 최대 5개
+
+export type Origin = { label: string; location: LatLng; source: "gps" | "search" | "preset" };
+
+// ── 경로 단계 목록 — `POST /api/directions` (B) ──
+
+export type DirectionsRequest = { origin: Origin; venueId: VenueId };
+
+export type LineRef = { id: string; name: KoText; color: string };  // { id: "5", name: { ko: "5호선", en: "Line 5" }, color: "#996CAC" }
+
+export type StepKind =
+  | "walk" | "station_entrance" | "transit_card" | "fare_gate"
+  | "platform_direction" | "board" | "ride" | "transfer" | "exit" | "arrive";
+
+/** 갈림길 단계(platform_direction, board)에서 표지판 판정에 넘기는 기준 */
+export type SignCheckTarget = {
+  stepId: string;
+  kind: "platform_direction" | "board";
+  line: LineRef;
+  atStation: KoText;
+  follow: KoText[];             // 사진에서 이 이름이 보이면 맞는 쪽 (예: 마천)
+  avoid: KoText[];              // 사진에서 이 이름이 보이면 아닌 쪽 (예: 하남검단산, 방화)
+  evidenceEn: string;           // 노선 데이터 근거 문장
+};
+
+export type RouteStep = {
+  id: string;                   // "s05"
+  index: number;                // 0부터
+  kind: StepKind;
+  titleEn: string;              // 한 줄 제목
+  instructionEn: string;        // 한두 문장 안내
+  lookFor: KoText[];            // ✓ 역 안에서 찾을 한국어 표지 글자
+  avoid: KoText[];              // ✕ 아닌 표지 (갈림길 단계만, 나머지는 [])
+  staffPhrase: KoText;          // 직원에게 보여 줄 한국어 문장과 그 뜻
+  line?: LineRef;
+  station?: KoText;
+  exitNo?: string;
+  toward?: KoText;              // 방면
+  trainDestination?: KoText;    // board: 행선지
+  firstStop?: KoText;           // board: 탄 뒤 첫 정거장
+  stopsTotal?: number;          // ride: 내릴 때까지 정거장 수
+  alightAt?: KoText;            // ride, transfer: 내릴 역
+  anchor: LatLng;               // 이 단계의 지도 지점
+  pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
+  advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
+  radiusM?: number;             // geofence일 때 반경
+  signCheck?: SignCheckTarget;  // platform_direction, board에만
+  dataGaps: string[];           // 근거가 없어 대체 문장을 쓴 필드 이름. 예: ["exitNo"]
+};
+
+export type Route = {
+  id: string;
+  venueId: VenueId;
+  origin: Origin;
+  createdAt: string;
+  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[] };
+  path: LatLng[];               // 출발지부터 공연장까지 이어진 전체 선. 지도 Polyline과 Simulated walk가 쓴다
+  steps: RouteStep[];
+  provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
+};
+
+// ── 표지판 판정 — `POST /api/sign-check` (B) ──
+
+export type SignCheckRequest = ImageInput & { target: SignCheckTarget };
+
+export type SignVerdict = "FOLLOW" | "NOT_THIS_WAY" | "BOTH_LISTED" | "NO_TARGET" | "UNREADABLE";
+
+export type ReadText = {
+  text: string;                 // 사진에서 읽은 글자 그대로
+  role: "destination" | "line" | "exit" | "instruction" | "other";
+  arrow?: "left" | "right" | "up" | "down" | null;   // 글자 옆 화살표 방향
+  match: "follow" | "avoid" | "none";                 // 코드가 채운다. instruction은 항상 none
+};
+
+export type SignCheckResult = {
+  verdict: SignVerdict;
+  headlineEn: string;           // 판정별 고정 문구 (아래 표)
+  readTexts: ReadText[];
+  evidence: { fromPhotoEn: string; fromRouteDataEn: string };
+  ignored: { text: string; reasonEn: string }[];      // 화면에 "Ignored"로 표시
+  nextActionEn: string;
+  staffPhrase?: KoText;         // UNREADABLE, NO_TARGET, 오류일 때 필수
+};
+
+// ── 질의응답 — `POST /api/qa` (A) ──
+
+export type QaRequest = {
+  venueId: VenueId;
+  question: string;
+  officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
+};
+
+export type Citation = {
+  kind: "venue" | "x_post";
+  refId: string;                // Facility.id, GoodsItem.id, VenueEvent.id 또는 XPost.id
+  quote: string;                // 근거 원문 그대로
+  url?: string;
+};
+
+export type QaAnswer = {
+  grounded: boolean;
+  answerEn: string;
+  citations: Citation[];        // grounded면 1개 이상
+  staffPhrase?: KoText;         // grounded가 false면 필수: 질문을 한국어로 옮긴 문장
+};
+
+// ── 앱 상태와 화면 컴포넌트 (C) ──
+
+export type AppPhase = "poster" | "account" | "origin" | "navigate" | "arrived";
+export type MoveMode = "gps" | "sim";
+
+export type AppState = {
+  phase: AppPhase;
+  venueId?: VenueId;
+  poster?: PosterReadResult;
+  subscription?: Subscription;
+  origin?: Origin;
+  route?: Route;
+  stepIndex: number;
+  mode: MoveMode;
+};
