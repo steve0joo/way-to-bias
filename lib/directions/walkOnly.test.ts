@@ -87,6 +87,13 @@ describe("buildWalkRoute", () => {
     expect(w.dataGaps).toEqual([]);
   });
 
+  it("walk 단계에 걷는 거리(m 정수)와 시간(분, 반올림, 최소 1)이 있다", () => {
+    const w = route.steps[0];
+    expect(w.walkMeters).toBe(Math.round(walk.distanceM));
+    expect(w.walkMinutes).toBe(Math.max(1, Math.round(walk.durationSec / 60)));
+    expect(route.steps[1]).not.toHaveProperty("walkMeters");
+  });
+
   it("id·createdAt·provider는 buildRoute와 같은 규칙", () => {
     expect(route.id).toBe(`route-${venue.id}-walk-${now}`);
     expect(route.createdAt).toBe(now);
