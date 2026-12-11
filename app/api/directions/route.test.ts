@@ -195,3 +195,170 @@ describe("real directions", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("Seoul open data", () => {
+  const SEOUL_HOST = "openapi.seoul.go.kr";
+  const TIMETABLES: Record<string, string> = {
+    "T-5-533|1": "timetable.gwanghwamun.1",
+    "T-5-533|2": "timetable.gwanghwamun.2",
+    "T-5-548|1": "timetable.olympicpark.1",
+    "T-5-548|2": "timetable.olympicpark.2",
+  };
+
+  function seoulFixture(name: string): unknown {
+    return JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/seoul", `${name}.json`), "utf8"));
+  }
+
+  function withSeoul(seoul: (url: URL) => Response) {
+    const kakao = kakaoFetch();
+    return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.hostname === SEOUL_HOST) return seoul(url);
+      return kakao(input, init);
+    });
+  }
+
+  function seoulFixtures(url: URL): Response {
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts[2] === "SearchSTNBySubwayLineInfo") return json({ body: seoulFixture("stations") });
+    const [stationCd, , inout] = parts.slice(5);
+    const name = TIMETABLES[`${stationCd}|${inout}`];
+    return json({ body: seoulFixture(name ?? "timetable.nodata") });
+  }
+
+  async function freshPost() {
+    vi.resetModules();
+    return (await import("./route")).POST;
+  }
+
+  const seoulCalls = (fetchMock: ReturnType<typeof withSeoul>) =>
+    fetchMock.mock.calls.filter(([input]) => new URL(String(input)).hostname === SEOUL_HOST);
+
+  async function boardOf(res: Response) {
+    const text = await res.text();
+    expect(text).not.toContain("test-seoul-key");
+    const route = JSON.parse(text);
+    return route.steps.find((s: { kind: string }) => s.kind === "board");
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("MOCK_MODE", "");
+    vi.stubEnv("KAKAO_REST_KEY", "test-key");
+    vi.stubEnv("SEOUL_SUBWAY_REALTIME_KEY", "");
+  });
+
+  it("without SEOUL_OPENDATA_KEY never calls Seoul open data and uses line data", async () => {
+    vi.stubEnv("SEOUL_OPENDATA_KEY", "");
+    const fetchMock = withSeoul(seoulFixtures);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await (await freshPost())(directionsRequest(validBody()));
+    expect(res.status).toBe(200);
+    const board = await boardOf(res);
+    expect(seoulCalls(fetchMock)).toHaveLength(0);
+    expect(board.signCheck.evidenceEn.startsWith("Seoul Open Data")).toBe(false);
+  });
+
+  it("with SEOUL_OPENDATA_KEY finds the destination from timetables", async () => {
+    vi.stubEnv("SEOUL_OPENDATA_KEY", "test-seoul-key");
+    const fetchMock = withSeoul(seoulFixtures);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await (await freshPost())(directionsRequest(validBody()));
+    expect(res.status).toBe(200);
+    const board = await boardOf(res);
+    expect(board.signCheck.follow.map((t: { ko: string }) => t.ko)).toEqual(["마천"]);
+    expect(board.signCheck.evidenceEn.startsWith("Seoul Open Data timetable")).toBe(true);
+    expect(seoulCalls(fetchMock).length).toBeGreaterThan(0);
+  });
+
+  it("falls back to line data when Seoul open data returns 500", async () => {
+    vi.stubEnv("SEOUL_OPENDATA_KEY", "test-seoul-key");
+    const fetchMock = withSeoul(() => json({ status: 500, body: { error: "test-seoul-key down" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await (await freshPost())(directionsRequest(validBody()));
+    expect(res.status).toBe(200);
+    const board = await boardOf(res);
+    expect(seoulCalls(fetchMock).length).toBeGreaterThan(0);
+    expect(board.signCheck.follow.map((t: { ko: string }) => t.ko)).toEqual(["마천"]);
+    expect(board.signCheck.evidenceEn.startsWith("Seoul Open Data")).toBe(false);
+  });
+
+  it("keeps the timetable cache between requests", async () => {
+    vi.stubEnv("SEOUL_OPENDATA_KEY", "test-seoul-key");
+    const fetchMock = withSeoul(seoulFixtures);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const post = await freshPost();
+    await post(directionsRequest(validBody()));
+    const first = seoulCalls(fetchMock).length;
+    await post(directionsRequest(validBody()));
+    expect(seoulCalls(fetchMock).length).toBe(first);
+  });
+
+  describe("realtime arrivals", () => {
+    const REALTIME_HOST = "swopenapi.seoul.go.kr";
+    const ARRIVALS = {
+      errorMessage: { status: 200, code: "INFO-000", message: "정상 처리되었습니다.", total: 1 },
+      realtimeArrivalList: [{ subwayId: "1005", updnLine: "하행", trainLineNm: "마천행 - 종로3가방면", bstatnNm: "마천" }],
+    };
+
+    function withRealtime() {
+      const timetables = withSeoul(seoulFixtures);
+      return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        if (new URL(String(input)).hostname === REALTIME_HOST) return json({ body: ARRIVALS });
+        return timetables(input, init);
+      });
+    }
+
+    const realtimeCalls = (fetchMock: ReturnType<typeof withRealtime>) =>
+      fetchMock.mock.calls.filter(([input]) => new URL(String(input)).hostname === REALTIME_HOST);
+
+    async function platformOf(res: Response) {
+      const text = await res.text();
+      expect(text).not.toContain("test-realtime-key");
+      return JSON.parse(text).steps.find((s: { kind: string }) => s.kind === "platform_direction");
+    }
+
+    it("without SEOUL_SUBWAY_REALTIME_KEY never calls realtime arrivals", async () => {
+      vi.stubEnv("SEOUL_OPENDATA_KEY", "test-seoul-key");
+      const fetchMock = withRealtime();
+      vi.stubGlobal("fetch", fetchMock);
+
+      const res = await (await freshPost())(directionsRequest(validBody()));
+      expect(res.status).toBe(200);
+      expect(realtimeCalls(fetchMock)).toHaveLength(0);
+      expect((await platformOf(res)).signCheck.evidenceEn).not.toContain("Live arrivals");
+    });
+
+    it("with SEOUL_SUBWAY_REALTIME_KEY confirms the toward station once", async () => {
+      vi.stubEnv("SEOUL_OPENDATA_KEY", "test-seoul-key");
+      vi.stubEnv("SEOUL_SUBWAY_REALTIME_KEY", "test-realtime-key");
+      const fetchMock = withRealtime();
+      vi.stubGlobal("fetch", fetchMock);
+
+      const res = await (await freshPost())(directionsRequest(validBody()));
+      expect(res.status).toBe(200);
+      expect(realtimeCalls(fetchMock)).toHaveLength(1);
+      const platform = await platformOf(res);
+      expect(platform.signCheck.evidenceEn).toContain("Live arrivals");
+      expect(platform.signCheck.evidenceEn.startsWith("Seoul Open Data timetable")).toBe(true);
+    });
+
+    it("with only the realtime key adds live arrivals to line data", async () => {
+      vi.stubEnv("SEOUL_OPENDATA_KEY", "");
+      vi.stubEnv("SEOUL_SUBWAY_REALTIME_KEY", "test-realtime-key");
+      const fetchMock = withRealtime();
+      vi.stubGlobal("fetch", fetchMock);
+
+      const res = await (await freshPost())(directionsRequest(validBody()));
+      expect(res.status).toBe(200);
+      expect(seoulCalls(fetchMock)).toHaveLength(0);
+      expect(realtimeCalls(fetchMock)).toHaveLength(1);
+      const platform = await platformOf(res);
+      expect(platform.signCheck.evidenceEn).toContain("Live arrivals");
+      expect(platform.signCheck.evidenceEn.startsWith("Seoul Open Data")).toBe(false);
+    });
+  });
+});

@@ -2,10 +2,34 @@ import { fetchTransit, fetchWalk } from "@/lib/directions/client";
 import { kstIso, parseDirectionsRequest, routeNotFoundPhrase } from "@/lib/directions/directionsRequest";
 import { getRoute, RouteNotFoundError, type RouteDeps } from "@/lib/directions/getRoute";
 import { upstreamApiError } from "@/lib/directions/upstreamError";
+import { fetchArrivals, fetchStationList, fetchTimetable } from "@/lib/lines/client";
+import { createTargetResolver, type SeoulDeps, type TargetResolver } from "@/lib/lines/resolveTargets";
 import { apiErrorResponse } from "@/lib/http/apiError";
 import { serveMock } from "@/lib/mock/serveMock";
 import { getVenue } from "@/lib/venues";
 import route from "@/mocks/route.gwanghwamun-kspo.json";
+
+let targetResolver: TargetResolver | null = null;
+
+function seoulDeps(): SeoulDeps | null {
+  const key = process.env.SEOUL_OPENDATA_KEY;
+  const realtimeKey = process.env.SEOUL_SUBWAY_REALTIME_KEY;
+  if (!key && !realtimeKey) return null;
+  return {
+    ...(key && {
+      fetchStationList: () => fetchStationList({ key, fetch }),
+      fetchTimetable: (stationCd, weekTag, inoutTag) => fetchTimetable(stationCd, weekTag, inoutTag, { key, fetch }),
+    }),
+    ...(realtimeKey && {
+      fetchArrivals: (stationName: string) => fetchArrivals(stationName, { key: realtimeKey, fetch }),
+    }),
+  };
+}
+
+function sharedTargetResolver(): TargetResolver {
+  targetResolver ??= createTargetResolver(seoulDeps());
+  return targetResolver;
+}
 
 export async function POST(req: Request) {
   return serveMock(req, { default: route }) ?? findRoute(req);
@@ -25,6 +49,7 @@ async function findRoute(req: Request): Promise<Response> {
   const deps: RouteDeps = {
     fetchTransit: (from, to, lang) => fetchTransit(from, to, { ...options, lang }),
     fetchWalk: (from, to) => fetchWalk(from, to, options),
+    resolveTargets: sharedTargetResolver(),
   };
 
   try {

@@ -76,6 +76,22 @@ describe("parseTimetable", () => {
     expect(rows![0].arriveSec).toBe(19350);
     expect(rows![0].departSec).toBe(19380);
     expect(rows![0].express).toBe(false);
+    expect(rows![0].terminates).toBe(false);
+  });
+
+  it("출발 시각이 00:00:00인 행은 이 역에서 끝나는 열차다", () => {
+    const base = { TRAIN_NO: "T-1", SUBWAYENAME: "홍대입구", EXPRESS_YN: "G" };
+    const raw = {
+      SearchSTNTimeTableByIDService: {
+        RESULT: { CODE: "INFO-000" },
+        row: [
+          { ...base, ARRIVETIME: "24:00:00", LEFTTIME: "00:00:00" },
+          { ...base, TRAIN_NO: "T-2", ARRIVETIME: "00:00:00", LEFTTIME: "05:30:00" },
+          { ...base, TRAIN_NO: "T-3", ARRIVETIME: "05:40:00", LEFTTIME: "05:40:30" },
+        ],
+      },
+    };
+    expect(parseTimetable(raw)!.map((r) => r.terminates)).toEqual([true, false, false]);
   });
 
   it("INFO-200이면 빈 목록이다", () => {

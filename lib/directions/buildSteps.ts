@@ -1,4 +1,5 @@
 import { branchTargets, lineRef, platformTargets, stationText, type DirectionTargets } from "@/lib/lines/direction";
+import type { RideTargets } from "@/lib/lines/resolveTargets";
 import { normalizeName } from "@/lib/sign/normalize";
 import type {
   KoText,
@@ -23,6 +24,7 @@ export type BuildRouteInput = {
   now: string;
   providerName: string;
   enNames?: EnNames | null;
+  rideTargets?: (RideTargets | null)[];
 };
 
 /** id·index·signCheck 전의 단계. 번호를 붙일 때 targets로 signCheck를 만든다 */
@@ -97,6 +99,7 @@ function rideSteps(
   pathIndex: number,
   rideEnd: { anchor: LatLng; pathIndex: number },
   names: Namer,
+  given: RideTargets | null,
 ): Draft[] {
   const line = names.line(ride.lineName);
   const from = ride.stops[0];
@@ -105,8 +108,8 @@ function rideSteps(
   const station = names.station(from);
   const alightAt = names.station(to);
   const firstStop = next !== undefined ? names.station(next) : undefined;
-  const platform = names.targets(platformTargets(ride.lineName, from, to, next));
-  const branch = names.targets(branchTargets(ride.lineName, from, to, next));
+  const platform = names.targets(given?.platform ?? platformTargets(ride.lineName, from, to, next));
+  const branch = names.targets(given?.branch ?? branchTargets(ride.lineName, from, to, next));
   const destGap = branch.dataGaps.includes("trainDestination");
   const destination = !destGap && branch.follow.length === 1 ? branch.follow[0] : undefined;
   const express = ride.trainTypes.length === 1 && ride.trainTypes[0] === "급행";
@@ -249,6 +252,7 @@ export function buildRoute(input: BuildRouteInput): Route {
   const lastIndex = pb.path.length - 1;
 
   const rideStart = (i: number) => ({ anchor: transit.segments[i].points[0], pathIndex: segRanges[i].start });
+  const targetsFor = (seg: ParsedRide) => input.rideTargets?.[rides.indexOf(seg)] ?? null;
   const rideEnd = (i: number) => ({ anchor: transit.segments[i].points.at(-1)!, pathIndex: segRanges[i].end });
 
   const drafts: Draft[] = [];
@@ -313,7 +317,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     dataGaps: [],
   });
 
-  const firstRideSteps = rideSteps(firstRide, a0, p0, rideEnd(firstIdx), names);
+  const firstRideSteps = rideSteps(firstRide, a0, p0, rideEnd(firstIdx), names, targetsFor(firstRide));
   const aim0 = firstRideSteps[1].trainDestination ?? firstRideSteps[0].toward;
   drafts.push({
     kind: "fare_gate",
@@ -337,7 +341,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     const seg = transit.segments[i];
     if (seg.kind === "ride") {
       const start = rideStart(i);
-      drafts.push(...rideSteps(seg, start.anchor, start.pathIndex, rideEnd(i), names));
+      drafts.push(...rideSteps(seg, start.anchor, start.pathIndex, rideEnd(i), names, targetsFor(seg)));
       continue;
     }
     const nextIdx = transit.segments.findIndex((s, k) => k > i && s.kind === "ride");

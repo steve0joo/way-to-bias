@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import venueMock from "@/mocks/venue.kspo-dome.json";
 import type { LatLng, Origin, Venue } from "@/types/contracts";
 import { KakaoError } from "./client";
+import { createTargetResolver, type RideQuery, type RideTargets } from "@/lib/lines/resolveTargets";
 import { getRoute, RouteNotFoundError, type RouteDeps } from "./getRoute";
 
 type Json = Record<string, unknown>;
@@ -175,5 +176,63 @@ describe("getRoute", () => {
       walkOnly: () => Promise.reject(new Error("down")),
     });
     await expect(getRoute({ origin: NEAR, venue, now: NOW }, deps)).rejects.toBeInstanceOf(RouteNotFoundError);
+  });
+  it("resolveTargets가 있으면 ride마다 한 번 부르고 결과를 쓴다", async () => {
+    const { deps } = makeDeps(FAR);
+    const resolveTargets = vi.fn(createTargetResolver(null));
+    const custom = vi.fn(async (ride: RideQuery, now: string): Promise<RideTargets> => {
+      const base = await resolveTargets(ride, now);
+      const follow = [{ ko: "테스트행선지", en: "Test" }];
+      return { ...base, branch: { ...base.branch, follow, evidenceEn: "Seoul Open Data timetable: test" }, source: "timetable" };
+    });
+    const route = await getRoute({ origin: FAR, venue, now: NOW }, { ...deps, resolveTargets: custom });
+
+    expect(custom).toHaveBeenCalledTimes(1);
+    expect(custom).toHaveBeenCalledWith(
+      { lineName: "5호선", from: "광화문", to: "올림픽공원", next: "종로3가", expressOnly: false },
+      NOW,
+    );
+    const board = route.steps.find((s) => s.kind === "board")!;
+    expect(board.trainDestination?.ko).toBe("테스트행선지");
+    expect(board.signCheck?.evidenceEn).toBe("Seoul Open Data timetable: test");
+  });
+
+  it("급행만 온 구간은 expressOnly가 true", async () => {
+    const { deps } = makeDeps(FAR, {
+      transitKo: () => Promise.resolve(fixture("transit.hongdae-kspo")),
+      transitEn: () => Promise.reject(new Error("down")),
+    });
+    const resolveTargets = vi.fn(createTargetResolver(null));
+    await getRoute({ origin: FAR, venue, now: NOW }, { ...deps, resolveTargets });
+
+    const queries = resolveTargets.mock.calls.map((c) => c[0]);
+    expect(queries.length).toBeGreaterThanOrEqual(2);
+    expect(queries.find((q) => q.lineName === "9호선")?.expressOnly).toBe(true);
+    expect(queries.find((q) => q.lineName === "2호선")?.expressOnly).toBe(false);
+  });
+
+  it("resolveTargets가 reject하면 그 구간은 노선 데이터 값", async () => {
+    const { deps } = makeDeps(FAR);
+    const plain = await getRoute({ origin: FAR, venue, now: NOW }, deps);
+    const route = await getRoute(
+      { origin: FAR, venue, now: NOW },
+      { ...deps, resolveTargets: () => Promise.reject(new Error("down")) },
+    );
+    expect(route).toEqual(plain);
+  });
+
+  it("resolveTargets가 동기로 던져도 경로가 나온다", async () => {
+    const { deps } = makeDeps(FAR);
+    const plain = await getRoute({ origin: FAR, venue, now: NOW }, deps);
+    const route = await getRoute(
+      { origin: FAR, venue, now: NOW },
+      {
+        ...deps,
+        resolveTargets: () => {
+          throw new Error("boom");
+        },
+      },
+    );
+    expect(route).toEqual(plain);
   });
 });

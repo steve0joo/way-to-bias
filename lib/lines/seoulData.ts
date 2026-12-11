@@ -8,6 +8,7 @@ export type TimetableRow = {
   departSec: number;
   destination: string;
   express: boolean;
+  terminates: boolean;
 };
 
 type RawRow = Record<string, unknown>;
@@ -15,6 +16,7 @@ type RawRow = Record<string, unknown>;
 const RESULT_OK = "INFO-000";
 const RESULT_NO_DATA = "INFO-200";
 const CLOCK = /^(\d{2,}):([0-5]\d):([0-5]\d)$/;
+const NO_TIME = "00:00:00";
 const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -83,6 +85,7 @@ export function parseTimetable(raw: unknown): TimetableRow[] | null {
         departSec,
         destination: stripParens(f.SUBWAYENAME),
         express: f.EXPRESS_YN !== "G" && f.EXPRESS_YN !== "",
+        terminates: f.LEFTTIME === NO_TIME && f.ARRIVETIME !== NO_TIME,
       },
     ];
   });

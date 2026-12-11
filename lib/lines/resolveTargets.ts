@@ -1,5 +1,6 @@
 import { normalizeName, stripParens } from "@/lib/sign/normalize";
 import type { KoText } from "@/types/contracts";
+import { confirmToward, parseArrivals } from "./arrivals";
 import type { InoutTag, WeekTag } from "./client";
 import { branchTargets, lineRef, platformTargets, stationText, type DirectionTargets } from "./direction";
 import {
@@ -27,9 +28,13 @@ export type RideTargets = {
   source: "timetable" | "line-data";
 };
 
-export type SeoulDeps = {
+type TimetableDeps = {
   fetchStationList(): Promise<unknown>;
   fetchTimetable(stationCd: string, weekTag: WeekTag, inoutTag: InoutTag): Promise<unknown>;
+};
+
+export type SeoulDeps = Partial<TimetableDeps> & {
+  fetchArrivals?(stationName: string): Promise<unknown>;
 };
 
 export type TargetResolver = (ride: RideQuery, nowIso: string) => Promise<RideTargets>;
@@ -55,22 +60,52 @@ function memoize<T>(cache: Map<string, Promise<T>>, key: string, load: () => Pro
   return pending;
 }
 
+function label(t: KoText): string {
+  return t.en === t.ko ? t.ko : `${t.ko} ${t.en}`;
+}
+
+async function withLiveToward(
+  ride: RideQuery,
+  targets: RideTargets,
+  fetchArrivals: (stationName: string) => Promise<unknown>,
+): Promise<RideTargets> {
+  if (!ride.next) return targets;
+  try {
+    const arrivals = parseArrivals(await fetchArrivals(normalizeName(ride.from)), ride.lineName);
+    if (arrivals === null || confirmToward(arrivals, ride.next) === null) return targets;
+    const from = label(stationText(stripParens(ride.from)));
+    const next = label(targets.platform.toward ?? stationText(stripParens(ride.next)));
+    const evidenceEn = `${targets.platform.evidenceEn} Live arrivals at ${from} show trains toward ${next}.`;
+    return { ...targets, platform: { ...targets.platform, evidenceEn } };
+  } catch {
+    return targets;
+  }
+}
+
 export function createTargetResolver(deps: SeoulDeps | null): TargetResolver {
-  if (deps === null) return async (ride) => lineData(ride);
+  const findTargets = timetableResolver(deps);
+  const fetchArrivals = deps?.fetchArrivals;
+  if (!fetchArrivals) return findTargets;
+  return async (ride, nowIso) => withLiveToward(ride, await findTargets(ride, nowIso), fetchArrivals);
+}
+
+function timetableResolver(deps: SeoulDeps | null): TargetResolver {
+  if (!deps?.fetchStationList || !deps.fetchTimetable) return async (ride) => lineData(ride);
+  const { fetchStationList, fetchTimetable } = deps;
 
   const stationCache = new Map<string, Promise<Stations>>();
   const timetableCache = new Map<string, Promise<TimetableRow[]>>();
 
   const loadStations = () =>
     memoize(stationCache, "all", async () => {
-      const rows = parseStationList(await deps.fetchStationList());
+      const rows = parseStationList(await fetchStationList());
       if (rows === null) throw new ParseFailed();
       return { rows, en: stationEnMap(rows) };
     });
 
   const loadTimetable = (stationCd: string, weekTag: WeekTag, inoutTag: InoutTag) =>
     memoize(timetableCache, `${stationCd}|${weekTag}|${inoutTag}`, async () => {
-      const rows = parseTimetable(await deps.fetchTimetable(stationCd, weekTag, inoutTag));
+      const rows = parseTimetable(await fetchTimetable(stationCd, weekTag, inoutTag));
       if (rows === null) throw new ParseFailed();
       return rows;
     });

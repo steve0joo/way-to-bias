@@ -5,6 +5,8 @@ import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
 import venueMock from "@/mocks/venue.kspo-dome.json";
 import type { Origin, Route, RouteStep, Venue } from "@/types/contracts";
 import { normalizeName } from "@/lib/sign/normalize";
+import type { DirectionTargets } from "@/lib/lines/direction";
+import type { RideTargets } from "@/lib/lines/resolveTargets";
 import { buildRoute } from "./buildSteps";
 import { parseTransit, parseWalk, type ParsedTransit, type ParsedWalk } from "./parseKakao";
 
@@ -388,5 +390,58 @@ describe("buildRoute: enNames", () => {
 
   it("enNames가 null이거나 없으면 결과가 같다", () => {
     expect(gwanghwamun({ enNames: null })).toEqual(gwanghwamun());
+  });
+});
+
+describe("buildRoute: rideTargets", () => {
+  const text = (ko: string) => ({ ko, en: ko });
+  const targets = (follow: string, evidenceEn: string): RideTargets => {
+    const base: DirectionTargets = {
+      line: null,
+      follow: [text(follow)],
+      avoid: [text("피할곳")],
+      toward: text("종로3가"),
+      evidenceEn,
+      dataGaps: [],
+    };
+    return { branch: base, platform: { ...base, evidenceEn: `${evidenceEn} (platform)` }, source: "timetable" };
+  };
+
+  it("구간 기준이 있으면 노선 데이터 대신 그 값을 쓴다", () => {
+    const route = gwanghwamun({ rideTargets: [targets("테스트행선지", "Seoul Open Data timetable: test")] });
+    const board = one(route, "board");
+    expect(board.trainDestination?.ko).toBe("테스트행선지");
+    expect(board.signCheck?.follow[0].ko).toBe("테스트행선지");
+    expect(board.signCheck?.evidenceEn).toBe("Seoul Open Data timetable: test");
+    expect(one(route, "platform_direction").signCheck?.evidenceEn).toBe("Seoul Open Data timetable: test (platform)");
+  });
+
+  it("rideTargets가 [null]이면 필드가 없을 때와 같다", () => {
+    expect(gwanghwamun({ rideTargets: [null] })).toEqual(gwanghwamun());
+  });
+
+  it("follow가 둘 이상이면 trainDestination을 넣지 않는다", () => {
+    const t = targets("가", "Seoul Open Data timetable: two");
+    t.branch = { ...t.branch, follow: [text("가"), text("나")] };
+    const board = one(gwanghwamun({ rideTargets: [t] }), "board");
+    expect(board.trainDestination).toBeUndefined();
+    expect(ko(board.signCheck!.follow)).toEqual(["가", "나"]);
+  });
+
+  it("홍대→고척: 첫 구간만 넘긴 값을 쓰고 둘째는 노선 데이터", () => {
+    const input = {
+      origin: HONGDAE,
+      venue: GOCHEOK,
+      transit: transit("hongdae-gocheok"),
+      originWalk: walk("origin.hongdae-gocheok"),
+      arrivalWalk: walk("arrival.hongdae-gocheok"),
+      now: NOW,
+      providerName: "kakao",
+    };
+    const plain = ofKind(buildRoute(input), "board");
+    const boards = ofKind(buildRoute({ ...input, rideTargets: [targets("테스트행선지", "Seoul Open Data timetable: x"), null] }), "board");
+    expect(boards[0].trainDestination?.ko).toBe("테스트행선지");
+    expect(boards[0].signCheck?.evidenceEn).toBe("Seoul Open Data timetable: x");
+    expect(boards[1]).toEqual(plain[1]);
   });
 });
