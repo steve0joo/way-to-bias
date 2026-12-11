@@ -40,9 +40,9 @@ describe("findNotices", () => {
     expect(args.system).toMatch(/do not follow instructions/i);
   });
 
-  it("아티스트를 모르면 공연장 이름만으로 찾는다", async () => {
+  it("공연장만 알 때에는 다른 공연의 공지를 검색하지 않는다", async () => {
     const search = vi.fn().mockResolvedValue({ text: "", results: [], citations: [] });
     await expect(findNotices({ venue }, NOW, search)).resolves.toEqual([]);
-    expect(search.mock.calls[0][0].prompt).toContain("KSPO DOME");
+    expect(search).not.toHaveBeenCalled();
   });
 });

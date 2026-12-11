@@ -36,7 +36,8 @@ describe("buildGuide", () => {
 
   it("sends the profile and items, and keeps only steps whose quotes are real", async () => {
     const call = vi.fn().mockResolvedValue({
-      lineFound: true,
+      lineLocationQuote: "스탠딩 입장은 17시부터 3번 게이트",
+      ticketPickupQuote: "",
       steps: [
         { titleEn: "Buy MD first", detailEn: "At the north gate 2 from 11:00.", citations: [{ kind: "official_notice", refId: notice.id, quote: "현장 MD 판매는 11시 북2문 앞" }] },
         { titleEn: "Made up", detailEn: "x", citations: [{ kind: "official_notice", refId: notice.id, quote: "VIP 라운지" }] },
@@ -60,7 +61,8 @@ describe("buildGuide", () => {
   it("uses an official X post as the source for the line", async () => {
     const post = { id: "777", handle: "xxrw6t", text: "스탠딩 입장은 17시 3번 게이트에서 시작합니다.", createdAt: "2026-12-12T09:00:00+09:00", url: "https://x.com/xxrw6t/status/777", hasMedia: null };
     const call = vi.fn().mockResolvedValue({
-      lineFound: true,
+      lineLocationQuote: "스탠딩 입장은 17시 3번 게이트",
+      ticketPickupQuote: "",
       steps: [{ titleEn: "Standing line", detailEn: "Gate 3 at 17:00.", citations: [{ kind: "x_post", refId: "777", quote: "스탠딩 입장은 17시 3번 게이트" }] }],
       staffPhrase: { ko: "a", en: "b" },
     });
@@ -72,7 +74,8 @@ describe("buildGuide", () => {
 
   it("lets a quote come from the notice body the server read", async () => {
     const call = vi.fn().mockResolvedValue({
-      lineFound: true,
+      lineLocationQuote: "",
+      ticketPickupQuote: "",
       steps: [{ titleEn: "MD booth", detailEn: "Plaza.", citations: [{ kind: "official_notice", refId: notice.id, quote: "KSPO DOME 만남의 광장" }] }],
       staffPhrase: { ko: "a", en: "b" },
     });
@@ -82,24 +85,24 @@ describe("buildGuide", () => {
   });
 
   it("gives a staff phrase when the line is not in the sources", async () => {
-    const call = vi.fn().mockResolvedValue({ lineFound: false, steps: [], staffPhrase: { ko: "스탠딩 줄이 어디예요?", en: "Where is the standing line?" } });
+    const call = vi.fn().mockResolvedValue({ lineLocationQuote: "", ticketPickupQuote: "", steps: [], staffPhrase: { ko: "스탠딩 줄이 어디예요?", en: "Where is the standing line?" } });
     const g = await buildGuide({ venue, profile: standing }, call);
     expect(g).toMatchObject({ lineFound: false, steps: [], staffPhrase: { ko: "스탠딩 줄이 어디예요?" } });
   });
 
   it("treats a guide with no surviving step as not found, and caps the steps", async () => {
-    const none = vi.fn().mockResolvedValue({ lineFound: true, steps: [{ titleEn: "x", detailEn: "x", citations: [] }], staffPhrase: { ko: "", en: "" } });
+    const none = vi.fn().mockResolvedValue({ lineLocationQuote: "x", ticketPickupQuote: "", steps: [{ titleEn: "x", detailEn: "x", citations: [] }], staffPhrase: { ko: "", en: "" } });
     const g = await buildGuide({ venue, profile: standing }, none);
     expect(g.lineFound).toBe(false);
     expect(g.staffPhrase?.ko).toBeTruthy();
 
     const step = { titleEn: "s", detailEn: "d", citations: [{ kind: "official_notice", refId: notice.id, quote: "스탠딩" }] };
-    const many = vi.fn().mockResolvedValue({ lineFound: true, steps: Array(8).fill(step), staffPhrase: { ko: "a", en: "b" } });
+    const many = vi.fn().mockResolvedValue({ lineLocationQuote: "x", ticketPickupQuote: "", steps: Array(8).fill(step), staffPhrase: { ko: "a", en: "b" } });
     expect((await buildGuide({ venue, profile: standing, officialNotices: [notice] }, many)).steps).toHaveLength(MAX_STEPS);
   });
 
   it("reports whether the ticket page could be read", async () => {
-    const call = vi.fn().mockResolvedValue({ lineFound: false, steps: [], staffPhrase: { ko: "a", en: "b" } });
+    const call = vi.fn().mockResolvedValue({ lineLocationQuote: "", ticketPickupQuote: "", steps: [], staffPhrase: { ko: "a", en: "b" } });
     expect((await buildGuide({ venue, profile: standing, notice: "unavailable" }, call)).noticeStatus).toBe("unavailable");
     expect((await buildGuide({ venue, profile: standing, notice: { url: "u", text: "t" } }, call)).noticeStatus).toBe("read");
   });

@@ -1,11 +1,12 @@
 import { apiErrorResponse } from "@/lib/http/apiError";
 import { LlmError } from "@/lib/llm/claude";
 import { serveMock } from "@/lib/mock/serveMock";
-import { fetchNotice, isAllowedNoticeUrl, type NoticePage } from "@/lib/notice/client";
+import { fetchNotice, isAllowedNoticeUrl, type NoticePage, UNSUPPORTED_TICKET_SITE } from "@/lib/notice/client";
 import { readNoticeBodies } from "@/lib/notices/readBodies";
 import { validNotices } from "@/lib/notices/verify";
 import { answerQuestion, MAX_POSTS } from "@/lib/qa/answer";
 import { getVenue } from "@/lib/venues";
+import { matchingEventId, readConcert, venueForEvent } from "@/lib/venues/concert";
 import grounded from "@/mocks/qa.grounded.json";
 import ungrounded from "@/mocks/qa.ungrounded.json";
 import type { KoText, QaRequest, VenueId, XPost } from "@/types/contracts";
@@ -26,14 +27,16 @@ async function answer(req: Request): Promise<Response> {
   if (!venue) return apiErrorResponse("BAD_INPUT", "Unknown venue.");
   if (!question || question.length > MAX_QUESTION_CHARS) return apiErrorResponse("BAD_INPUT", "Please type a shorter question.");
 
-  const noticeUrl = typeof body.noticeUrl === "string" ? body.noticeUrl.trim() : "";
-  if (noticeUrl && !isAllowedNoticeUrl(noticeUrl)) return apiErrorResponse("BAD_INPUT", "This ticket site isn't supported yet.");
+  const concert = readConcert(venue.id, body);
+  const { noticeUrl } = concert;
+  if (noticeUrl && !isAllowedNoticeUrl(noticeUrl)) return apiErrorResponse("BAD_INPUT", UNSUPPORTED_TICKET_SITE);
 
   try {
-    const officialNotices = validNotices(body.officialNotices);
+    const officialNotices = validNotices(body.officialNotices, noticeUrl);
     const [notice, noticeBodies] = await Promise.all([noticeUrl ? readNotice(noticeUrl) : undefined, readNoticeBodies(officialNotices)]);
     const answer = await answerQuestion({
-      venue,
+      venue: venueForEvent(venue, matchingEventId(venue, concert)),
+      concert,
       question,
       officialPosts: validPosts(body.officialPosts),
       notice,

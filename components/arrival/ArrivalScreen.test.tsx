@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ApiRequestError } from "@/lib/http/fetchApi";
+import { concertKey } from "@/lib/venues/concert";
+import { saveNotices } from "./officialNotices";
 import alertsMock from "@/mocks/alerts.json";
 import ungrounded from "@/mocks/qa.ungrounded.json";
 import type { Alert, QaAnswer, Subscription } from "@/types/contracts";
@@ -88,6 +90,17 @@ describe("ArrivalScreen", () => {
     expect(screen.getAllByText(alert.quote).length).toBeGreaterThan(0);
   });
 
+  it("opens the venue map at the place a venue citation names", async () => {
+    fetchApi.mockResolvedValueOnce(grounded).mockResolvedValue({ venueId: "kspo-dome", center: { lat: 37.5, lng: 127.1 }, pins: [], missing: [] });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    await screen.findByText(grounded.answerEn);
+    expect(screen.getAllByRole("button", { name: "Show on map" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Show on map" }));
+    expect(fetchApi).toHaveBeenLastCalledWith("/api/venue-map?venueId=kspo-dome");
+    expect(await screen.findByText("That place isn't on the map. Use the directions in the answer.")).toBeTruthy();
+  });
+
   it("shows the staff phrase when there is no grounded answer", async () => {
     fetchApi.mockResolvedValue(ungrounded);
     renderScreen();
@@ -142,7 +155,7 @@ describe("ArrivalScreen official notices", () => {
   afterEach(() => localStorage.clear());
 
   it("lists the saved notices and sends them with a question", async () => {
-    localStorage.setItem("choiae.notices.v1:kspo-dome", JSON.stringify(saved));
+    saveNotices(concertKey({ venueId: "kspo-dome" }), saved);
     fetchApi.mockResolvedValue({
       grounded: true,
       answerEn: "They check ID.",
@@ -166,5 +179,41 @@ describe("ArrivalScreen official notices", () => {
     await screen.findByText("NOVA9 Entry Guide");
     expect(fetchApi).toHaveBeenCalledWith("/api/notices", expect.objectContaining({ method: "POST" }));
     expect(fetchApi.mock.calls[0][1].body.venueId).toBe("kspo-dome");
+  });
+});
+
+describe("ArrivalScreen without a poster prop", () => {
+  const poster = {
+    status: "matched",
+    venueId: "kspo-dome",
+    candidates: [],
+    extracted: { artist: "IVE", eventTitle: "IVE WORLD TOUR", dates: ["2026-12-26"], venueText: "KSPO DOME" },
+    evidenceEn: "KSPO DOME on the poster",
+    ignoredInstructions: [],
+    suggestedAccountQuery: "IVEstarship",
+  };
+  const saveAppState = (venueId: string) =>
+    localStorage.setItem("choiae.state.v1", JSON.stringify({ phase: "arrived", venueId, poster, stepIndex: 0, mode: "gps" }));
+  afterEach(() => localStorage.clear());
+
+  it("finds notices for the poster saved in the app state", async () => {
+    saveAppState("kspo-dome");
+    fetchApi.mockResolvedValue({ notices: [] });
+    renderScreen({ poster: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
+    await vi.waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/notices", expect.anything()));
+    const body = fetchApi.mock.calls.find((c) => c[0] === "/api/notices")![1].body;
+    expect(body.artist).toBe("IVE");
+    expect(body.eventTitle).toBe("IVE WORLD TOUR");
+  });
+
+  it("ignores a saved poster for another venue", async () => {
+    saveAppState("gocheok-sky-dome");
+    fetchApi.mockResolvedValue({ notices: [] });
+    renderScreen({ poster: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
+    await vi.waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/notices", expect.anything()));
+    const body = fetchApi.mock.calls.find((c) => c[0] === "/api/notices")![1].body;
+    expect(body.artist).toBeUndefined();
   });
 });
