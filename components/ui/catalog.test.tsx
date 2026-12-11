@@ -82,13 +82,13 @@ describe("범위 안 부품", () => {
     render(<UploadDropzone label="Take or choose a photo" onFile={() => {}} />);
     expect(screen.getByLabelText("Take or choose a photo").hasAttribute("capture")).toBe(false);
   });
-});
-
-describe("범위 밖 부품 (사용자 요청)", () => {
   it("AppHeader", () => {
     render(<AppHeader title="Road to Bias" subtitle="Transit Guide" />);
     expect(screen.getByRole("banner").textContent).toContain("Transit Guide");
   });
+});
+
+describe("범위 밖 부품 (사용자 요청)", () => {
   it("ChatBubble roles", () => {
     render(<ChatBubble role="user">hi</ChatBubble>);
     expect(screen.getByText("hi").closest("[data-role]")?.getAttribute("data-role")).toBe("user");
