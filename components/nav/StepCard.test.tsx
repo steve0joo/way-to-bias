@@ -1,11 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import mockRoute from "@/mocks/route.gwanghwamun-kspo.json";
+import mockBusRoute from "@/mocks/route.bus.json";
 import type { Route, RouteStep } from "@/types/contracts";
 import { StepCard } from "./StepCard";
 
 const route = mockRoute as Route;
 const total = route.steps.length;
+const busRoute = mockBusRoute as Route;
+
+function busStepById(id: string): RouteStep {
+  const step = busRoute.steps.find((s) => s.id === id);
+  if (!step) throw new Error(`missing mock bus step ${id}`);
+  return step;
+}
 
 function stepById(id: string): RouteStep {
   const step = route.steps.find((s) => s.id === id);
@@ -114,5 +122,38 @@ describe("StepCard", () => {
     for (let i = 1; i < ordered.length; i++) {
       expect(ordered[i - 1].compareDocumentPosition(ordered[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
+  });
+
+  describe("bus steps", () => {
+    const busTotal = busRoute.steps.length;
+
+    it("shows each bus number once on the bus_board card (s03) when lookFor en equals ko", () => {
+      render(<StepCard step={busStepById("s03")} total={busTotal} onCheckSign={() => {}} />);
+
+      expect(screen.getAllByText("301")).toHaveLength(1);
+      expect(screen.getAllByText("3412")).toHaveLength(1);
+    });
+
+    it("hides the number of stops on the bus_stop (s01) and bus_board (s03) cards", () => {
+      for (const id of ["s01", "s03"]) {
+        render(<StepCard step={busStepById(id)} total={busTotal} onCheckSign={() => {}} />);
+        expect(screen.queryByText("24 stops")).toBeNull();
+        cleanup();
+      }
+    });
+
+    it("shows the number of stops on the bus_ride card (s04)", () => {
+      render(<StepCard step={busStepById("s04")} total={busTotal} onCheckSign={() => {}} />);
+
+      expect(screen.getByText("24 stops")).toBeTruthy();
+    });
+
+    it("does not show the Kakao bus type on bus cards", () => {
+      for (const id of ["s03", "s04"]) {
+        render(<StepCard step={busStepById(id)} total={busTotal} onCheckSign={() => {}} />);
+        expect(screen.queryByText(/간선|지선/)).toBeNull();
+        cleanup();
+      }
+    });
   });
 });
