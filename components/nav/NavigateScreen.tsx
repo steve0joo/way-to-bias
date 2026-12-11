@@ -14,7 +14,7 @@ import { useHeading } from "@/lib/heading/heading";
 import { simulate, type SimFrame } from "@/lib/sim/simulate";
 import type { MoveMode, Route, SignCheckResult } from "@/types/contracts";
 import { GuideBanner } from "./GuideBanner";
-import { RouteOverviewBody, RouteOverviewPeek } from "./RouteOverview";
+import { RouteOverviewBody, RouteOverviewPeek, whyThisRoute } from "./RouteOverview";
 import { SignCheckSheet } from "./SignCheckSheet";
 import { StepDetails, StepPeek } from "./StepCard";
 import { StepProgress } from "./StepProgress";
@@ -149,7 +149,9 @@ export function NavigateScreen({
     if (mode === "sim" && followed) onStep(stepIndex + 1);
   }
 
-  const distanceLeftM = me ? distanceM(me.position, step.anchor) : null;
+  const distanceToStepM = me ? distanceM(me.position, step.anchor) : null;
+  const distanceLeftM = distanceToStepM !== null && Number.isFinite(distanceToStepM) ? distanceToStepM : null;
+  const why = whyThisRoute(route, 1 + (route.alternatives?.length ?? 0));
   const fitPadding = useMemo(
     () => ({ top: MAP_FIT_EDGE_PX, right: MAP_FIT_EDGE_PX, bottom: routeDrawerHeight + MAP_FIT_EDGE_PX, left: MAP_FIT_EDGE_PX }),
     [routeDrawerHeight],
@@ -160,7 +162,7 @@ export function NavigateScreen({
   return (
     <div className="relative h-full">
       <p role="status" aria-live="polite" className="sr-only">{statusText}</p>
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 isolate">
         <KakaoMap
           key={view}
           segments={segments}
@@ -264,12 +266,21 @@ export function NavigateScreen({
             expanded={routeExpanded}
             onExpandedChange={setRouteExpanded}
             peek={
-              <RouteOverviewPeek
-                route={route}
-                nowMs={nowMs}
-                onGuide={() => setView("guide")}
-                onChangeOrigin={onChangeOrigin}
-              />
+              <div className="flex flex-col gap-gutter-md">
+                <RouteOverviewPeek
+                  route={route}
+                  nowMs={nowMs}
+                  onGuide={() => setView("guide")}
+                  onChangeOrigin={onChangeOrigin}
+                />
+                {why && !routeExpanded && (
+                  <p className="truncate text-body-md text-on-surface">
+                    <span className="text-label-eyebrow font-semibold text-on-surface-variant">Why this route</span>
+                    <span aria-hidden="true"> · </span>
+                    <span className="font-semibold">{why.title}</span>
+                  </p>
+                )}
+              </div>
             }
           >
             <div className="pt-gutter-md">

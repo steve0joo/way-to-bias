@@ -4,11 +4,13 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import routeJson from "@/mocks/route.gwanghwamun-kspo.json";
 import walkRouteJson from "@/mocks/route.walk.json";
 import busRouteJson from "@/mocks/route.bus.json";
+import criteriaRouteJson from "@/mocks/route.criteria.json";
 import type { KoText, MoveMode, Route, SignCheckResult, SignCheckTarget } from "@/types/contracts";
 import type { MapMe } from "@/components/map/KakaoMap";
 import { distanceM } from "@/lib/geo/geo";
 import { distanceLabel } from "./distance";
 import { NavigateScreen } from "./NavigateScreen";
+import { whyThisRoute } from "./RouteOverview";
 
 type FitPadding = { top: number; right: number; bottom: number; left: number };
 type MapProps = { anchors: unknown[]; currentAnchor: number; me: MapMe | null; fit?: "route"; fitPadding?: FitPadding };
@@ -441,6 +443,29 @@ describe("NavigateScreen", () => {
       expect(screen.getByTestId("kakao-map").parentElement?.classList.contains("inset-0")).toBe(true);
     });
 
+    it("isolates the map wrapper so the map layers stay under the drawers", () => {
+      setup(0, "gps", { view: "overview" });
+      expect(screen.getByTestId("kakao-map").parentElement?.classList.contains("isolate")).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+      expect(screen.getByTestId("kakao-map").parentElement?.classList.contains("isolate")).toBe(true);
+    });
+
+    it("previews Why this route in the collapsed Route drawer only", () => {
+      const criteriaRoute = criteriaRouteJson as Route;
+      const why = whyThisRoute(criteriaRoute, 1 + (criteriaRoute.alternatives?.length ?? 0));
+      setup(0, "gps", { view: "overview", followed: criteriaRoute });
+      const shown = () => within(drawer("Route")).queryAllByText("Why this route").filter((el) => !el.closest("[hidden]"));
+      expect(shown()).toHaveLength(1);
+      expect(within(shown()[0].parentElement as HTMLElement).getByText(why?.title ?? "")).toBeTruthy();
+      openDrawer("Route");
+      expect(within(drawer("Route")).getAllByText("Why this route")).toHaveLength(1);
+    });
+
+    it("shows no Why this route preview for a route without criteria", () => {
+      setup(0, "gps", { view: "overview" });
+      expect(within(drawer("Route")).queryByText("Why this route")).toBeNull();
+    });
+
     it("opens the Route drawer collapsed and shows the route cards only while it is expanded", () => {
       setup(0, "gps", { view: "overview" });
       const handle = within(drawer("Route")).getByRole("button", { name: "Route" });
@@ -489,6 +514,12 @@ describe("NavigateScreen", () => {
       setup(0, "sim");
       const left = `${distanceLabel(distanceM(route.path[0], route.steps[0].anchor))} left`;
       expect(within(drawer("Step")).getByText(left)).toBeTruthy();
+    });
+
+    it("shows no distance left when the position is not a finite number", () => {
+      setup(3);
+      sendFix(Number.NaN, Number.NaN, 12);
+      expect(within(drawer("Step")).queryByText(/ left$/)).toBeNull();
     });
 
     it("shows no distance left without a position", () => {
