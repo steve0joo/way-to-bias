@@ -3,7 +3,13 @@ import type { ImageInput, KoText, LineRef, SignCheckRequest, SignCheckTarget } f
 export const MAX_IMAGE_BASE64_LENGTH = 6_000_000;
 
 const MEDIA_TYPES: readonly ImageInput["mediaType"][] = ["image/jpeg", "image/png", "image/webp"];
-const TARGET_KINDS: readonly SignCheckTarget["kind"][] = ["platform_direction", "board"];
+const TARGET_KINDS: readonly SignCheckTarget["kind"][] = [
+  "platform_direction",
+  "board",
+  "exit",
+  "transfer",
+  "line",
+];
 
 type Fields = Record<string, unknown>;
 
@@ -58,11 +64,23 @@ export function parseSignCheckRequest(body: unknown): SignCheckRequest | null {
 
 export function signCheckStaffPhrase(target: SignCheckTarget): KoText {
   const destination = target.follow[0];
+  if (destination && target.kind === "exit") {
+    return { ko: `${destination.ko}가 어디예요?`, en: `Where is ${destination.en}?` };
+  }
+  if (destination && target.kind === "transfer") {
+    return { ko: `${destination.ko} 갈아타는 곳이 어디예요?`, en: `Where do I transfer to ${destination.en}?` };
+  }
+  if (destination && target.kind === "line") {
+    return { ko: `${destination.ko} 타는 곳이 어디예요?`, en: `Where is the ${destination.en} platform?` };
+  }
   if (destination) {
     return {
       ko: `${destination.ko} 가는 열차 타는 곳이 어디예요?`,
       en: `Where is the platform for trains to ${destination.en}?`,
     };
+  }
+  if (!target.line) {
+    return { ko: `${target.atStation.ko}에서 타는 곳이 어디예요?`, en: `Where do I board at ${target.atStation.en}?` };
   }
   return { ko: `${target.line.name.ko} 타는 곳이 어디예요?`, en: `Where is the ${target.line.name.en} platform?` };
 }

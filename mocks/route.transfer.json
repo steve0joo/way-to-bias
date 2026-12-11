@@ -1,0 +1,1143 @@
+{
+  "id": "route-mock-transfer",
+  "venueId": "kspo-dome",
+  "origin": {
+    "label": "Itaewon Station",
+    "location": {
+      "lat": 37.5345,
+      "lng": 126.9946
+    },
+    "source": "search"
+  },
+  "createdAt": "2026-12-12T16:05:00+09:00",
+  "summary": {
+    "totalMinutes": 46,
+    "transfers": 1,
+    "walkMeters": 700,
+    "lines": [
+      {
+        "id": "6",
+        "name": {
+          "ko": "6호선",
+          "en": "Line 6"
+        },
+        "color": "#CD7C2F"
+      },
+      {
+        "id": "5",
+        "name": {
+          "ko": "5호선",
+          "en": "Line 5"
+        },
+        "color": "#996CAC"
+      }
+    ],
+    "mode": "subway"
+  },
+  "path": [
+    {
+      "lat": 37.5345,
+      "lng": 126.9946
+    },
+    {
+      "lat": 37.5346,
+      "lng": 126.9944
+    },
+    {
+      "lat": 37.5346,
+      "lng": 126.9944
+    },
+    {
+      "lat": 37.547399999999996,
+      "lng": 127.0041
+    },
+    {
+      "lat": 37.5602,
+      "lng": 127.0138
+    },
+    {
+      "lat": 37.5385,
+      "lng": 127.1236
+    },
+    {
+      "lat": 37.5162,
+      "lng": 127.1309
+    },
+    {
+      "lat": 37.5163,
+      "lng": 127.1307
+    },
+    {
+      "lat": 37.518,
+      "lng": 127.129
+    },
+    {
+      "lat": 37.5194,
+      "lng": 127.1272
+    }
+  ],
+  "steps": [
+    {
+      "id": "s00",
+      "index": 0,
+      "kind": "walk",
+      "titleEn": "Walk to Itaewon Station, Exit 1",
+      "instructionEn": "Walk about 50 m to Exit 1 of Itaewon Station (Line 6).",
+      "lookFor": [
+        {
+          "ko": "이태원역",
+          "en": "Itaewon Station"
+        },
+        {
+          "ko": "1번 출구",
+          "en": "Exit 1"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "이태원역 1번 출구가 어디예요?",
+        "en": "Where is Exit 1 of Itaewon Station?"
+      },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "exitNo": "1",
+      "anchor": {
+        "lat": 37.5346,
+        "lng": 126.9944
+      },
+      "pathIndex": 1,
+      "advance": "geofence",
+      "radiusM": 30,
+      "dataGaps": []
+    },
+    {
+      "id": "s01",
+      "index": 1,
+      "kind": "station_entrance",
+      "titleEn": "Go down at Exit 1",
+      "instructionEn": "Take the stairs or elevator down into Itaewon Station.",
+      "lookFor": [
+        {
+          "ko": "이태원역 6호선",
+          "en": "Itaewon Station, Line 6"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "6호선 타는 곳이 어디예요?",
+        "en": "Where do I take Line 6?"
+      },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "exitNo": "1",
+      "anchor": {
+        "lat": 37.5346,
+        "lng": 126.9944
+      },
+      "pathIndex": 1,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s02",
+      "index": 2,
+      "kind": "transit_card",
+      "titleEn": "Get your transit card ready",
+      "instructionEn": "Tap a T-money card at the gate. No card? Buy a single-journey ticket at the machine (English menu).",
+      "lookFor": [
+        {
+          "ko": "승차권 발매기",
+          "en": "Ticket machine"
+        },
+        {
+          "ko": "교통카드 충전",
+          "en": "Card top-up"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "교통카드는 어디서 사거나 충전해요?",
+        "en": "Where can I buy or top up a transit card?"
+      },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "anchor": {
+        "lat": 37.5346,
+        "lng": 126.9944
+      },
+      "pathIndex": 1,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s03",
+      "index": 3,
+      "kind": "fare_gate",
+      "titleEn": "Pass the fare gate",
+      "instructionEn": "Tap your card on the gate reader and walk through.",
+      "lookFor": [
+        {
+          "ko": "타는 곳",
+          "en": "Platforms"
+        },
+        {
+          "ko": "6호선",
+          "en": "Line 6"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "6호선 신내 방면 타는 곳이 어디예요?",
+        "en": "Where is the Line 6 platform toward Sinnae?"
+      },
+      "line": {
+        "id": "6",
+        "name": {
+          "ko": "6호선",
+          "en": "Line 6"
+        },
+        "color": "#CD7C2F"
+      },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "anchor": {
+        "lat": 37.5346,
+        "lng": 126.9944
+      },
+      "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s03",
+        "kind": "line",
+        "line": {
+          "id": "6",
+          "name": {
+            "ko": "6호선",
+            "en": "Line 6"
+          },
+          "color": "#CD7C2F"
+        },
+        "atStation": {
+          "ko": "이태원",
+          "en": "Itaewon"
+        },
+        "follow": [
+          {
+            "ko": "6호선",
+            "en": "Line 6"
+          }
+        ],
+        "avoid": [],
+        "evidenceEn": "Your route takes Line 6 from 이태원 Itaewon."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s04",
+      "index": 4,
+      "kind": "platform_direction",
+      "titleEn": "Find the platform toward Sinnae",
+      "instructionEn": "Follow signs for 신내 (Sinnae). Do not go to the 응암 (Eungam) side.",
+      "lookFor": [
+        {
+          "ko": "신내 방면",
+          "en": "Toward Sinnae"
+        },
+        {
+          "ko": "한강진 방면",
+          "en": "Toward Hangangjin"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "응암 방면",
+          "en": "Toward Eungam"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "신내 가는 열차 타는 곳이 여기 맞나요?",
+        "en": "Is this the platform for trains to Sinnae?"
+      },
+      "line": {
+        "id": "6",
+        "name": {
+          "ko": "6호선",
+          "en": "Line 6"
+        },
+        "color": "#CD7C2F"
+      },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "toward": {
+        "ko": "한강진",
+        "en": "Hangangjin"
+      },
+      "anchor": {
+        "lat": 37.5346,
+        "lng": 126.9944
+      },
+      "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s04",
+        "kind": "platform_direction",
+        "line": {
+          "id": "6",
+          "name": {
+            "ko": "6호선",
+            "en": "Line 6"
+          },
+          "color": "#CD7C2F"
+        },
+        "atStation": {
+          "ko": "이태원",
+          "en": "Itaewon"
+        },
+        "follow": [
+          {
+            "ko": "신내",
+            "en": "Sinnae"
+          },
+          {
+            "ko": "봉화산",
+            "en": "Bonghwasan"
+          },
+          {
+            "ko": "한강진",
+            "en": "Hangangjin"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "응암",
+            "en": "Eungam"
+          },
+          {
+            "ko": "녹사평",
+            "en": "Noksapyeong"
+          }
+        ],
+        "evidenceEn": "Line 6 from 이태원 Itaewon toward 청구 Cheonggu: next stop 한강진 Hangangjin. Trains to 신내 Sinnae and 봉화산 Bonghwasan both use this platform."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s05",
+      "index": 5,
+      "kind": "board",
+      "titleEn": "Board a train bound for 신내 Sinnae",
+      "instructionEn": "Board trains marked 신내 (Sinnae). 봉화산 (Bonghwasan) trains also stop at 청구 Cheonggu.",
+      "lookFor": [
+        {
+          "ko": "신내행",
+          "en": "Bound for Sinnae"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "응암행",
+          "en": "Bound for Eungam"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "이 열차 청구역에 가나요?",
+        "en": "Does this train go to Cheonggu Station?"
+      },
+      "line": {
+        "id": "6",
+        "name": {
+          "ko": "6호선",
+          "en": "Line 6"
+        },
+        "color": "#CD7C2F"
+      },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "trainDestination": {
+        "ko": "신내",
+        "en": "Sinnae"
+      },
+      "firstStop": {
+        "ko": "한강진",
+        "en": "Hangangjin"
+      },
+      "anchor": {
+        "lat": 37.5346,
+        "lng": 126.9944
+      },
+      "pathIndex": 2,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s05",
+        "kind": "board",
+        "line": {
+          "id": "6",
+          "name": {
+            "ko": "6호선",
+            "en": "Line 6"
+          },
+          "color": "#CD7C2F"
+        },
+        "atStation": {
+          "ko": "이태원",
+          "en": "Itaewon"
+        },
+        "follow": [
+          {
+            "ko": "신내",
+            "en": "Sinnae"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "응암",
+            "en": "Eungam"
+          }
+        ],
+        "evidenceEn": "Line 6 trains bound for 신내 Sinnae stop at 청구 Cheonggu."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s06",
+      "index": 6,
+      "kind": "ride",
+      "titleEn": "Ride 4 stops to 청구 Cheonggu",
+      "instructionEn": "Stay on until 청구 Cheonggu.",
+      "lookFor": [
+        {
+          "ko": "청구",
+          "en": "Cheonggu"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "청구역에서 내려야 해요. 몇 정거장 남았어요?",
+        "en": "I need to get off at Cheonggu. How many stops are left?"
+      },
+      "line": {
+        "id": "6",
+        "name": {
+          "ko": "6호선",
+          "en": "Line 6"
+        },
+        "color": "#CD7C2F"
+      },
+      "stopsTotal": 4,
+      "alightAt": {
+        "ko": "청구",
+        "en": "Cheonggu"
+      },
+      "anchor": {
+        "lat": 37.5602,
+        "lng": 127.0138
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s07",
+      "index": 7,
+      "kind": "transfer",
+      "titleEn": "Transfer to Line 5 at 청구",
+      "instructionEn": "Get off at 청구 Cheonggu and follow the Line 5 signs, about 2 min (80 m) on foot. Then take Line 5 toward 신금호 Singeumho (마천 Macheon trains).",
+      "lookFor": [
+        {
+          "ko": "5호선 갈아타는 곳",
+          "en": "Transfer to Line 5"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "5호선 갈아타는 곳이 어디예요?",
+        "en": "Where do I transfer to Line 5?"
+      },
+      "line": {
+        "id": "5",
+        "name": {
+          "ko": "5호선",
+          "en": "Line 5"
+        },
+        "color": "#996CAC"
+      },
+      "station": {
+        "ko": "청구",
+        "en": "Cheonggu"
+      },
+      "toward": {
+        "ko": "신금호",
+        "en": "Singeumho"
+      },
+      "trainDestination": {
+        "ko": "마천",
+        "en": "Macheon"
+      },
+      "alightAt": {
+        "ko": "청구",
+        "en": "Cheonggu"
+      },
+      "walkMeters": 80,
+      "walkMinutes": 2,
+      "anchor": {
+        "lat": 37.5602,
+        "lng": 127.0138
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s07",
+        "kind": "transfer",
+        "line": {
+          "id": "5",
+          "name": {
+            "ko": "5호선",
+            "en": "Line 5"
+          },
+          "color": "#996CAC"
+        },
+        "atStation": {
+          "ko": "청구",
+          "en": "Cheonggu"
+        },
+        "follow": [
+          {
+            "ko": "5호선",
+            "en": "Line 5"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "6호선",
+            "en": "Line 6"
+          }
+        ],
+        "evidenceEn": "Your route changes to Line 5 at 청구 Cheonggu. Seoul Open Data lists 5호선 Line 5, 6호선 Line 6 at this station."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s08",
+      "index": 8,
+      "kind": "platform_direction",
+      "titleEn": "Find the platform toward Macheon",
+      "instructionEn": "Follow signs for 마천 (Macheon). Do not go to the 방화 (Banghwa) side.",
+      "lookFor": [
+        {
+          "ko": "마천 방면",
+          "en": "Toward Macheon"
+        },
+        {
+          "ko": "신금호 방면",
+          "en": "Toward Singeumho"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "방화 방면",
+          "en": "Toward Banghwa"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "마천 가는 열차 타는 곳이 여기 맞나요?",
+        "en": "Is this the platform for trains to Macheon?"
+      },
+      "line": {
+        "id": "5",
+        "name": {
+          "ko": "5호선",
+          "en": "Line 5"
+        },
+        "color": "#996CAC"
+      },
+      "station": {
+        "ko": "청구",
+        "en": "Cheonggu"
+      },
+      "toward": {
+        "ko": "신금호",
+        "en": "Singeumho"
+      },
+      "anchor": {
+        "lat": 37.5602,
+        "lng": 127.0138
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s08",
+        "kind": "platform_direction",
+        "line": {
+          "id": "5",
+          "name": {
+            "ko": "5호선",
+            "en": "Line 5"
+          },
+          "color": "#996CAC"
+        },
+        "atStation": {
+          "ko": "청구",
+          "en": "Cheonggu"
+        },
+        "follow": [
+          {
+            "ko": "마천",
+            "en": "Macheon"
+          },
+          {
+            "ko": "하남검단산",
+            "en": "Hanam Geomdansan"
+          },
+          {
+            "ko": "신금호",
+            "en": "Singeumho"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "방화",
+            "en": "Banghwa"
+          },
+          {
+            "ko": "동대문역사문화공원",
+            "en": "Dongdaemun History & Culture Park"
+          }
+        ],
+        "evidenceEn": "Line 5 from 청구 Cheonggu toward 올림픽공원 Olympic Park runs east: next stop 신금호 Singeumho. Trains to 마천 Macheon and 하남검단산 Hanam Geomdansan both use this platform."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s09",
+      "index": 9,
+      "kind": "board",
+      "titleEn": "Board a train bound for 마천 Macheon",
+      "instructionEn": "Only board trains marked 마천 (Macheon). Trains marked 하남검단산 (Hanam Geomdansan) split off at Gangdong and do not stop at Olympic Park.",
+      "lookFor": [
+        {
+          "ko": "마천행",
+          "en": "Bound for Macheon"
+        }
+      ],
+      "avoid": [
+        {
+          "ko": "하남검단산행",
+          "en": "Bound for Hanam Geomdansan"
+        }
+      ],
+      "staffPhrase": {
+        "ko": "이 열차 올림픽공원역에 가나요?",
+        "en": "Does this train go to Olympic Park Station?"
+      },
+      "line": {
+        "id": "5",
+        "name": {
+          "ko": "5호선",
+          "en": "Line 5"
+        },
+        "color": "#996CAC"
+      },
+      "station": {
+        "ko": "청구",
+        "en": "Cheonggu"
+      },
+      "trainDestination": {
+        "ko": "마천",
+        "en": "Macheon"
+      },
+      "firstStop": {
+        "ko": "신금호",
+        "en": "Singeumho"
+      },
+      "anchor": {
+        "lat": 37.5602,
+        "lng": 127.0138
+      },
+      "pathIndex": 4,
+      "advance": "manual",
+      "signCheck": {
+        "stepId": "s09",
+        "kind": "board",
+        "line": {
+          "id": "5",
+          "name": {
+            "ko": "5호선",
+            "en": "Line 5"
+          },
+          "color": "#996CAC"
+        },
+        "atStation": {
+          "ko": "청구",
+          "en": "Cheonggu"
+        },
+        "follow": [
+          {
+            "ko": "마천",
+            "en": "Macheon"
+          }
+        ],
+        "avoid": [
+          {
+            "ko": "하남검단산",
+            "en": "Hanam Geomdansan"
+          },
+          {
+            "ko": "방화",
+            "en": "Banghwa"
+          }
+        ],
+        "evidenceEn": "Line 5 splits after 강동 Gangdong. 올림픽공원 Olympic Park is on the 마천 Macheon branch, so only trains bound for 마천 stop there."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s10",
+      "index": 10,
+      "kind": "ride",
+      "titleEn": "Ride 13 stops to 올림픽공원 Olympic Park",
+      "instructionEn": "Stay on until 올림픽공원 Olympic Park.",
+      "lookFor": [
+        {
+          "ko": "올림픽공원",
+          "en": "Olympic Park"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "올림픽공원역에서 내려야 해요. 몇 정거장 남았어요?",
+        "en": "I need to get off at Olympic Park. How many stops are left?"
+      },
+      "line": {
+        "id": "5",
+        "name": {
+          "ko": "5호선",
+          "en": "Line 5"
+        },
+        "color": "#996CAC"
+      },
+      "stopsTotal": 13,
+      "alightAt": {
+        "ko": "올림픽공원",
+        "en": "Olympic Park"
+      },
+      "anchor": {
+        "lat": 37.5162,
+        "lng": 127.1309
+      },
+      "pathIndex": 6,
+      "advance": "manual",
+      "dataGaps": []
+    },
+    {
+      "id": "s11",
+      "index": 11,
+      "kind": "exit",
+      "titleEn": "Leave by Exit 3",
+      "instructionEn": "Tap your card at the gate again and follow signs to Exit 3.",
+      "lookFor": [
+        {
+          "ko": "나가는 곳",
+          "en": "Way out"
+        },
+        {
+          "ko": "3번 출구",
+          "en": "Exit 3"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "3번 출구가 어디예요?",
+        "en": "Where is Exit 3?"
+      },
+      "station": {
+        "ko": "올림픽공원",
+        "en": "Olympic Park"
+      },
+      "exitNo": "3",
+      "anchor": {
+        "lat": 37.5163,
+        "lng": 127.1307
+      },
+      "pathIndex": 7,
+      "advance": "geofence",
+      "radiusM": 40,
+      "signCheck": {
+        "stepId": "s11",
+        "kind": "exit",
+        "line": {
+          "id": "5",
+          "name": {
+            "ko": "5호선",
+            "en": "Line 5"
+          },
+          "color": "#996CAC"
+        },
+        "atStation": {
+          "ko": "올림픽공원",
+          "en": "Olympic Park"
+        },
+        "follow": [
+          {
+            "ko": "3번 출구",
+            "en": "Exit 3"
+          }
+        ],
+        "avoid": [],
+        "evidenceEn": "KSPO DOME venue data recommends Exit 3 at 올림픽공원 Olympic Park."
+      },
+      "dataGaps": []
+    },
+    {
+      "id": "s12",
+      "index": 12,
+      "kind": "walk",
+      "titleEn": "Walk to KSPO DOME",
+      "instructionEn": "Walk about 7 minutes into Olympic Park toward KSPO DOME.",
+      "lookFor": [
+        {
+          "ko": "KSPO DOME",
+          "en": "KSPO DOME"
+        },
+        {
+          "ko": "체조경기장",
+          "en": "Gymnastics Arena"
+        }
+      ],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "KSPO DOME(체조경기장)이 어디예요?",
+        "en": "Where is KSPO DOME (Gymnastics Arena)?"
+      },
+      "anchor": {
+        "lat": 37.5194,
+        "lng": 127.1272
+      },
+      "pathIndex": 9,
+      "advance": "geofence",
+      "radiusM": 80,
+      "dataGaps": []
+    },
+    {
+      "id": "s13",
+      "index": 13,
+      "kind": "arrive",
+      "titleEn": "You're at KSPO DOME",
+      "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+      "lookFor": [],
+      "avoid": [],
+      "staffPhrase": {
+        "ko": "KSPO DOME 입구가 어디예요?",
+        "en": "Where is the KSPO DOME entrance?"
+      },
+      "anchor": {
+        "lat": 37.5194,
+        "lng": 127.1272
+      },
+      "pathIndex": 9,
+      "advance": "manual",
+      "dataGaps": []
+    }
+  ],
+  "provider": {
+    "name": "mock",
+    "fetchedAt": "2026-12-12T16:05:00+09:00"
+  },
+  "criteria": [
+    "fastest",
+    "least_walking"
+  ],
+  "alternatives": [
+    {
+      "id": "route-mock-transfer-bus",
+      "venueId": "kspo-dome",
+      "origin": {
+        "label": "Itaewon Station",
+        "location": {
+          "lat": 37.5345,
+          "lng": 126.9946
+        },
+        "source": "search"
+      },
+      "createdAt": "2026-12-12T16:05:00+09:00",
+      "summary": {
+        "totalMinutes": 68,
+        "transfers": 0,
+        "walkMeters": 750,
+        "lines": [],
+        "mode": "bus"
+      },
+      "path": [
+        {
+          "lat": 37.5345,
+          "lng": 126.9946
+        },
+        {
+          "lat": 37.5343,
+          "lng": 126.995
+        },
+        {
+          "lat": 37.52575,
+          "lng": 127.05850000000001
+        },
+        {
+          "lat": 37.5172,
+          "lng": 127.122
+        },
+        {
+          "lat": 37.518,
+          "lng": 127.125
+        },
+        {
+          "lat": 37.5194,
+          "lng": 127.1272
+        }
+      ],
+      "steps": [
+        {
+          "id": "s00",
+          "index": 0,
+          "kind": "walk",
+          "titleEn": "Walk to the Itaewon Station bus stop",
+          "instructionEn": "Walk about 100 m to the Itaewon Station bus stop.",
+          "lookFor": [
+            {
+              "ko": "이태원역",
+              "en": "Itaewon Station"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "이태원역 버스 정류장이 어디예요?",
+            "en": "Where is the Itaewon Station bus stop?"
+          },
+          "station": {
+            "ko": "이태원역",
+            "en": "Itaewon Station"
+          },
+          "anchor": {
+            "lat": 37.5343,
+            "lng": 126.995
+          },
+          "pathIndex": 1,
+          "advance": "geofence",
+          "radiusM": 30,
+          "dataGaps": []
+        },
+        {
+          "id": "s01",
+          "index": 1,
+          "kind": "bus_stop",
+          "titleEn": "Go to the Itaewon Station bus stop",
+          "instructionEn": "Wait at the stop named 이태원역 Itaewon Station.",
+          "lookFor": [
+            {
+              "ko": "이태원역",
+              "en": "Itaewon Station"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "이태원역 버스 정류장이 어디예요?",
+            "en": "Where is the Itaewon Station bus stop?"
+          },
+          "station": {
+            "ko": "이태원역",
+            "en": "Itaewon Station"
+          },
+          "stopsTotal": 31,
+          "alightAt": {
+            "ko": "올림픽공원",
+            "en": "Olympic Park"
+          },
+          "anchor": {
+            "lat": 37.5343,
+            "lng": 126.995
+          },
+          "pathIndex": 1,
+          "advance": "geofence",
+          "radiusM": 30,
+          "dataGaps": []
+        },
+        {
+          "id": "s02",
+          "index": 2,
+          "kind": "transit_card",
+          "titleEn": "Get your transit card ready",
+          "instructionEn": "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+          "lookFor": [
+            {
+              "ko": "교통카드",
+              "en": "Transit card"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "교통카드는 어디서 사거나 충전해요?",
+            "en": "Where can I buy or top up a transit card?"
+          },
+          "station": {
+            "ko": "이태원역",
+            "en": "Itaewon Station"
+          },
+          "anchor": {
+            "lat": 37.5343,
+            "lng": 126.995
+          },
+          "pathIndex": 1,
+          "advance": "manual",
+          "dataGaps": []
+        },
+        {
+          "id": "s03",
+          "index": 3,
+          "kind": "bus_board",
+          "titleEn": "Take bus 3414",
+          "instructionEn": "Get on this bus and tap your card.",
+          "lookFor": [
+            {
+              "ko": "3414",
+              "en": "3414"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "이 버스 올림픽공원 가요?",
+            "en": "Does this bus go to Olympic Park?"
+          },
+          "station": {
+            "ko": "이태원역",
+            "en": "Itaewon Station"
+          },
+          "stopsTotal": 31,
+          "alightAt": {
+            "ko": "올림픽공원",
+            "en": "Olympic Park"
+          },
+          "buses": [
+            {
+              "name": "3414",
+              "type": "지선"
+            }
+          ],
+          "anchor": {
+            "lat": 37.5343,
+            "lng": 126.995
+          },
+          "pathIndex": 1,
+          "advance": "manual",
+          "dataGaps": []
+        },
+        {
+          "id": "s04",
+          "index": 4,
+          "kind": "bus_ride",
+          "titleEn": "Ride 31 stops to Olympic Park",
+          "instructionEn": "Stay on for 31 stops and get off at 올림픽공원 Olympic Park. Tap your card again when you get off.",
+          "lookFor": [
+            {
+              "ko": "올림픽공원",
+              "en": "Olympic Park"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "올림픽공원에서 내려요. 알려 주세요.",
+            "en": "I get off at Olympic Park. Please tell me when."
+          },
+          "station": {
+            "ko": "이태원역",
+            "en": "Itaewon Station"
+          },
+          "stopsTotal": 31,
+          "alightAt": {
+            "ko": "올림픽공원",
+            "en": "Olympic Park"
+          },
+          "buses": [
+            {
+              "name": "3414",
+              "type": "지선"
+            }
+          ],
+          "anchor": {
+            "lat": 37.5172,
+            "lng": 127.122
+          },
+          "pathIndex": 3,
+          "advance": "geofence",
+          "radiusM": 30,
+          "dataGaps": []
+        },
+        {
+          "id": "s05",
+          "index": 5,
+          "kind": "walk",
+          "titleEn": "Walk to KSPO DOME",
+          "instructionEn": "Walk about 5 minutes into Olympic Park toward KSPO DOME.",
+          "lookFor": [
+            {
+              "ko": "KSPO DOME",
+              "en": "KSPO DOME"
+            },
+            {
+              "ko": "체조경기장",
+              "en": "Gymnastics Arena"
+            }
+          ],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "KSPO DOME(체조경기장)이 어디예요?",
+            "en": "Where is KSPO DOME (Gymnastics Arena)?"
+          },
+          "anchor": {
+            "lat": 37.5194,
+            "lng": 127.1272
+          },
+          "pathIndex": 5,
+          "advance": "geofence",
+          "radiusM": 80,
+          "dataGaps": []
+        },
+        {
+          "id": "s06",
+          "index": 6,
+          "kind": "arrive",
+          "titleEn": "You're at KSPO DOME",
+          "instructionEn": "Ask about restrooms, the fan club booth, or MD.",
+          "lookFor": [],
+          "avoid": [],
+          "staffPhrase": {
+            "ko": "KSPO DOME 입구가 어디예요?",
+            "en": "Where is the KSPO DOME entrance?"
+          },
+          "anchor": {
+            "lat": 37.5194,
+            "lng": 127.1272
+          },
+          "pathIndex": 5,
+          "advance": "manual",
+          "dataGaps": []
+        }
+      ],
+      "provider": {
+        "name": "mock",
+        "fetchedAt": "2026-12-12T16:05:00+09:00"
+      },
+      "criteria": [
+        "fewest_transfers"
+      ]
+    }
+  ]
+}

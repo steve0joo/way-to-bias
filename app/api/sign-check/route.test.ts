@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LlmError, type CallClaudeJsonArgs } from "@/lib/llm/claude";
 import bothListedMock from "@/mocks/sign-check.both_listed.json";
+import exitMock from "@/mocks/sign-check.exit.json";
 import followMock from "@/mocks/sign-check.follow.json";
+import transferMock from "@/mocks/sign-check.transfer.json";
 import route from "@/mocks/route.gwanghwamun-kspo.json";
 import type { SignCheckTarget } from "@/types/contracts";
 import { POST } from "./route";
@@ -56,6 +58,16 @@ describe("MOCK_MODE", () => {
 
   it("serves the both_listed mock", async () => {
     expect(await (await POST(signRequest(validBody(), "?mock=both_listed"))).json()).toEqual(bothListedMock);
+  });
+
+  it("serves the exit sign mock for ?mock=exit", async () => {
+    const body = await (await POST(new Request("http://localhost/api/sign-check?mock=exit", { method: "POST" }))).json();
+    expect(body).toEqual(exitMock);
+  });
+
+  it("serves the transfer sign mock for ?mock=transfer", async () => {
+    const body = await (await POST(new Request("http://localhost/api/sign-check?mock=transfer", { method: "POST" }))).json();
+    expect(body).toEqual(transferMock);
   });
 
   it("returns 502 for ?mock=error", async () => {
