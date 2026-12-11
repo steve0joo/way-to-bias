@@ -1108,6 +1108,20 @@ describe("buildRoute: 화면 시안 값과 단계 제목 (ADR-030)", () => {
     expect(one(route, "transit_card").titleEn).toBe("Get your card ready");
   });
 
+  it("교통카드 단계 안내는 결제 안내에 있는 사실만 말하고 How to pay로 넘긴다", () => {
+    const subway = one(hongdaeGocheok(), "transit_card").instructionEn;
+    const bus = one(busRoute(14), "transit_card").instructionEn;
+    expect(subway).toBe(
+      "Tap your card at the gate. No card? A single-journey ticket works on the subway only. See How to pay.",
+    );
+    expect(bus).toBe(
+      "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
+    );
+    for (const text of [subway, bus]) {
+      expect(text).not.toMatch(/English menu|at the machine|don't sell|convenience/);
+    }
+  });
+
   it("갈아타는 길의 걷는 단계 제목: 정류장은 stop, 역은 Station", () => {
     const toBus = busRoute(5).steps[5];
     expect(toBus.titleEn).toBe(`Walk to ${toBus.station!.en} stop`);

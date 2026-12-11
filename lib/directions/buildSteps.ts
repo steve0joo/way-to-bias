@@ -423,7 +423,8 @@ export function buildRoute(input: BuildRouteInput): Route {
       out.push({
         kind: "transit_card",
         titleEn: "Get your card ready",
-        instructionEn: "Tap a T-money card at the gate. No card? Buy a single-journey ticket at the machine (English menu).",
+        instructionEn:
+          "Tap your card at the gate. No card? A single-journey ticket works on the subway only. See How to pay.",
         lookFor: [
           { ko: "승차권 발매기", en: "Ticket machine" },
           { ko: "교통카드 충전", en: "Card top-up" },
@@ -620,7 +621,7 @@ export function buildRoute(input: BuildRouteInput): Route {
         kind: "transit_card",
         titleEn: "Get your card ready",
         instructionEn:
-          "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+          "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
         lookFor: [{ ko: "교통카드", en: "Transit card" }],
         avoid: [],
         staffPhrase: { ko: "교통카드는 어디서 사거나 충전해요?", en: "Where can I buy or top up a transit card?" },
