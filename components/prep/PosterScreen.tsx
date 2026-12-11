@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { UploadDropzone } from "@/components/ui/UploadDropzone";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
-import { resizeImage, UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
+import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
 import { isAllowedNoticeUrl } from "@/lib/notice/client";
 import { getVenue, VENUES } from "@/lib/venues";
 import type { ApiError, ImageInput, PosterReadResult, VenueId } from "@/types/contracts";
+import { preparePoster } from "./posterImage";
 
 export type PosterScreenProps = {
   onConfirmed(venueId: VenueId, poster: PosterReadResult, noticeUrl?: string): void;
@@ -47,7 +48,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   async function onFile(file: File) {
     let image: ImageInput;
     try {
-      image = await resizeImage(file);
+      image = await preparePoster(file);
     } catch {
       setView({ kind: "idle", message: UNSUPPORTED_IMAGE_MESSAGE });
       return;
