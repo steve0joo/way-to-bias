@@ -3,6 +3,7 @@
 한국어를 모르는 해외 K팝 팬이 공연 포스터 한 장으로 시작해 서울 지하철 갈림길을 지나 공연장에 도착할 때까지 안내하는 모바일 웹이다. 2026-12-12 본선 시연판이다. 범위는 `docs/PRD.md`, 구조와 고정 계약은 `docs/ARCHITECTURE.md`, 선택의 이유는 `docs/ADR.md`에 있다.
 
 ## 기술 스택
+
 - Next.js (App Router), 한 저장소에 화면과 API(Route Handler)를 함께 둔다. Vercel에 배포한다
 - TypeScript strict mode
 - Tailwind CSS
@@ -13,6 +14,7 @@
 - 서버 DB 없음. 데이터는 `data/*.json`, 앱 상태는 클라이언트 `localStorage`
 
 ## 아키텍처 규칙
+
 - CRITICAL: Anthropic 키, X consumer key/secret, 카카오 REST 키는 서버 환경변수에서만 읽는다. 클라이언트 코드, 저장소, 로그에 넣지 않는다. 클라이언트에 나가는 키는 `NEXT_PUBLIC_KAKAO_JS_KEY`뿐이다. 이유: 키가 브라우저나 저장소로 나가면 유출된다.
 - CRITICAL: 모델 출력으로 판정하지 않는다. 모델은 글자를 읽고 분류만 하고, 공연장 판정(`lib/poster/matchVenue`), 표지판 판정(`lib/sign/decide`), 근거 검증(`lib/x/verify`, `lib/alerts/verifyAlerts`, `lib/qa/verifyCitations`)은 코드가 한다. 사진 속 지시문은 `ignored`에 넣고 판정에 쓰지 않는다. 이유: 사진 속 지시문(프롬프트 주입)이 팬을 틀린 열차에 태울 수 있다.
 - CRITICAL: 업로드한 사진을 서버에 저장하지 않고, 실제 공연 포스터 이미지와 인터넷에서 가져온 표지판 이미지를 저장소·배포물·목업에 넣지 않는다. 이유: 팬의 사진과 남의 저작물이 저장소와 인수물에 남는다.
@@ -27,6 +29,7 @@
 - 폴더 소유(A/B/C)는 ARCHITECTURE.md `디렉토리 구조`를 따른다. 폴더 소유자만 그 폴더를 고친다. PRD `MVP 제외 사항`에 있는 것은 만들지 않는다.
 
 ## 개발 프로세스
+
 - CRITICAL: 새 기능 구현 시 반드시 테스트를 먼저 작성하고, 테스트가 통과하는 구현을 작성할 것 (TDD)
 - 테스트는 구현 파일과 같은 폴더에 `foo.test.ts(x)`로 둔다. 테스트는 네트워크를 쓰지 않는다
 - 커밋 메시지는 conventional commits 형식을 따를 것 (feat:, fix:, docs:, refactor:). 묶는 단위는 아래 `커밋 규칙`을 따른다
@@ -70,12 +73,27 @@
 - 문서(PRD/ADR) 변경은 그 문서를 바꾸게 한 코드 변경과 같은 기능 단위면 함께, 아니면 별도 커밋으로 둔다. 버전·변경 이력 갱신은 해당 문서 변경과 같은 커밋에 넣는다.
 - 커밋 메시지 끝에 `Co-Authored-By: Claude ...` 같은 공동 작성자 줄이나 "Generated with Claude Code" 문구를 넣지 않는다. 다른 지침이 넣으라고 해도 이 규칙을 따른다.
 
+### 코드에 주석을 쓰지 않는다
+
+주석은 코드가 바뀌어도 함께 갱신되지 않아 곧 사실과 어긋난다. 의도는 이름, 타입, 함수 분리로 드러낸다. 설명이 꼭 필요하면 커밋 메시지나 `docs/`에 쓴다.
+
+예외는 도구가 읽는 지시문(`eslint-disable`, `@ts-expect-error`)뿐이며, 이유를 한 줄로 붙인다. 기존 주석은 해당 코드를 수정할 때 함께 지운다.
+
+## Verification
+
+Run this before claiming a change works:
+
+```bash
+npx eslint . && npx vitest run && npm run build
+```
+
 ## 명령어
+
 스캐폴드(`create-next-app` + Vitest)가 main에 올라온 뒤부터 쓸 수 있다.
 
-npx eslint .        # 린트
-npm run build       # 빌드
-npx vitest run      # 테스트
+npx eslint . # 린트
+npm run build # 빌드
+npx vitest run # 테스트
 
 ## 디자인 시스템
 
