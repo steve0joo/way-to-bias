@@ -86,8 +86,12 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 | **B** 경로·표지판 | `/api/places`, `/api/directions`, `/api/sign-check`와 그 로직, `data/lines`. 화면은 만들지 않는다 | 픽스처 녹화·영문 역명 → `data/lines/seoul.json` + `lib/lines/direction` → `lib/directions/parseKakao` → `exitFromGuidance` → `buildSteps` → `lib/sign/normalize` → `decide`(순수) → `readSign` → `/api/sign-check` → `/api/places` → 실제 표지판 이미지로 판정 확인 | 화면, 공연장 데이터(읽기만), `lib/llm/claude.ts`(가져다 쓰기만) |
 | **C** 셸·지도·이동 화면 | 스캐폴드와 배포, 앱 흐름, 공용 UI, 카카오맵(파란 점·부채꼴), GPS와 Simulated walk, 단계 카드, 표지판 촬영 시트, `lib/image/resize`(A도 씀), `lib/mock` | 스캐폴드 → `lib/state` → `lib/geo` + `lib/sim` → `components/ui` + `StepCard` + `NavigateScreen` → `KakaoMap` + `BlueDot` + `lib/heading` → GPS·시뮬레이션 연결 → `OriginScreen` + `SignCheckSheet` + `DemoMenu` | A·B의 API 구현과 로직. 스텁은 C가 만들지만 소유자가 가져간 뒤에는 고치지 않는다 |
 
-스캐폴드(C, 09:15–09:50)가 만드는 것:
+스캐폴드가 만드는 것 (1~2번은 B가 2026-12-11에 main에 올렸다. 3~6번은 C가 만든다):
 1. `create-next-app`(TypeScript, App Router, Tailwind, ESLint), `strict: true`. Vitest + `@testing-library/react` + jsdom.
+   - 올라간 버전: Next.js 16.5.1, React 19.3.1, Tailwind 4.3.3, Vitest 5.1.2, `@anthropic-ai/sdk` 1.20. Next.js 16은 이전 버전과 다른 곳이 많다. 코드를 쓰기 전에 `AGENTS.md`가 가리키는 `node_modules/next/dist/docs/`를 본다.
+   - Vitest 설정은 `vitest.config.mts`다 (환경 jsdom, `@/` 별칭은 저장소 맨 위). 대상은 `**/*.test.ts(x)`.
+   - `npm run build`의 타입 검사는 테스트 파일을 보지 않는다 (`tsconfig.json`의 `exclude`). 테스트 파일의 타입 오류는 빌드를 막지 않는다.
+   - `app/layout.tsx`, `app/page.tsx`는 `create-next-app`이 만든 기본 화면 그대로다. C가 앱 셸로 바꾼다.
 2. `types/contracts.ts`(이 문서의 TypeScript 블록을 순서대로). `mocks/*.json`은 이미 있는 파일을 그대로 쓴다.
 3. `lib/mock/serveMock.ts` + 테스트. API 스텁 7개는 `serveMock`만 부르고, 각 `route.test.ts`는 "`MOCK_MODE`에서 목업 모양을 돌려준다" 하나를 둔다.
 4. A 소유 화면 스텁 4개(`PosterScreen`, `AccountScreen`, `ArrivalScreen`, `AlertBanner`): props는 계약 그대로, 목업 데이터로 콜백을 부르는 버튼 하나. `lib/llm/claude.ts`는 만들지 않는다.
@@ -113,9 +117,9 @@ tests/fixtures/<영역>/*.json   # 외부 API 응답 샘플. 테스트 전용. �
 
 | 역할 | main에 있는 것 | 하는 중 | 기획과 달라진 점, 다른 사람이 알아야 할 것 | 갱신 |
 |---|---|---|---|---|
-| A | `lib/llm/claude.ts` + 테스트 (PR #2) | | | 2026-12-11 21:00 (B가 main을 보고 적음) |
-| B | 없음 | step 설계. 다른 사람 산출물이 필요 없는 순수 로직부터 한다: `lib/sign/normalize` → `data/lines` + `lib/lines/direction` → `lib/sign/decide` → `lib/directions`(파싱·단계) → `lib/sign/readSign` | 테스트를 돌리려면 스캐폴드 1~2번(프로젝트 설정 + Vitest, `types/contracts.ts`)이 main에 있어야 한다. 누가 올릴지 정해지지 않았다 | 2026-12-11 21:10 |
-| C | 스캐폴드 없음 (`package.json`, `types/contracts.ts`, API 스텁 없음) | | | 2026-12-11 21:00 (B가 main을 보고 적음) |
+| A | `lib/llm/claude.ts` + 테스트 (PR #2) | | `npx eslint .`가 `lib/llm/claude.ts`와 그 테스트의 `any` 9곳에서 실패한다. `lib/llm/claude.test.ts` 49행은 strict 타입 오류(`err`가 `unknown`)다. B는 A의 파일을 고치지 않았다 | 2026-12-11 21:25 (B가 main을 보고 적음) |
+| B | 스캐폴드 1~2번: 프로젝트 설정, Vitest, `types/contracts.ts` | step 설계. 다른 사람 산출물이 필요 없는 순수 로직부터 한다: `lib/sign/normalize` → `data/lines` + `lib/lines/direction` → `lib/sign/decide` → `lib/directions`(파싱·단계) → `lib/sign/readSign` | 스캐폴드 1~2번을 C 대신 B가 올렸다. `@types/node`는 Vitest 5가 요구해 22로 올렸다 | 2026-12-11 21:25 |
+| C | 없음. 스캐폴드 3~6번(`lib/mock/serveMock`, API 스텁 7개, 화면 스텁 4개, `.env.example`, Vercel 배포)이 남아 있다 | | | 2026-12-11 21:25 (B가 main을 보고 적음) |
 
 ## 패턴 (required)
 
@@ -682,7 +686,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | 표지판 사진 판독 — Claude가 글자·역할·화살표를 읽는다 | 모델이 판정까지 | — | 실제 역에서 폰으로 찍은 사진으로는 확인하지 못함. 글자와 화살표를 맞게 짝짓는지도 미확인. 이전 기획 구현에서는 합성 표지 사진 3장을 2~4초에 읽고 지시문을 가려냈다 (2026-12-10) | 미확인 (구글에서 찾은 실제 표지판 이미지 10장 이상으로 다섯 판정 확인. 폰으로 현장에서 찍은 조건은 확인하지 않는다) |
 | X 수집 — X API v2 앱 전용 Bearer (ADR-012) | xAI `x_search`, Xquik, Bird | 팀이 X consumer key/secret을 확보 (2026-12-11) | 사용자 조회·타임라인은 배지·팔로워·원문·`created_at`을 구조화해서 준다. 사용자 검색(`/2/users/search`) 권한과 크레딧 단가는 접근 등급에 따라 다름 | 미확인 (12/11 09:15 호출로 확인) |
 | 지도 — 카카오맵 JS SDK | (의도 문서로 고정) | 개발자 문서 | 사용 설정 ON, JavaScript SDK 도메인 등록 필요. Web SDK 일 300,000건 무료(첫 앱). CustomOverlay·Polyline 있음. 지도 회전 공식 지원 확인 못 함 | 확인함 (부채꼴 회전 방식은 추정) |
-| 프레임워크 — Next.js + Vercel | Vite + FastAPI | — | 한 저장소·한 배포, HTTPS 고정 도메인. 버전은 스캐폴드 때 기록 | 미확인 (버전) |
+| 프레임워크 — Next.js + Vercel | Vite + FastAPI | 스캐폴드 뒤 `npm run build`, `npx vitest run` (2026-12-11) | 한 저장소·한 배포, HTTPS 고정 도메인. Next.js 16.5.1에서 빌드와 테스트가 통과한다 | 확인함 (Vercel 배포는 미확인) |
 
 ### 나머지 전제
 
