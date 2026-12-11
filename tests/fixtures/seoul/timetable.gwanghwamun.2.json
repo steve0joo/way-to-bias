@@ -1,0 +1,68 @@
+{
+  "SearchSTNTimeTableByIDService": {
+    "list_total_count": 3,
+    "RESULT": {
+      "CODE": "INFO-000",
+      "MESSAGE": "정상 처리되었습니다"
+    },
+    "row": [
+      {
+        "LINE_NUM": "05호선",
+        "FR_CODE": "",
+        "STATION_CD": "T-5-533",
+        "STATION_NM": "광화문",
+        "TRAIN_NO": "T-B01",
+        "ARRIVETIME": "06:10:30",
+        "LEFTTIME": "06:11:00",
+        "ORIGINSTATION": "",
+        "DESTSTATION": "",
+        "SUBWAYSNAME": "마천",
+        "SUBWAYENAME": "방화",
+        "WEEK_TAG": "1",
+        "INOUT_TAG": "2",
+        "FL_FLAG": "",
+        "DESTSTATION2": "",
+        "EXPRESS_YN": "G",
+        "BRANCH_LINE": ""
+      },
+      {
+        "LINE_NUM": "05호선",
+        "FR_CODE": "",
+        "STATION_CD": "T-5-533",
+        "STATION_NM": "광화문",
+        "TRAIN_NO": "T-B02",
+        "ARRIVETIME": "06:20:30",
+        "LEFTTIME": "06:21:00",
+        "ORIGINSTATION": "",
+        "DESTSTATION": "",
+        "SUBWAYSNAME": "마천",
+        "SUBWAYENAME": "방화",
+        "WEEK_TAG": "1",
+        "INOUT_TAG": "2",
+        "FL_FLAG": "",
+        "DESTSTATION2": "",
+        "EXPRESS_YN": "G",
+        "BRANCH_LINE": ""
+      },
+      {
+        "LINE_NUM": "05호선",
+        "FR_CODE": "",
+        "STATION_CD": "T-5-533",
+        "STATION_NM": "광화문",
+        "TRAIN_NO": "T-B03",
+        "ARRIVETIME": "06:30:30",
+        "LEFTTIME": "06:31:00",
+        "ORIGINSTATION": "",
+        "DESTSTATION": "",
+        "SUBWAYSNAME": "하남검단산",
+        "SUBWAYENAME": "방화",
+        "WEEK_TAG": "1",
+        "INOUT_TAG": "2",
+        "FL_FLAG": "",
+        "DESTSTATION2": "",
+        "EXPRESS_YN": "G",
+        "BRANCH_LINE": ""
+      }
+    ]
+  }
+}
