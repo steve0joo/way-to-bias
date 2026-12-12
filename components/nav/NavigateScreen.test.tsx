@@ -321,6 +321,13 @@ describe("NavigateScreen", () => {
     expect(more.className).toContain("min-w-touch");
   });
 
+  it("draws Ask staff and More without an outline", () => {
+    setup(0);
+    for (const name of ["Ask staff", "More"]) {
+      expect(screen.getByRole("button", { name }).className).toContain("border-transparent");
+    }
+  });
+
   it("puts the walking fact in the same row as Ask staff and More", () => {
     setup(0);
     const fact = screen.getByText(/^About /);
