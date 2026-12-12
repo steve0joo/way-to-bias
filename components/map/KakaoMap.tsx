@@ -32,9 +32,16 @@ function panToPoint({ kakao, map }: LoadedMap, point: LatLng): void {
   map.panTo(new kakao.maps.LatLng(point.lat, point.lng));
 }
 
-function anchorPoint(isCurrent: boolean): HTMLDivElement {
+function anchorPoint(isCurrent: boolean, label?: string): HTMLDivElement {
   const point = document.createElement("div");
   point.dataset.point = isCurrent ? "current" : "step";
+  if (label !== undefined) {
+    point.textContent = label;
+    point.className = isCurrent
+      ? "flex size-section items-center justify-center rounded-full border-2 border-surface bg-primary text-label-md font-semibold text-on-primary"
+      : "flex size-section items-center justify-center rounded-full border-2 border-primary bg-surface text-label-md font-semibold text-primary";
+    return point;
+  }
   point.className = isCurrent
     ? "size-4 rounded-full border-2 border-surface bg-primary"
     : "size-2 rounded-full border border-surface bg-on-surface-variant";
@@ -44,13 +51,17 @@ function anchorPoint(isCurrent: boolean): HTMLDivElement {
 export function KakaoMap({
   segments,
   anchors,
+  anchorLabels,
   currentAnchor,
+  centerOn = "me",
   me,
   fit,
 }: {
   segments: PathSegment[];
   anchors: LatLng[];
+  anchorLabels?: string[];
   currentAnchor: number;
+  centerOn?: "me" | "anchor";
   me: MapMe | null;
   fit?: "route";
 }) {
@@ -58,7 +69,8 @@ export function KakaoMap({
   const [failed, setFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const focus = me?.position ?? anchors[currentAnchor] ?? anchors[0] ?? SEOUL_CITY_HALL;
+  const chosen = anchors[currentAnchor];
+  const focus = (centerOn === "anchor" ? chosen : undefined) ?? me?.position ?? chosen ?? anchors[0] ?? SEOUL_CITY_HALL;
   const focusRef = useRef(focus);
   const fitRoute = fit === "route";
   const reapplyViewRef = useRef<(target: LoadedMap) => void>(() => {});
@@ -115,14 +127,14 @@ export function KakaoMap({
         new kakao.maps.CustomOverlay({
           map,
           position: new kakao.maps.LatLng(anchor.lat, anchor.lng),
-          content: anchorPoint(index === currentAnchor),
+          content: anchorPoint(index === currentAnchor, anchorLabels?.[index]),
           xAnchor: 0.5,
           yAnchor: 0.5,
           zIndex: index === currentAnchor ? 2 : 1,
         }),
     );
     return () => points.forEach((point) => point.setMap(null));
-  }, [loaded, anchors, currentAnchor]);
+  }, [loaded, anchors, anchorLabels, currentAnchor]);
 
   const focusLat = focus.lat;
   const focusLng = focus.lng;

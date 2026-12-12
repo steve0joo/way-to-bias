@@ -17,6 +17,7 @@ import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
 import { Marker, MarkerContent } from "@/components/ui/Marker";
+import { ChoiceItem, ChoiceItemContent, ChoiceItemDescription, ChoiceItemGroup, ChoiceItemMedia, ChoiceItemTitle } from "@/components/ui/ChoiceItem";
 import { QuickReplies } from "@/components/ui/QuickReplies";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { StepProgress } from "@/components/ui/StepProgress";
@@ -107,6 +108,20 @@ export default function DevUiPage() {
         </ChatBubble>
         <ChatComposer onSend={() => {}} placeholder="Ask about the venue…" />
       </Card>
+      <ChoiceItemGroup>
+        {[false, true].map((selected, i) => (
+          <ChoiceItem key={i} selected={selected}>
+            <div className="flex items-start gap-gutter-md p-gutter-md">
+              <ChoiceItemMedia>{i + 1}</ChoiceItemMedia>
+              <ChoiceItemContent>
+                <ChoiceItemTitle>{selected ? "Lockers" : "Restroom"}</ChoiceItemTitle>
+                <ChoiceItemDescription>Next to Gate 3 on the 1st floor</ChoiceItemDescription>
+              </ChoiceItemContent>
+            </div>
+          </ChoiceItem>
+        ))}
+      </ChoiceItemGroup>
+      <Separator />
       <StaffPhraseCard ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
       <StaffPhraseCard trigger="button" ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
       <Card className="flex flex-col gap-gutter-sm">
