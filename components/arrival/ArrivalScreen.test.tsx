@@ -18,17 +18,6 @@ vi.mock("@/components/prep/AccountScreen", () => ({
   ),
 }));
 
-const guideState = vi.hoisted(() => ({ status: "done" as "loading" | "asking" | "done" }));
-vi.mock("./ArrivalGuideThread", async () => {
-  const { useEffect } = await import("react");
-  return {
-    ArrivalGuideThread: ({ onStatus }: { onStatus?(s: string): void }) => {
-      useEffect(() => onStatus?.(guideState.status), [onStatus]);
-      return <p>guide card</p>;
-    },
-  };
-});
-
 import { ArrivalScreen } from "./ArrivalScreen";
 
 const subscription: Subscription = {
@@ -63,7 +52,6 @@ const grounded: QaAnswer = {
 
 afterEach(() => {
   cleanup();
-  guideState.status = "done";
   fetchApi.mockReset();
   savedAlerts.mockReset();
 });
@@ -84,10 +72,13 @@ const renderScreen = (over: Partial<Parameters<typeof ArrivalScreen>[0]> = {}) =
 };
 
 describe("ArrivalScreen", () => {
-  it("opens the chat by saying the fan has arrived, then the arrival guide", () => {
+  it("greets the fan without requesting a guide or showing staff cards", () => {
     renderScreen();
     const chat = screen.getByRole("log", { name: "Arrival chat" });
-    expect(chat.textContent).toMatch(/You're at KSPO DOME.*guide card/s);
+    expect(chat.textContent).toContain("You're at KSPO DOME");
+    expect(screen.getAllByText("Hello! If you have any questions regarding the performance venue, please feel free to ask.")).toHaveLength(1);
+    expect(screen.queryByText(/Show to staff|Anything else/i)).toBeNull();
+    expect(fetchApi).not.toHaveBeenCalled();
     expect(screen.getAllByTestId("chat-turn")[0].getAttribute("data-role")).toBe("assistant");
   });
 
@@ -125,22 +116,17 @@ describe("ArrivalScreen", () => {
     expect(Boolean(marker.compareDocumentPosition(screen.getByText(/You're at KSPO DOME/)) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
-  it("tells the fan what they can ask instead of offering question buttons", () => {
+  it.each([
+    ["Entrance", "How do I enter the venue?"],
+    ["Merch", "Where can I buy merch and what's available?"],
+    ["Restrooms", "Where is the nearest restroom?"],
+  ])("sends the %s shortcut and clears the suggestions", async (label, question) => {
+    fetchApi.mockResolvedValue(groundedReply);
     renderScreen();
-    const hint = screen.getByText("Anything else? Type your question below. I can help with:").closest("[data-testid=chat-turn]") as HTMLElement;
-    expect(hint.getAttribute("data-role")).toBe("assistant");
-    for (const topic of ["Ticket pickup", "Restrooms and lockers", "Fan club booth", "MD: where to buy and what's sold"]) {
-      expect(hint.textContent).toContain(topic);
-    }
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(fetchApi.mock.calls[0][1].body.messages).toEqual([{ role: "fan", text: question }]);
     expect(screen.queryByRole("group", { name: "Suggested questions" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Is there a locker?" })).toBeNull();
-    expect(screen.getByLabelText("Message").getAttribute("placeholder")).toBe("Ask about the venue…");
-  });
-
-  it("holds back the hint while the guide waits for an answer", () => {
-    guideState.status = "asking";
-    renderScreen();
-    expect(screen.queryByText("Anything else? Type your question below. I can help with:")).toBeNull();
+    await screen.findByText(grounded.answerEn);
     expect(screen.getByLabelText("Message")).toBeTruthy();
   });
 
@@ -230,7 +216,7 @@ describe("ArrivalScreen", () => {
     askByTyping("Is there a locker?");
     await screen.findByText("I don't have that in the venue info. Show this to staff:");
     const bubbles = screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"));
-    expect(bubbles).toEqual(["assistant", "assistant", "user", "assistant", "user", "assistant"]);
+    expect(bubbles).toEqual(["assistant", "user", "assistant", "user", "assistant"]);
     const thread = screen.getByRole("log", { name: "Arrival chat" });
     expect(thread.textContent).toMatch(/Where's the nearest restroom\?.*restroom on the left of Exit 3.*Is there a locker\?.*Show this to staff/s);
   });
@@ -256,7 +242,7 @@ describe("ArrivalScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByText(grounded.answerEn);
     expect(screen.queryByText("Couldn't answer right now.")).toBeNull();
-    expect(screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"))).toEqual(["assistant", "assistant", "user", "assistant"]);
+    expect(screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"))).toEqual(["assistant", "user", "assistant"]);
   });
 
   it("lists received alerts in the Alerts sheet", () => {
