@@ -132,7 +132,10 @@ export function NavigateScreen({
         destinationEn={destinationEn}
         onSee={() => setStage("overview")}
         onChangeOrigin={onChangeOrigin}
-        onSwitchRoute={onSwitchRoute}
+        onSwitchRoute={(index) => {
+          setPickFromGuide(false);
+          onSwitchRoute(index);
+        }}
         onBack={pickFromGuide ? () => setStage("guide") : undefined}
       />
     );

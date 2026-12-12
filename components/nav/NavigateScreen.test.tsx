@@ -285,6 +285,15 @@ describe("NavigateScreen", () => {
     expect(onStep).not.toHaveBeenCalled();
   });
 
+  it("drops Back once another route is picked so the new route is seen before it starts", () => {
+    const { onSwitchRoute } = setup(3);
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
+    fireEvent.click(radios[1]);
+    expect(onSwitchRoute).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
   it("has no Back on the route choice before the guide starts", () => {
     setup(0, "gps", route, "pick");
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
