@@ -509,7 +509,7 @@ export type PosterReadResult = {
   evidenceEn: string;           // 판정 근거 한 줄
   ignoredInstructions: string[];// 포스터 속 지시문. 판정에 쓰지 않는다
   suggestedAccountQuery: string | null;  // 공식 계정 검색 기본값
-  posterImageUrl?: string;      // 티켓 링크로 읽었을 때만. 그 페이지의 og:image(https). 서버는 저장하지 않는다 (ADR-038)
+  posterImageUrl?: string;      // 티켓 링크로 읽었을 때만. 그 페이지의 og:image(https). 서버는 저장하지 않는다 (ADR-039)
 };
 ```
 
@@ -1087,7 +1087,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `components/alerts/AlertBanner.tsx` | A | `{ subscription?: Subscription; pollSeconds?: number }` (구독한 뒤 셸이 헤더 바로 아래에 붙인다. 스스로 폴링한다. `pollSeconds` 기본값 60, 숨은 메뉴에서 30/60을 고른다) |
 | `components/nav/OriginScreen.tsx` | C | `{ venueId: VenueId; onRoute(origin: Origin, route: Route): void }` |
 | `components/nav/NavigateScreen.tsx` | C | `{ route: Route; stepIndex: number; mode: MoveMode; simSegmentSec: number; onStep(i: number): void; onMode(m: MoveMode): void; onArrived(): void; onChangeOrigin(): void; onSwitchRoute(index: number): void }` (props는 그대로다. 화면 안 상태로 경로 추천 → 전체 경로 → 단계 안내를 차례로 보인다. `stepIndex`가 0이면 경로 추천부터, 0보다 크면 단계 안내부터 연다. 경로 추천과 전체 경로에서는 GPS와 Simulated walk를 돌리지 않는다. 단계 안내의 "Routes"는 경로 추천으로, 첫 단계의 Back은 전체 경로로 돌아간다. Back/Next는 스크롤 영역 밖 아래에 고정한다. 목적지 이름은 `getVenue(route.venueId)`에서 읽는다) |
-| `components/nav/RoutePick.tsx` | C | `{ route: Route; order?: readonly string[]; destinationEn: string; onSee(): void; onChangeOrigin(): void; onSwitchRoute(index: number): void }` (경로 추천. `OtherRoutesSheet`를 대신한다. 맨 위 띠는 제목과 `Change start` 버튼, 그 아래 "출발지 → 공연장" 한 줄이다. 경로는 `radiogroup`이고 `order`(경로 `id`, `NavigateScreen`이 처음 받은 순서)대로 그린다. 구간은 `legShares`(`components/nav/routeSummary.ts`)가 준 비율로 시간에 비례한 막대를 그리고 그 아래에 걷기 분·지하철 노선·버스 번호를 모두 적는다. 따라가는 경로는 그 자리에서 짙은 카드와 ✓로 강조하고, 다른 경로를 고르면 `route.alternatives`의 그 순번으로 `onSwitchRoute`를 부른다 (ADR-040). `criteria`, `summary.totalMinutes·transfers·walkMeters·fareWon`을 보인다. `fareWon`이 없으면 요금 칸을 비운다) |
+| `components/nav/RoutePick.tsx` | C | `{ route: Route; order?: readonly string[]; destinationEn: string; onSee(): void; onChangeOrigin(): void; onSwitchRoute(index: number): void }` (경로 추천. `OtherRoutesSheet`를 대신한다. 맨 위 띠는 제목과 `Change start` 버튼, 그 아래 "출발지 → 공연장" 한 줄이다. 경로는 `radiogroup`이고 `order`(경로 `id`, `NavigateScreen`이 처음 받은 순서)대로 그린다. 구간은 `legShares`(`components/nav/routeSummary.ts`)가 준 비율로 시간에 비례한 막대를 그리고 그 아래에 걷기 분·지하철 노선·버스 번호를 모두 적는다. 따라가는 경로는 그 자리에서 짙은 카드와 ✓로 강조하고, 다른 경로를 고르면 `route.alternatives`의 그 순번으로 `onSwitchRoute`를 부른다 (ADR-041). `criteria`, `summary.totalMinutes·transfers·walkMeters·fareWon`을 보인다. `fareWon`이 없으면 요금 칸을 비운다) |
 | `components/nav/RouteOverview.tsx` | C | `{ route: Route; destinationEn: string; map: ReactNode; onStart(): void; onBack(): void }` (전체 경로. 위는 `KakaoMap fit="route"`, 아래는 `routeSummary.routeTimeline(route)`이 `steps`로 만든 구간 목록) |
 | `components/nav/StepCard.tsx` | C | `StepBand { step; total }`(색 띠·`n / total`·제목), `StepFoot { step; onCheckSign(); onHowToPay(); children? }`(사실 한 줄, Ask staff·How to pay·Check a sign. `dataGaps`가 있으면 직원용 문장을 앞세운다), `StepNav { nextDisabled; onBack(); onNext() }` |
 | `components/nav/StepScene.tsx` | C | `{ step: RouteStep; view: "map" \| "scene"; onView(v): void; map: ReactNode }` (단계 종류별 SVG 그림과 표지, `Map / You'll see` 전환. 그림은 `sceneArtData.tsx`에 있고 시안 SVG를 토큰 색으로 옮긴 것이다. `line`, `fromLine`, `exitNo`, `buses`, `stopsTotal`, `station`, `alightAt`만 채우고 `dataGaps`에 든 값은 그리지 않는다. `walk`와 `arrive`는 그림이 없어 지도만 보인다) |
