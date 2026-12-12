@@ -297,7 +297,7 @@ export type SignCheckResult = {
   verdict: SignVerdict;
   headlineEn: string;           // 판정별 고정 문구 (아래 표)
   readTexts: ReadText[];
-  evidence: { fromPhotoEn: string; fromRouteDataEn: string };
+  evidence: { fromRouteDataEn: string };
   ignored: { text: string; reasonEn: string }[];      // 화면에 "Ignored"로 표시
   nextActionEn: string;
   staffPhrase?: KoText;         // UNREADABLE, NO_TARGET, 오류일 때 필수

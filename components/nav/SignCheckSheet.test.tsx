@@ -98,7 +98,6 @@ describe("SignCheckSheet", () => {
       choosePhoto();
       await screen.findByText("This sign shows both ways");
       expect(screen.queryByText("From the photo")).toBeNull();
-      expect(screen.queryByText(bothListed.evidence.fromPhotoEn)).toBeNull();
       expect(screen.queryByTestId("read-text-0")).toBeNull();
       expect(screen.getByText("From route data")).toBeTruthy();
       expect(screen.getByText(bothListed.evidence.fromRouteDataEn)).toBeTruthy();

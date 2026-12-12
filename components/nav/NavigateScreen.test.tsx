@@ -294,6 +294,14 @@ describe("NavigateScreen", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
+  it("opens the signs again after coming back from the route choice", () => {
+    setup(3);
+    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+  });
+
   it("has no Back on the route choice before the guide starts", () => {
     setup(0, "gps", route, "pick");
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
