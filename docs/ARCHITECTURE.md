@@ -1116,7 +1116,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 - `OriginScreen`: 검색어는 `trim()`하고 비었으면 부르지 않는다. 검색은 제출(Enter, Search)할 때만 부른다. Search는 secondary 버튼이고 primary는 "Use my location" 하나다. 경로를 기다리는 동안 프리셋, 검색 결과, "Use my location"을 막는다. places 오류에 `staffPhrase`가 있으면 함께 보인다. 검색 결과의 `label`과 `labelKo`가 같으면 이름을 한 번만 보인다(지금은 한국어, B가 영어 이름을 넣으면 둘이 달라진다).
 - `NavigateScreen`(GPS 모드): arrive 단계에서 Next는 비활성이다. `onArrived`는 arrive 단계에 들어갈 때 한 번만 자동으로 불린다(StrictMode에서도 1회). 셸은 `onArrived`에서 이 화면을 내린다. GPS fix가 이전 단계의 geofence 안에 있으면 Back을 눌러도 곧바로 다음 단계로 돌아온다(`advanceByFix`를 `stepIndex`가 바뀔 때도 부르기 때문이다).
 - `NavigateScreen`(Simulated walk): `simulate`는 판정 단계(`signCheck`)에 들어가면 그 지점(`path[start]`)에서 멈추고 방향은 null이다. 마지막 단계에 들어가면 곧바로 `done`이고 위치는 `path[last.pathIndex]`다. 시계는 `mode`, `stepIndex`, `route`, `simSegmentSec` 중 하나가 바뀌면 다시 시작한다. 그래서 경로를 맞바꾸면 새 경로의 단계 0부터, 구간 시간을 바꾸면 지금 단계부터 다시 움직인다. `onStep`은 마지막으로 알린 단계와 다를 때만 부르고, 멈추거나 끝나면 interval을 멈춘다. 판정 시트는 연 단계에 묶여 GPS로 단계가 바뀌면 닫히고, 열 때마다 기억한 판정 결과를 비운다. Simulated walk에서 시트를 닫을 때 마지막 결과가 `FOLLOW`이면 다음 단계로 간다.
-- "Location is off"는 `denied`와 `unavailable`(geolocation 없음, HTTPS 아님)을 구분하지 않고 같은 문구다. 출발지 화면과 이동 화면 모두 그렇다. "Enable compass"는 모드와 관계없이 `needsPermission`이면 보인다.
+- 출발지 화면의 "Location is off"는 `denied`와 `unavailable`(geolocation 없음, HTTPS 아님)을 구분하지 않고 같은 문구다. 이동 화면에는 위치 안내 문구와 "Try Simulated walk" 버튼이 없다. Simulated walk 토글은 "Ask staff" 옆에 있고, 켜면 단계 그림이 아니라 지도를 보이며 걷는 동안 단계가 바뀌어도 지도를 유지한다. "Enable compass"는 모드와 관계없이 `needsPermission`이면 보인다.
 - `SignCheckSheet`: 결과의 직원용 문장은 `result.staffPhrase ?? props.staffPhrase`다(`FOLLOW`에서도 보인다). 오류 때는 `error.staffPhrase ?? props.staffPhrase`다. Retry는 같은 이미지를 다시 보낸다(`resizeImage` 1회). Retake·Close 뒤에 늦게 온 응답은 버리고, Close는 상태를 처음으로 되돌린다. `ignored` 목록에는 제목이 없어 사진 속 지시문이 "From the photo"와 목록에 한 번씩 두 번 보인다.
 - 셸(`app/page.tsx`): navigate일 때만 바깥 틀이 `h-dvh` 열이고 `main`이 `min-h-0 flex-1`(가로 여백 없음)이다. 이동 화면은 `h-full`로 헤더 아래 남은 높이를 채우고, 지도와 Back·Next 사이의 단계 패널만 스크롤된다. 다른 화면은 페이지 여백과 페이지 스크롤을 쓴다.
 - B 확인 요청: `StepCard`는 `exitNo`가 데이터 공백이면 사실 줄에서 출구 번호를 숨긴다. 그러나 번호가 `lookFor`("Exit 3")나 `titleEn`("Leave by Exit 3")에도 있으면 그대로 보인다(목업 s07의 `dataGaps`를 `["exitNo"]`로 바꾼 테스트). 경로 생성기가 `exitNo`를 공백으로 둘 때 `lookFor`·`titleEn`에도 번호를 넣지 않는지 B가 확인한다.
@@ -1226,7 +1226,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | C | `components/ui/ui.test.tsx` | `StaffPhraseCard`: 누르면 전체 화면에 한국어 문장, 아래에 영어 (main에 있음) |
 | C | `components/map/loadKakaoSdk.test.ts`, `BlueDot.test.tsx`, `KakaoMap.test.tsx` | SDK script를 한 번만 닮 · 실패하면 "Map unavailable" · 구간마다 폴리라인(열차는 노선 색 실선, 걷기는 토큰 색 점선) · 정확도 > 50m면 원 · 방향 값이 없으면 부채꼴 숨김 |
 | C | `components/nav/OriginScreen.test.tsx` | 프리셋 5곳 고정 좌표로 경로 요청 · 장소 검색과 0건 문구 · 경로 없음이면 직원용 문장과 Retry · 위치 거부면 검색 안내 |
-| C | `components/nav/NavigateScreen.test.tsx` | GPS fix로 단계 넘김(정확도 > 100m면 안 넘김) · `arrive`에서 `onArrived` 한 번 · 위치 거부면 "Location is off" · Simulated walk가 갈림길에서 멈추고 `FOLLOW`면 이어 감 · 토글을 끄면 단계 번호 유지 |
+| C | `components/nav/NavigateScreen.test.tsx` | GPS fix로 단계 넘김(정확도 > 100m면 안 넘김) · `arrive`에서 `onArrived` 한 번 · Simulated walk를 켜면 지도 보기로 전환 · Simulated walk가 갈림길에서 멈추고 `FOLLOW`면 이어 감 · 토글을 끄면 단계 번호 유지 |
 | C | `components/nav/SignCheckSheet.test.tsx` | 목업 다섯 판정 각각의 문구·색 · Ignored 배지 · 오류 시 직원용 문장 |
 | C | `components/nav/DemoMenu.test.tsx`, `app/page.test.tsx` | `phase`별 화면 · 새로고침 뒤 같은 화면 · 구독 뒤에만 AlertBanner · 로고를 길게 누르면 숨은 메뉴 · Reset · 목업 전환 스위치 없음 |
 

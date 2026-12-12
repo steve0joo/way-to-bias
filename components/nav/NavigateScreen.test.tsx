@@ -256,19 +256,11 @@ describe("NavigateScreen", () => {
     expect(handlers.onArrived).toHaveBeenCalledOnce();
   });
 
-  it("shows Location is off and Try Simulated walk when location permission is denied", () => {
-    const { onMode } = setup(0);
-    sendDenied();
-    expect(screen.getByText("Location is off")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Try Simulated walk" }));
-    expect(onMode).toHaveBeenCalledExactlyOnceWith("sim");
-  });
-
-  it("shows Location is off when navigator.geolocation is missing", () => {
-    Object.defineProperty(navigator, "geolocation", { value: undefined, configurable: true });
+  it("does not show a location-off notice or a Try Simulated walk button when location is denied", () => {
     setup(0);
-    expect(screen.getByText("Location is off")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Try Simulated walk" })).toBeTruthy();
+    sendDenied();
+    expect(screen.queryByText("Location is off")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try Simulated walk" })).toBeNull();
   });
 
   it("calls onChangeOrigin from Change start on the route choice", () => {
@@ -289,6 +281,25 @@ describe("NavigateScreen", () => {
     const { onMode } = setup(0);
     fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
     expect(onMode).toHaveBeenCalledExactlyOnceWith("sim");
+  });
+
+  it("puts the Simulated walk toggle in the same row as Ask staff", () => {
+    setup(0);
+    const row = screen.getByRole("button", { name: "Ask staff" }).parentElement;
+    expect(within(row as HTMLElement).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
+  });
+
+  it("switches the step view to the map when Simulated walk is turned on", () => {
+    setup(4);
+    fireEvent.click(screen.getByRole("button", { name: "You'll see" }));
+    expect(screen.getByRole("figure", { name: "What you'll see" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
+    expect(screen.getByRole("figure", { name: "Map" })).toBeTruthy();
+  });
+
+  it("shows the map on every step while the walk is simulated", () => {
+    setupWalk(4, "sim");
+    expect(screen.getByRole("figure", { name: "Map" })).toBeTruthy();
   });
 
   it("shows Enable compass when the compass needs permission and requests it on press", () => {

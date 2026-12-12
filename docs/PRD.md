@@ -160,7 +160,7 @@
 | Simulated walk | 토글을 켜면 점이 경로를 따라 움직인다. 서로 다른 두 지점 사이 구간은 거리와 상관없이 같은 시간(기본 6초)에 지나가고, 같은 지점의 지하 단계는 2초씩 차례로 넘어간다. 부채꼴은 진행 방향으로 돌고, 같은 지점에 머무는 동안에는 진행 방향이 없어 숨긴다. **표지판 판정 단계에서는 멈추고**, Next를 누르거나 `FOLLOW` 판정을 본 뒤 시트를 닫으면 이어 간다 |
 | 토글 끄기 | 실제 GPS로 돌아간다. 점은 실제 위치로 옮겨 가고 단계 번호는 그대로 둔다 |
 
-- 실패: SDK 로드 실패 → 지도 자리에 "Map unavailable" 한 줄. 단계 카드는 그대로 쓸 수 있다. 위치 권한 거부 → "Location is off" + Simulated walk 제안.
+- 실패: SDK 로드 실패 → 지도 자리에 "Map unavailable" 한 줄. 단계 카드는 그대로 쓸 수 있다. 위치 권한 거부 → 출발지 화면에서 "Location is off". 이동 화면은 따로 안내하지 않고 Simulated walk 토글("Ask staff" 옆)을 켜면 지도로 전환된다.
 
 ### 7. S1 표지판 판정
 판정 단계의 **Check a sign** 버튼으로 시트를 연다. 판정 단계는 갈림길 단계(`platform_direction`, `board`)와 `exit`, `transfer`, `fare_gate`, `bus_stop`이다.
