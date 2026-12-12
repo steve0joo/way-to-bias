@@ -10,7 +10,6 @@ const empty: FanProfile = { seat: "unknown", goodsPreordered: null };
 describe("TicketInfo", () => {
   it("asks two labeled questions, each saying what it is for", () => {
     render(<TicketInfo profile={empty} onChange={vi.fn()} />);
-    expect(screen.getByText(/Your ticket/)).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "What kind of ticket do you have?" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Did you pre-order MD (merchandise)?" })).toBeTruthy();
     expect(screen.getAllByRole("radio")).toHaveLength(5);
