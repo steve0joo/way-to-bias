@@ -214,7 +214,14 @@ export function OriginScreen({ venueId, onRoute, onBack }: OriginScreenProps) {
                 className={`inline-flex items-center gap-gutter-sm pl-gutter-md ${loading ? "disabled:opacity-100" : ""}`}
                 onClick={() => void requestRoute(origin)}
               >
-                {loading ? <SpinnerIcon /> : <SubwayIcon />}
+                <span aria-hidden="true" className="inline-flex size-gutter-xl shrink-0 items-center justify-center">
+                  <span className={loading ? "hidden" : "inline-flex"}>
+                    <SubwayIcon />
+                  </span>
+                  <span className={loading ? "inline-flex" : "hidden"}>
+                    <SpinnerIcon />
+                  </span>
+                </span>
                 {origin.label}
               </Button>
             );
