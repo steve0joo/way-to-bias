@@ -5,6 +5,7 @@ import transferJson from "@/mocks/route.transfer.json";
 import busJson from "@/mocks/route.bus.json";
 import type { Route, RouteStep } from "@/types/contracts";
 import { StepScene, sceneKindOf, sceneSigns } from "./StepScene";
+import { fitFontSize, fitLabel } from "./fitText";
 
 const steps = (routeJson as Route).steps;
 const transferSteps = (transferJson as Route).steps;
@@ -24,6 +25,33 @@ describe("sceneKindOf", () => {
     expect(steps.map(sceneKindOf)).toEqual([null, "entrance", "machine", "gate", "platform", "board", "ride", "exit", null, null]);
     expect(sceneKindOf(of(transferSteps, "transfer"))).toBe("transfer");
     expect(busSteps.map(sceneKindOf)).toEqual([null, "busStop", "machine", "busBoard", "busRide", null, null]);
+  });
+});
+
+describe("fitLabel", () => {
+  it("keeps a name that fits the width", () => {
+    expect(fitLabel("Olympic Park", 13, 145)).toBe("Olympic Park");
+    expect(fitLabel("올림픽공원역", 10.5, 145)).toBe("올림픽공원역");
+  });
+
+  it("cuts a long name with an ellipsis so it stays within the width", () => {
+    const en = fitLabel("Pungnap-dong Geukdong · Ssangyong Apt.", 13, 145);
+    expect(en.endsWith("…")).toBe(true);
+    expect(en.length).toBeLessThan("Pungnap-dong Geukdong · Ssangyong Apt.".length);
+    expect(en.startsWith("Pungnap-dong")).toBe(true);
+    expect(fitLabel("풍납동극동.쌍용아파트풍납동극동", 10.5, 145).endsWith("…")).toBe(true);
+  });
+});
+
+describe("fitFontSize", () => {
+  it("keeps the size when the text fits", () => {
+    expect(fitFontSize("341", 13, 46)).toBe(13);
+  });
+
+  it("shrinks the size so a long bus number stays inside its plate", () => {
+    const size = fitFontSize("9401-1(급행)", 13, 46);
+    expect(size).toBeLessThan(13);
+    expect(fitLabel("9401-1(급행)", size, 46)).toBe("9401-1(급행)");
   });
 });
 
@@ -90,6 +118,39 @@ describe("StepScene", () => {
     renderScene(of(busSteps, "bus_stop"));
     expect(screen.getByTestId("scene-art").textContent).not.toMatch(/\d/);
   });
+  it("keeps long start and end stop names from running into each other on the ride drawing", () => {
+    const ride = of(busSteps, "bus_ride");
+    renderScene({
+      ...ride,
+      station: { ko: "풍납동극동.쌍용아파트", en: "Pungnap-dong Geukdong · Ssangyong Apt." },
+      alightAt: { ko: "올림픽공원역", en: "Olympic Park" },
+    });
+    const art = screen.getByTestId("scene-art").textContent ?? "";
+    expect(art).not.toContain("Pungnap-dong Geukdong · Ssangyong Apt.");
+    expect(art).toContain("…");
+    expect(art).toContain("Olympic Park");
+  });
+
+  it("keeps the signs above the drawing so a long sign never covers it", () => {
+    renderScene(of(steps, "ride"));
+    expect(screen.getByRole("list", { name: "Signs to look for" }).className).not.toContain("absolute");
+    expect(screen.getByTestId("scene-art").getAttribute("class")).not.toContain("absolute");
+  });
+
+  it("puts only the first letter of a line without a number in the drawing's line circle", () => {
+    const shinbundang = { id: "신분당선", name: { ko: "신분당선", en: "Shinbundang Line" }, color: "#D4003B" };
+    renderScene({ ...of(steps, "station_entrance"), line: shinbundang });
+    const art = screen.getByTestId("scene-art").textContent ?? "";
+    expect(art).toContain("신");
+    expect(art).not.toContain("신분당선");
+  });
+
+  it("shrinks a long bus number to fit its plate in the drawing", () => {
+    renderScene({ ...of(busSteps, "bus_board"), buses: [{ name: "9401-1(급행)" }] } as RouteStep);
+    const text = [...screen.getByTestId("scene-art").querySelectorAll("text")].find((t) => t.textContent === "9401-1(급행)")!;
+    expect(Number(text.getAttribute("font-size"))).toBeLessThan(13);
+  });
+
   it("shows both line numbers on the transfer drawing", () => {
     renderScene(of(transferSteps, "transfer"));
     const art = screen.getByTestId("scene-art");

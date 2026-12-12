@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { LineRef, RouteStep, StepKind } from "@/types/contracts";
-import { LineBullet } from "./LineBullet";
+import { fitLabel } from "./fitText";
+import { LineBullet, lineMark } from "./LineBullet";
 import { known } from "./routeSummary";
 import { ART, ART_VIEW_BOX, type ArtKind } from "./sceneArtData";
 
@@ -24,6 +25,7 @@ const SCENE_BY_KIND: Partial<Record<StepKind, SceneKind>> = {
 const OUTDOOR_SCENES = new Set<SceneKind>(["entrance", "busStop", "busBoard"]);
 const LED_KINDS = new Set<StepKind>(["board", "ride", "bus_ride"]);
 const MAX_STRIP_DOTS = 30;
+const STRIP_LABEL_WIDTH = 145;
 const MACHINE_VIEW_BOX = "0 0 366 300";
 
 export function sceneKindOf(step: RouteStep): SceneKind | null {
@@ -147,15 +149,17 @@ function StopStrip({ step }: { step: RouteStep }) {
       <circle cx="322" cy="54" r="10" strokeWidth="5" className="fill-surface stroke-primary" />
       {step.station && (
         <>
-          <text x="30" y="80" fontSize="13" fontWeight="700" className="fill-primary">{step.station.en}</text>
-          {step.station.ko !== step.station.en && <text x="30" y="93" fontSize="10.5" lang="ko" className="fill-primary">{step.station.ko}</text>}
+          <text x="30" y="80" fontSize="13" fontWeight="700" className="fill-primary">{fitLabel(step.station.en, 13, STRIP_LABEL_WIDTH)}</text>
+          {step.station.ko !== step.station.en && (
+            <text x="30" y="93" fontSize="10.5" lang="ko" className="fill-primary">{fitLabel(step.station.ko, 10.5, STRIP_LABEL_WIDTH)}</text>
+          )}
         </>
       )}
       {step.alightAt && (
         <>
-          <text x="336" y="80" textAnchor="end" fontSize="13" fontWeight="700" className="fill-primary">{step.alightAt.en}</text>
+          <text x="336" y="80" textAnchor="end" fontSize="13" fontWeight="700" className="fill-primary">{fitLabel(step.alightAt.en, 13, STRIP_LABEL_WIDTH)}</text>
           {step.alightAt.ko !== step.alightAt.en && (
-            <text x="336" y="93" textAnchor="end" fontSize="10.5" lang="ko" className="fill-primary">{step.alightAt.ko}</text>
+            <text x="336" y="93" textAnchor="end" fontSize="10.5" lang="ko" className="fill-primary">{fitLabel(step.alightAt.ko, 10.5, STRIP_LABEL_WIDTH)}</text>
           )}
         </>
       )}
@@ -200,15 +204,15 @@ export function SceneArt({ step }: { step: RouteStep }) {
       data-scene={kind}
       aria-hidden="true"
       viewBox={kind === "machine" ? MACHINE_VIEW_BOX : ART_VIEW_BOX[kind]}
-      className="absolute inset-x-0 bottom-0 h-auto w-full"
+      className="mt-auto block h-auto w-full"
       style={style}
     >
       {kind === "machine" ? (
         <MachineArt />
       ) : (
         ART[kind]({
-          lineId: step.line?.id,
-          fromLineId: step.fromLine?.id,
+          lineId: step.line && lineMark(step.line),
+          fromLineId: step.fromLine && lineMark(step.fromLine),
           exitNo: known(step, "exitNo") ? step.exitNo : undefined,
           buses: (step.buses ?? []).map((bus) => bus.name),
           strip: <StopStrip step={step} />,
@@ -235,20 +239,27 @@ export function StepScene({
   const drawing = kind !== null && view === "scene";
   const signs = sceneSigns(step);
   return (
-    <figure aria-label={drawing ? "What you'll see" : "Map"} className="relative m-0 min-h-0 flex-1 overflow-hidden rounded-xl bg-band-tint">
-      <div className="absolute inset-0 isolate">{map}</div>
-      {drawing && (
-        <div className={`absolute inset-0 ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
-          <SceneArt step={step} />
-        </div>
-      )}
+    <figure
+      aria-label={drawing ? "What you'll see" : "Map"}
+      className={`relative m-0 flex flex-auto flex-col overflow-hidden rounded-xl ${
+        drawing ? (OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy") : "bg-band-tint"
+      }`}
+    >
       {signs.length > 0 && (
-        <ul aria-label="Signs to look for" className="absolute inset-x-gutter-lg top-gutter-lg flex flex-col gap-gutter-sm">
+        <ul aria-label="Signs to look for" className="relative z-10 flex flex-col gap-gutter-sm px-gutter-lg pt-gutter-lg">
           {signs.map((sign) => (
             <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} />
           ))}
         </ul>
       )}
+      <div className="relative flex flex-auto flex-col">
+        <div className="absolute inset-0 isolate">{map}</div>
+        {drawing && (
+          <div className={`relative flex flex-auto flex-col ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
+            <SceneArt step={step} />
+          </div>
+        )}
+      </div>
       {kind !== null && (
         <div role="group" aria-label="View" className="absolute bottom-gutter-md right-gutter-md flex rounded-full bg-surface p-gutter-xs">
           {(["map", "scene"] as const).map((option) => (

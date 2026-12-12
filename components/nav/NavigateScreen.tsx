@@ -157,7 +157,7 @@ export function NavigateScreen({
     <div className="flex h-full flex-col">
       <StepBand step={step} total={route.steps.length} />
       <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto pb-gutter-md pt-gutter-md">
-        <div className="flex min-h-80 flex-1 shrink-0 flex-col px-gutter-md">
+        <div className="flex min-h-80 flex-auto shrink-0 flex-col px-gutter-md">
           <StepScene
             step={step}
             view={viewChoice?.step === stepIndex ? viewChoice.view : mode === "sim" ? "map" : "scene"}

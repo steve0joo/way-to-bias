@@ -195,12 +195,17 @@ body {
   background: var(--color-background);
   color: var(--color-on-surface);
   font-family: var(--font-sans);
+  overflow-wrap: anywhere;
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 @layer base {
   :root {
     --frame-height: 100dvh;
+  }
+
+  :lang(ko) {
+    word-break: keep-all;
   }
 }
 

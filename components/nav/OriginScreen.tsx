@@ -181,9 +181,9 @@ export function OriginScreen({ venueId, onRoute, onBack }: OriginScreenProps) {
                   <PinIcon />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-title-md font-medium text-on-surface">{place.label}</span>
+                  <span className="text-title-md font-medium text-on-surface">{place.label}</span>
                   {place.labelKo !== place.label && (
-                    <span lang="ko" className="truncate font-ko text-body-sm text-on-surface-variant">{place.labelKo}</span>
+                    <span lang="ko" className="font-ko text-body-sm text-on-surface-variant">{place.labelKo}</span>
                   )}
                 </span>
                 <span className="text-on-surface-variant">

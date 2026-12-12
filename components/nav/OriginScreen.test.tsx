@@ -206,6 +206,26 @@ describe("OriginScreen", () => {
     expect(await screen.findByText("No places found. Try another name.")).toBeTruthy();
   });
 
+  it("wraps a long place name instead of cutting it", async () => {
+    const long: PlaceSearchResult = {
+      query: "olympic",
+      places: [
+        {
+          id: "kakao-2",
+          label: "Olympic Park (Korea National Sport University) Station Exit 3",
+          labelKo: "올림픽공원(한국체대)역 3번출구",
+          location: { lat: 37.5162, lng: 127.1309 },
+        },
+      ],
+    };
+    stubFetch(() => jsonResponse(long));
+    renderScreen();
+    search("olympic");
+    const name = await screen.findByText("Olympic Park (Korea National Sport University) Station Exit 3");
+    expect(name.className).not.toContain("truncate");
+    expect(screen.getByText("올림픽공원(한국체대)역 3번출구").className).not.toContain("truncate");
+  });
+
   it("shows the name once when the Korean name is the same as the label", async () => {
     const sameName: PlaceSearchResult = {
       query: "광화문",
