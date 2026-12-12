@@ -162,7 +162,6 @@ export function NavigateScreen({
       <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto pb-gutter-md pt-gutter-md">
         <div className="flex min-h-80 flex-auto shrink-0 flex-col px-gutter-md">
           <StepScene
-            key={route.id}
             step={step}
             view={viewChoice?.step === stepIndex ? viewChoice.view : mode === "sim" ? "map" : "scene"}
             onView={(view) => setViewChoice({ step: stepIndex, view })}
