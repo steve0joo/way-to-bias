@@ -36,7 +36,7 @@
 | 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` `mark-yes` `mark-no` | 표지판 판정, ✓/✕ 칩, 배지. `not-this-way`·`both`·`neutral` 값은 시안에 없어 시안의 색 안에서 정했다 |
 | 띠 | `band-{lime,tint,candy,papaya,crimson,aubergine,accent}` + `on-band-*` | `ScreenBand`의 바탕과 글자. `band-accent`(노랑)는 짙은 띠 위의 강조 글자 |
 | 그림 | `art-{accent,aubergine,papaya,candy,steel,ink}-*` | 단계 그림(`components/nav/StepScene`)과 결제 안내 그림의 음영 색. 시안 SVG에서 옮긴 값이다. 그림 밖에서는 쓰지 않는다 |
-| 그 밖 | `scrim` `staff-bg` `staff-text` `location` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 |
+| 그 밖 | `scrim` `staff-bg` `staff-text` `location` `device-frame` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 / 넓은 화면에서 앱을 감싸는 휴대폰 프레임 테두리(`#000000`, 시안에 없는 값으로 휴대폰처럼 검은색이다. 사용자 결정 2026-12-12) |
 | 글꼴 | `font-billboard` `font-display` `font-sans` `font-ko` | Anton(OFL, 화면 제목 전용) / Inter / Inter / Noto Sans KR |
 | 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-billboard`(32px), `text-billboard-lg`(44px, 전체 경로의 총 시간), `text-billboard-xl`(56px, 고른 경로의 분 수), `text-sign`(20px), `text-staff`(28px) | 화면 제목이 가장 크다 |
 | 모서리 | `rounded-sm/md/lg/xl/screen` | 6 / 12 / 24 / 36 / 44px. 카드 `lg`, 그림 영역 `xl`, 화면을 덮는 띠 `screen`, 버튼과 입력칸은 `rounded-full` |

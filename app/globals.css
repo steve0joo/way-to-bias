@@ -57,6 +57,7 @@
   --color-staff-bg: #083400;
   --color-staff-text: #87ea5c;
   --color-location: #0097c7;
+  --color-device-frame: #000000;
 
   --color-art-accent-deep: #e3cc2c;
   --color-art-accent-pale: #fff6bf;
@@ -216,7 +217,8 @@ body {
 @media (min-width: 640px) {
   :root {
     --frame-bezel: 8px;
-    --frame-height: min(844px, calc(100dvh - 2 * var(--spacing-section) - 2 * var(--frame-bezel)));
+    --frame-status-bar: var(--spacing-gutter-lg);
+    --frame-height: min(844px, calc(100dvh - 2 * var(--spacing-section) - 2 * var(--frame-bezel) - var(--frame-status-bar)));
   }
 
   body {
@@ -233,9 +235,10 @@ body {
     width: 390px;
     height: var(--frame-height);
     box-sizing: content-box;
+    padding-top: var(--frame-status-bar);
     overflow: hidden;
     contain: layout;
-    border: var(--frame-bezel) solid var(--color-primary);
+    border: var(--frame-bezel) solid var(--color-device-frame);
     border-radius: var(--radius-screen);
     background: var(--color-background);
   }
