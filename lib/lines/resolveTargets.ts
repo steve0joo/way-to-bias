@@ -3,6 +3,7 @@ import type { KoText } from "@/types/contracts";
 import { confirmToward, parseArrivals } from "./arrivals";
 import type { InoutTag, WeekTag } from "./client";
 import { branchTargets, lineRef, platformTargets, stationText, type DirectionTargets } from "./direction";
+import { loopSide, type LoopSide } from "./loop";
 import {
   findStationCd,
   linesAtStation,
@@ -28,6 +29,7 @@ export type RideTargets = {
   platform: DirectionTargets;
   source: "timetable" | "line-data";
   linesAtBoarding?: KoText[];
+  loop?: LoopSide;
 };
 
 type TimetableDeps = {
@@ -81,6 +83,35 @@ function withAvoid(targets: DirectionTargets, names: KoText[]): DirectionTargets
     return true;
   });
   return added.length === 0 ? targets : { ...targets, avoid: [...targets.avoid, ...added] };
+}
+
+function onLoop(
+  targets: Pick<RideTargets, "branch" | "platform">,
+  loop: LoopSide,
+  reverseDestinations: string[],
+  from: KoText,
+  to: KoText,
+): Pick<RideTargets, "branch" | "platform"> {
+  const bothWays = new Set(reverseDestinations.map(normalizeName));
+  const oneWay = (names: KoText[]) => names.filter((t) => !bothWays.has(normalizeName(t.ko)));
+  const dropped = targets.branch.follow.filter((t) => bothWays.has(normalizeName(t.ko)));
+  const trains = `Seoul Open Data timetable: ${label(loop.follow)} trains`;
+  const warning =
+    dropped.length === 0
+      ? ""
+      : ` Trains in both directions can show ${dropped.map(label).join(" or ")}, so do not go by that name.`;
+  return {
+    branch: {
+      ...targets.branch,
+      follow: oneWay(targets.branch.follow),
+      evidenceEn: `${trains} run from ${label(from)} to ${label(to)}.${warning}`,
+    },
+    platform: {
+      ...targets.platform,
+      follow: oneWay(targets.platform.follow),
+      evidenceEn: `${trains} leave ${label(from)} on this side.`,
+    },
+  };
 }
 
 async function withLiveToward(
@@ -172,7 +203,10 @@ function timetableFinder(deps: SeoulDeps | null): TargetFinder {
       text,
     });
     const lineDataAvoid = platformTargets(ride.lineName, ride.from, ride.to, ride.next).avoid;
-    return { branch, platform: withAvoid(platform, lineDataAvoid), source: "timetable" };
+    const sided = { branch, platform: withAvoid(platform, lineDataAvoid) };
+    const loop = loopSide(ride.lineName, ride.from, ride.to, destinations.tag);
+    if (!loop) return { ...sided, source: "timetable" };
+    return { ...onLoop(sided, loop, destinations.reverse, text(ride.from), text(ride.to)), source: "timetable", loop };
   }
 
   async function targetsWith(ride: RideQuery, nowIso: string, stations: Stations): Promise<RideTargets> {

@@ -435,6 +435,38 @@ describe("buildRoute: rideTargets", () => {
     expect(one(route, "platform_direction").signCheck?.evidenceEn).toBe("Seoul Open Data timetable: test (platform)");
   });
 
+  const LOOP = { follow: { ko: "내선순환", en: "Inner Circle Line" }, avoid: { ko: "외선순환", en: "Outer Circle Line" } };
+
+  it("순환 이름이 있으면 승강장·승차 단계의 표지와 표지판 확인 기준 맨 앞에 그대로 넣는다", () => {
+    const t = targets("남는행선지", "Seoul Open Data timetable: loop");
+    t.loop = LOOP;
+    const route = gwanghwamun({ rideTargets: [t] });
+    expect(ko(one(route, "platform_direction").lookFor)).toEqual(["내선순환", "남는행선지 방면"]);
+    expect(ko(one(route, "board").lookFor)).toEqual(["내선순환", "남는행선지행"]);
+    for (const kind of ["platform_direction", "board"] as const) {
+      const step = one(route, kind);
+      expect(ko(step.avoid)).toContain("외선순환");
+      expect(ko(step.signCheck!.follow)).toEqual(["내선순환", "남는행선지"]);
+      expect(ko(step.signCheck!.avoid)).toEqual(["피할곳", "외선순환"]);
+    }
+  });
+
+  it("순환 구간은 종착역이 아니라 순환 이름과 다음 역으로 안내한다", () => {
+    const t = targets("성수", "Seoul Open Data timetable: loop");
+    t.branch = { ...t.branch, follow: [] };
+    t.platform = { ...t.platform, follow: [text("종로3가")] };
+    t.loop = LOOP;
+    const route = gwanghwamun({ rideTargets: [t] });
+    const board = one(route, "board");
+    const platform = one(route, "platform_direction");
+    expect(board.titleEn).toBe("Board the Inner Circle Line train");
+    expect(board.instructionEn).toContain("Only board trains marked 내선순환 (Inner Circle Line).");
+    expect(board.trainDestination).toBeUndefined();
+    expect(ko(board.signCheck!.follow)).toEqual(["내선순환"]);
+    expect(platform.titleEn).toBe("Platform to 종로3가");
+    expect(platform.staffPhrase?.ko).toBe("종로3가 방면 타는 곳이 여기 맞나요?");
+  });
+
   it("rideTargets가 [null]이면 필드가 없을 때와 같다", () => {
     expect(gwanghwamun({ rideTargets: [null] })).toEqual(gwanghwamun());
   });

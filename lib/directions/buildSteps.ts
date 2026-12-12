@@ -123,10 +123,18 @@ function rideSteps(
   const platform = names.targets(given?.platform ?? platformTargets(ride.lineName, from, to, next));
   const branch = names.targets(given?.branch ?? branchTargets(ride.lineName, from, to, next));
   const destGap = branch.dataGaps.includes("trainDestination");
-  const destination = !destGap && branch.follow.length === 1 ? branch.follow[0] : undefined;
+  const loopFollow = given?.loop ? [given.loop.follow] : [];
+  const loopAvoid = given?.loop ? [given.loop.avoid] : [];
+  const destination =
+    !destGap && loopFollow.length === 0 && branch.follow.length === 1 ? branch.follow[0] : undefined;
   const express = ride.trainTypes.length === 1 && ride.trainTypes[0] === "급행";
   const aim = destination ?? platform.toward ?? firstStop;
   const sideAvoid = platform.avoid[0];
+  const withLoop = (t: DirectionTargets): DirectionTargets => ({
+    ...t,
+    follow: [...loopFollow, ...t.follow],
+    avoid: [...t.avoid, ...loopAvoid],
+  });
 
   const platformStep: Draft = {
     kind: "platform_direction",
@@ -134,8 +142,8 @@ function rideSteps(
     instructionEn:
       (aim ? `Follow signs for ${paren(aim)}.` : `Follow signs for ${line.name.en}.`) +
       (sideAvoid ? ` Do not go to the ${paren(sideAvoid)} side.` : ""),
-    lookFor: platform.follow.map(toward),
-    avoid: platform.avoid.map(toward),
+    lookFor: [...loopFollow, ...platform.follow.map(toward)],
+    avoid: [...platform.avoid.map(toward), ...loopAvoid],
     staffPhrase: destination
       ? { ko: `${destination.ko} 가는 열차 타는 곳이 여기 맞나요?`, en: `Is this the platform for trains to ${destination.en}?` }
       : aim
@@ -148,7 +156,7 @@ function rideSteps(
     pathIndex,
     advance: "manual",
     dataGaps: [],
-    targets: platform,
+    targets: withLoop(platform),
   };
 
   const expressNote = express ? "Take an express (급행) train only. " : "";
@@ -162,12 +170,13 @@ function rideSteps(
     boardInstruction = `${expressNote}Board the train whose next stop is ${nextLabel}.`;
     boardLookFor = branch.follow.map(toward);
   } else {
+    const marked = [...loopFollow, ...branch.follow];
     boardTitle =
-      branch.follow.length >= 3 && firstStop
+      marked.length >= 3 && firstStop
         ? `Board the train to ${firstStop.en}`
-        : `Board the ${branch.follow.map((f) => f.en).join(" or ")} train`;
+        : `Board the ${marked.map((f) => f.en).join(" or ")} train`;
     boardInstruction =
-      `${expressNote}Only board trains marked ${branch.follow.map(paren).join(" or ")}.` +
+      `${expressNote}Only board trains marked ${marked.map(paren).join(" or ")}.` +
       (sameAvoid ? ` Do not board trains marked ${paren(sameAvoid)}.` : "");
     boardLookFor = branch.follow.map(bound);
   }
@@ -177,8 +186,8 @@ function rideSteps(
     kind: "board",
     titleEn: boardTitle,
     instructionEn: boardInstruction,
-    lookFor: boardLookFor,
-    avoid: branch.avoid.map(bound),
+    lookFor: [...loopFollow, ...boardLookFor],
+    avoid: [...branch.avoid.map(bound), ...loopAvoid],
     staffPhrase: { ko: `이 열차 ${alightAt.ko}역에 가나요?`, en: `Does this train go to ${alightAt.en} Station?` },
     line,
     station,
@@ -188,7 +197,7 @@ function rideSteps(
     pathIndex,
     advance: "manual",
     dataGaps: destGap ? ["trainDestination"] : [],
-    targets: branch,
+    targets: withLoop(branch),
   };
 
   const stopsTotal = ride.stops.length - 1;

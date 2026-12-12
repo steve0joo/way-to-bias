@@ -10,6 +10,7 @@ export type TimetableSides = {
 };
 
 export type TimetableDestinations = {
+  tag: InoutTag;
   reaching: string[];
   sameDirection: string[];
   reverse: string[];
@@ -81,6 +82,7 @@ export function destinationsFromTimetables(
   const chosen = reaches.reduce((best, r) => (r.medianSec < best.medianSec ? r : best));
 
   return {
+    tag: chosen.tag,
     reaching: byFrequency(chosen.trains.map((r) => r.destination)),
     sameDirection: byFrequency(departing(sides.board[chosen.tag]).map((r) => r.destination)),
     reverse: byFrequency(departing(sides.board[otherTag(chosen.tag)]).map((r) => r.destination)),

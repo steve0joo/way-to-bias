@@ -86,6 +86,10 @@ describe("SIGN_READ_SYSTEM", () => {
     }
   });
 
+  it("내선순환·외선순환을 destination 역할로 읽으라고 말한다", () => {
+    expect(SIGN_READ_SYSTEM).toContain("내선순환 / 외선순환");
+  });
+
   it("노선 역할에 버스 노선 번호를, 화살표를 함께 쓰는 번호는 한 항목이라고 말한다", () => {
     expect(SIGN_READ_SYSTEM).toContain("bus route number");
     expect(SIGN_READ_SYSTEM).toContain("Numbers that share one arrow go in one entry");
