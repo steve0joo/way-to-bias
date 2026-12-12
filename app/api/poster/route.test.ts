@@ -47,7 +47,7 @@ describe("POST /api/poster with a ticket link", () => {
 
   it("rejects a site that isn't allowed, and a body with both a link and a photo", async () => {
     const bad = await (await post({ noticeUrl: "https://evil.example/x" })).json();
-    expect(bad.error).toMatchObject({ code: "BAD_INPUT", messageEn: "This ticket site isn't supported yet." });
+    expect(bad.error).toMatchObject({ code: "BAD_INPUT", messageEn: "That link isn't a ticket page I can read. Paste the ticket page from NOL, Interpark or Melon Ticket, or upload the poster." });
     const both = await post({ noticeUrl: NOL, imageBase64: "aA==", mediaType: "image/jpeg" });
     expect(both.status).toBe(400);
     expect(fetchNotice).not.toHaveBeenCalled();

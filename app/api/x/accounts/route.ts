@@ -24,7 +24,9 @@ async function search(req: Request): Promise<Response> {
   if (!query && !handle) return apiErrorResponse("BAD_INPUT", "Type an artist name or an @handle.");
 
   try {
-    return Response.json(await searchAccounts({ query, handle, venue }, serverXClient()));
+    const artist = query?.toLowerCase();
+    const events = venue.events.filter((event) => event.artist.toLowerCase() === artist);
+    return Response.json(await searchAccounts({ query, handle, venue: { ...venue, events } }, serverXClient()));
   } catch (e) {
     if (e instanceof XApiError) return apiErrorResponse(e.code, X_SEARCH_DOWN, { retryable: e.retryable });
     return apiErrorResponse("INTERNAL", X_SEARCH_DOWN, { retryable: true });

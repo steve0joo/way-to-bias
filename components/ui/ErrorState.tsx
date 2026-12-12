@@ -12,7 +12,7 @@ export function ErrorState({
 }) {
   return (
     <div role="alert" className="flex flex-col gap-gutter-md rounded-lg bg-error-container p-section text-on-error-container">
-      <p className="text-body-md font-semibold">{message}</p>
+      <p className="text-body-md font-medium">{message}</p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>Retry</Button>
       )}

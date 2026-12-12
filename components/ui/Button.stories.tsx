@@ -6,3 +6,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { args: { children: "Next" } };
+export const Secondary: Story = { args: { children: "Myeongdong", variant: "secondary" } };
+export const Ghost: Story = { args: { children: "Skip for now", variant: "ghost" } };
+export const InverseLarge: Story = { args: { children: "Confirm", variant: "inverse", size: "lg" } };

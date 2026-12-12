@@ -1,5 +1,6 @@
 import { fetchApi } from "@/lib/http/fetchApi";
-import type { NoticeCategory, NoticesRequest, NoticesResponse, OfficialNotice, VenueId } from "@/types/contracts";
+import { concertKey } from "@/lib/venues/concert";
+import type { NoticeCategory, NoticesRequest, NoticesResponse, OfficialNotice } from "@/types/contracts";
 
 export const NOTICE_CATEGORY_LABEL: Record<NoticeCategory, string> = {
   entry: "Entry",
@@ -11,24 +12,52 @@ export const NOTICE_CATEGORY_LABEL: Record<NoticeCategory, string> = {
 
 type Fetcher = <T>(path: string, init: { method: "POST"; body: unknown }) => Promise<T>;
 
-export const noticesKey = (venueId: VenueId) => `choiae.notices.v1:${venueId}`;
+export const noticesKey = (key: string) => `choiae.notices.v2:${key}`;
 
-export function savedNotices(venueId: VenueId): OfficialNotice[] {
+export function savedNotices(key: string): OfficialNotice[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(noticesKey(venueId)) ?? "[]");
+    const parsed: unknown = JSON.parse(localStorage.getItem(noticesKey(key)) ?? "[]");
     return Array.isArray(parsed) ? (parsed as OfficialNotice[]) : [];
   } catch {
     return [];
   }
 }
 
-export function saveNotices(venueId: VenueId, notices: OfficialNotice[]): void {
-  localStorage.setItem(noticesKey(venueId), JSON.stringify(notices));
+export function saveNotices(key: string, notices: OfficialNotice[]): void {
+  localStorage.setItem(noticesKey(key), JSON.stringify(notices));
 }
 
-export async function requestNotices(req: NoticesRequest, fetcher: Fetcher = fetchApi): Promise<OfficialNotice[]> {
-  const res = await fetcher<NoticesResponse>("/api/notices", { method: "POST", body: req });
-  const notices = Array.isArray(res?.notices) ? res.notices : [];
-  saveNotices(req.venueId, notices);
-  return notices;
+export const pendingNoticesKey = (key: string) => `choiae.notices.pending.v2:${key}`;
+
+const pending = new Map<string, Promise<OfficialNotice[]>>();
+let requestCount = 0;
+
+export function pendingNotices(key: string) {
+  return pending.get(key);
+}
+
+export function resetNotices() {
+  pending.clear();
+}
+
+export function requestNotices(req: NoticesRequest, fetcher: Fetcher = fetchApi): Promise<OfficialNotice[]> {
+  const key = concertKey(req);
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const ticket = `${Date.now()}-${++requestCount}`;
+  localStorage.setItem(pendingNoticesKey(key), ticket);
+  const request = fetcher<NoticesResponse>("/api/notices", { method: "POST", body: req })
+    .then((res) => {
+      const notices = Array.isArray(res?.notices) ? res.notices : [];
+      if (localStorage.getItem(pendingNoticesKey(key)) === ticket) {
+        saveNotices(key, notices);
+        localStorage.removeItem(pendingNoticesKey(key));
+      }
+      return notices;
+    })
+    .finally(() => {
+      if (pending.get(key) === request) pending.delete(key);
+    });
+  pending.set(key, request);
+  return request;
 }

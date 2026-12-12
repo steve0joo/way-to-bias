@@ -29,6 +29,7 @@
       "avoid": [],
       "staffPhrase": { "ko": "세종문화회관 버스 정류장이 어디예요?", "en": "Where is the Sejong Center bus stop?" },
       "station": { "ko": "세종문화회관", "en": "Sejong Center" },
+      "walkMeters": 100, "walkMinutes": 2,
       "anchor": { "lat": 37.5718, "lng": 126.9760 }, "pathIndex": 1,
       "advance": "geofence", "radiusM": 30, "dataGaps": []
     },
@@ -46,7 +47,7 @@
     {
       "id": "s02", "index": 2, "kind": "transit_card",
       "titleEn": "Get your transit card ready",
-      "instructionEn": "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+      "instructionEn": "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
       "lookFor": [{ "ko": "교통카드", "en": "Transit card" }],
       "avoid": [],
       "staffPhrase": { "ko": "교통카드는 어디서 사거나 충전해요?", "en": "Where can I buy or top up a transit card?" },
@@ -85,6 +86,7 @@
       "lookFor": [{ "ko": "KSPO DOME", "en": "KSPO DOME" }, { "ko": "체조경기장", "en": "Gymnastics Arena" }],
       "avoid": [],
       "staffPhrase": { "ko": "KSPO DOME(체조경기장)이 어디예요?", "en": "Where is KSPO DOME (Gymnastics Arena)?" },
+      "walkMeters": 650, "walkMinutes": 9,
       "anchor": { "lat": 37.5194, "lng": 127.1272 }, "pathIndex": 7,
       "advance": "geofence", "radiusM": 80, "dataGaps": []
     },

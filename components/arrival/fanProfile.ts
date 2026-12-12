@@ -1,13 +1,13 @@
-import type { FanProfile, SeatType, VenueId } from "@/types/contracts";
+import type { FanProfile, SeatType } from "@/types/contracts";
 
 const SEATS: SeatType[] = ["standing", "reserved", "unknown"];
 export const EMPTY_PROFILE: FanProfile = { seat: "unknown", goodsPreordered: null };
 
-export const fanKey = (venueId: VenueId) => `choiae.fan.v1:${venueId}`;
+export const fanKey = (key: string) => `choiae.fan.v2:${key}`;
 
-export function savedProfile(venueId: VenueId): FanProfile {
+export function savedProfile(key: string): FanProfile {
   try {
-    const p = JSON.parse(localStorage.getItem(fanKey(venueId)) ?? "null") as Partial<FanProfile> | null;
+    const p = JSON.parse(localStorage.getItem(fanKey(key)) ?? "null") as Partial<FanProfile> | null;
     if (!p) return { ...EMPTY_PROFILE };
     const profile: FanProfile = {
       seat: SEATS.includes(p.seat as SeatType) ? (p.seat as SeatType) : "unknown",
@@ -20,6 +20,6 @@ export function savedProfile(venueId: VenueId): FanProfile {
   }
 }
 
-export function saveProfile(venueId: VenueId, profile: FanProfile): void {
-  localStorage.setItem(fanKey(venueId), JSON.stringify(profile));
+export function saveProfile(key: string, profile: FanProfile): void {
+  localStorage.setItem(fanKey(key), JSON.stringify(profile));
 }

@@ -126,7 +126,7 @@ function rideSteps(
 
   const platformStep: Draft = {
     kind: "platform_direction",
-    titleEn: aim ? `Find the platform toward ${aim.en}` : `Find the ${line.name.en} platform`,
+    titleEn: aim ? `Platform to ${aim.en}` : `${line.name.en} platform`,
     instructionEn:
       (aim ? `Follow signs for ${paren(aim)}.` : `Follow signs for ${line.name.en}.`) +
       (sideAvoid ? ` Do not go to the ${paren(sideAvoid)} side.` : ""),
@@ -154,11 +154,14 @@ function rideSteps(
   let boardLookFor: KoText[];
   if (destGap) {
     const nextLabel = firstStop ? paren(firstStop) : "your next stop";
-    boardTitle = firstStop ? `Board the train toward ${label(firstStop)}` : `Board a ${line.name.en} train`;
+    boardTitle = firstStop ? `Board the train to ${firstStop.en}` : `Board a ${line.name.en} train`;
     boardInstruction = `${expressNote}Board the train whose next stop is ${nextLabel}.`;
     boardLookFor = branch.follow.map(toward);
   } else {
-    boardTitle = `Board a train bound for ${branch.follow.map(label).join(" or ")}`;
+    boardTitle =
+      branch.follow.length >= 3 && firstStop
+        ? `Board the train to ${firstStop.en}`
+        : `Board the ${branch.follow.map((f) => f.en).join(" or ")} train`;
     boardInstruction =
       `${expressNote}Only board trains marked ${branch.follow.map(paren).join(" or ")}.` +
       (sameAvoid ? ` Do not board trains marked ${paren(sameAvoid)}.` : "");
@@ -187,7 +190,7 @@ function rideSteps(
   const stopsTotal = ride.stops.length - 1;
   const rideStep: Draft = {
     kind: "ride",
-    titleEn: `Ride ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"}${express ? " (express)" : ""} to ${label(alightAt)}`,
+    titleEn: `Ride ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"}${express ? " (express)" : ""} to ${alightAt.en}`,
     instructionEn: `Stay on until ${label(alightAt)}.`,
     lookFor: [alightAt],
     avoid: [],
@@ -196,6 +199,8 @@ function rideSteps(
       en: `I need to get off at ${alightAt.en}. How many stops are left?`,
     },
     line,
+    station,
+    ...(destination ? { trainDestination: destination } : {}),
     stopsTotal,
     alightAt,
     anchor: rideEnd.anchor,
@@ -214,14 +219,24 @@ export function findAccess(venue: Venue, stationName: string): StationAccess | u
 
 export type StepDraft = Omit<RouteStep, "id" | "index" | "signCheck">;
 
-export function venueWalkStep(venue: Venue, pathIndex: number, instructionEn: string): StepDraft {
+export function walkFacts(w: { distanceM: number; durationSec: number } | null): { walkMeters?: number; walkMinutes?: number } {
+  return w ? { walkMeters: Math.round(w.distanceM), walkMinutes: Math.max(1, Math.round(w.durationSec / 60)) } : {};
+}
+
+export function venueWalkStep(
+  venue: Venue,
+  pathIndex: number,
+  instructionEn: string,
+  walk: { distanceM: number; durationSec: number } | null,
+): StepDraft {
   return {
     kind: "walk",
-    titleEn: `Walk to ${venue.name.en}`,
+    titleEn: `Walk to ${venueTitle(venue)}`,
     instructionEn,
     lookFor: [venue.name],
     avoid: [],
     staffPhrase: { ko: `${venue.name.ko}에 어떻게 가요?`, en: `How do I get to ${venue.name.en}?` },
+    ...walkFacts(walk),
     anchor: venue.location,
     pathIndex,
     advance: "geofence",
@@ -233,7 +248,7 @@ export function venueWalkStep(venue: Venue, pathIndex: number, instructionEn: st
 export function arriveStep(venue: Venue, pathIndex: number): StepDraft {
   return {
     kind: "arrive",
-    titleEn: `You're at ${venue.name.en}`,
+    titleEn: `You're at ${venueTitle(venue)}`,
     instructionEn: "Ask about restrooms, the fan club booth, or MD.",
     lookFor: [],
     avoid: [],
@@ -275,6 +290,18 @@ const exitNumbersOf = (exitNo: string) =>
 const busStopAsk = (s: KoText): KoText => ({ ko: `${s.ko} 버스 정류장이 어디예요?`, en: `Where is the ${s.en} bus stop?` });
 const entranceAsk = (s: KoText): KoText => ({ ko: `${s.ko}역 들어가는 입구가 어디예요?`, en: `Where is the entrance to ${s.en} Station?` });
 const stationSign = (s: KoText): KoText => ({ ko: `${s.ko}역`, en: `${s.en} Station` });
+
+function stopTitle(name: KoText): string {
+  return name.en.replace(/\|/g, " · ");
+}
+
+function venueTitle(venue: Venue): string {
+  return venue.name.en.replace(/\s*\([^)]*\)$/, "");
+}
+
+function busTitle(buses: { name: string }[]): string {
+  return busList(buses).replace(/\(심야\)/g, " (Night)");
+}
 
 function busList(buses: { name: string }[]): string {
   const nums = buses.map((b) => b.name);
@@ -326,12 +353,13 @@ export function buildRoute(input: BuildRouteInput): Route {
     const start = segStart(firstLeg.i);
     drafts.push({
       kind: "walk",
-      titleEn: `Walk to the ${s.en} bus stop`,
+      titleEn: `Walk to ${stopTitle(s)} stop`,
       instructionEn: `${walkAbout(originWalk)}the ${s.en} bus stop.`,
       lookFor: [s],
       avoid: [],
       staffPhrase: busStopAsk(s),
       station: s,
+      ...walkFacts(originWalk),
       anchor: start.anchor,
       pathIndex: start.pathIndex,
       advance: "geofence",
@@ -346,7 +374,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     const exit0 = originWalk?.exitNo ?? null;
     drafts.push({
       kind: "walk",
-      titleEn: exit0 ? `Walk to ${st0.en} Station, Exit ${exit0}` : `Walk to ${st0.en} Station`,
+      titleEn: exit0 ? `Walk to Exit ${exit0}` : `Walk to ${st0.en} Station`,
       instructionEn: exit0
         ? `${walkAbout(originWalk)}Exit ${exit0} of ${st0.en} Station (${line0.name.en}).`
         : `${walkAbout(originWalk)}${st0.en} Station (${line0.name.en}).`,
@@ -357,6 +385,7 @@ export function buildRoute(input: BuildRouteInput): Route {
         : entranceAsk(st0),
       station: st0,
       ...(exit0 ? { exitNo: exit0 } : {}),
+      ...walkFacts(originWalk),
       anchor: a0,
       pathIndex: p0,
       advance: "geofence",
@@ -393,8 +422,9 @@ export function buildRoute(input: BuildRouteInput): Route {
       cardGiven = true;
       out.push({
         kind: "transit_card",
-        titleEn: "Get your transit card ready",
-        instructionEn: "Tap a T-money card at the gate. No card? Buy a single-journey ticket at the machine (English menu).",
+        titleEn: "Get your card ready",
+        instructionEn:
+          "Tap your card at the gate. No card? A single-journey ticket works on the subway only. See How to pay.",
         lookFor: [
           { ko: "승차권 발매기", en: "Ticket machine" },
           { ko: "교통카드 충전", en: "Card top-up" },
@@ -409,11 +439,13 @@ export function buildRoute(input: BuildRouteInput): Route {
       });
     }
 
-    const firstRideSteps = rideSteps(firstRide, a0, p0, segEnd(firstIdx), names, targetsFor(firstRide));
+    const firstTargets = targetsFor(firstRide);
+    const firstRideSteps = rideSteps(firstRide, a0, p0, segEnd(firstIdx), names, firstTargets);
+    const linesAtGate = firstTargets?.linesAtBoarding;
     const aim0 = firstRideSteps[1].trainDestination ?? firstRideSteps[0].toward;
     out.push({
       kind: "fare_gate",
-      titleEn: "Pass the fare gate",
+      titleEn: "Tap in at the gate",
       instructionEn: "Tap your card on the gate reader and walk through.",
       lookFor: [{ ko: "타는 곳", en: "Platforms" }, line0.name],
       avoid: [],
@@ -426,6 +458,16 @@ export function buildRoute(input: BuildRouteInput): Route {
       pathIndex: p0,
       advance: "manual",
       dataGaps: [],
+      check: {
+        kind: "line",
+        line: line0,
+        atStation: st0,
+        follow: [line0.name],
+        avoid: linesAtGate ? linesAtGate.filter((l) => l.ko !== line0.name.ko) : [],
+        evidenceEn:
+          `Your route boards ${line0.name.en} at ${label(st0)}.` +
+          (linesAtGate ? ` Seoul Open Data lists ${linesAtGate.map(label).join(", ")} at this station.` : ""),
+      },
     });
     out.push(...firstRideSteps);
 
@@ -462,7 +504,7 @@ export function buildRoute(input: BuildRouteInput): Route {
           : [];
       out.push({
         kind: "transfer",
-        titleEn: `Transfer to ${line.name.en} at ${at.ko}`,
+        titleEn: `Transfer to ${line.name.en}`,
         instructionEn:
           `Get off at ${label(at)} and follow the ${line.name.en} signs, about ${walkMinutes} min (${roundMeters(seg.distanceM)} m) on foot.` +
           thenTake,
@@ -470,6 +512,7 @@ export function buildRoute(input: BuildRouteInput): Route {
         avoid: [],
         staffPhrase: { ko: `${line.name.ko} 갈아타는 곳이 어디예요?`, en: `Where do I transfer to ${line.name.en}?` },
         line,
+        ...(fromLine ? { fromLine } : {}),
         station: at,
         ...(nextToward ? { toward: nextToward } : {}),
         ...(nextDestination ? { trainDestination: nextDestination } : {}),
@@ -508,7 +551,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       : boardingPlace(after.find((l) => l.kind !== "link_walk") ?? nextLeg);
     out.push({
       kind: "exit",
-      titleEn: exitNo ? `Leave by Exit ${exitNo}` : "Leave the station",
+      titleEn: exitNo ? `Take Exit ${exitNo}` : "Leave the station",
       instructionEn: exitNo
         ? `Tap your card at the gate again and follow signs to Exit ${exitNo}.`
         : "Tap your card at the gate again and follow signs for the way out.",
@@ -554,7 +597,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     const out: Draft[] = [
       {
         kind: "bus_stop",
-        titleEn: `Go to the ${from.en} bus stop`,
+        titleEn: `Go to ${stopTitle(from)} stop`,
         instructionEn: `Wait at the stop named ${label(from)}.`,
         lookFor: [from],
         staffPhrase: busStopAsk(from),
@@ -563,15 +606,22 @@ export function buildRoute(input: BuildRouteInput): Route {
         advance: "geofence",
         radiusM: 30,
         ...common,
+        check: {
+          kind: "bus_stop",
+          atStation: from,
+          follow: bus.buses.map((b) => ({ ko: b.name, en: b.name })),
+          avoid: [],
+          evidenceEn: `Kakao directions board bus ${busList(bus.buses)} at ${label(from)}.`,
+        },
       },
     ];
     if (!cardGiven) {
       cardGiven = true;
       out.push({
         kind: "transit_card",
-        titleEn: "Get your transit card ready",
+        titleEn: "Get your card ready",
         instructionEn:
-          "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+          "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
         lookFor: [{ ko: "교통카드", en: "Transit card" }],
         avoid: [],
         staffPhrase: { ko: "교통카드는 어디서 사거나 충전해요?", en: "Where can I buy or top up a transit card?" },
@@ -585,7 +635,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     out.push(
       {
         kind: "bus_board",
-        titleEn: `Take bus ${busList(bus.buses)}`,
+        titleEn: `Take bus ${busTitle(bus.buses)}`,
         instructionEn: busBoardInstruction(bus.buses.length),
         lookFor: bus.buses.map((b) => ({ ko: b.name, en: b.name })),
         staffPhrase: { ko: `이 버스 ${to.ko} 가요?`, en: `Does this bus go to ${to.en}?` },
@@ -597,7 +647,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       },
       {
         kind: "bus_ride",
-        titleEn: `Ride ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"} to ${to.en}`,
+        titleEn: `Ride ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"} to ${stopTitle(to)}`,
         instructionEn: `Stay on for ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"} and get off at ${label(to)}. Tap your card again when you get off.`,
         lookFor: [to],
         staffPhrase: { ko: `${to.ko}에서 내려요. 알려 주세요.`, en: `I get off at ${to.en}. Please tell me when.` },
@@ -618,12 +668,13 @@ export function buildRoute(input: BuildRouteInput): Route {
     const toBus = nextLeg.kind === "bus";
     return {
       kind: "walk",
-      titleEn: toBus ? `Walk to ${place.en}` : `Walk to ${place.name.en} Station`,
+      titleEn: toBus ? `Walk to ${stopTitle(place.name)} stop` : `Walk to ${place.name.en} Station`,
       instructionEn: `Walk about ${roundMeters(link.distanceM)} m (${minutes(link.durationSec)} min) to ${place.en}.`,
       lookFor: toBus ? [place.name] : [stationSign(place.name)],
       avoid: [],
       staffPhrase: toBus ? busStopAsk(place.name) : entranceAsk(place.name),
       station: place.name,
+      ...walkFacts(link),
       anchor: start.anchor,
       pathIndex: start.pathIndex,
       advance: "geofence",
@@ -650,6 +701,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       arrivalWalk
         ? `Walk about ${minutes(arrivalWalk.durationSec)} minutes to ${venue.name.en}.`
         : `Walk to ${venue.name.en}.`,
+      arrivalWalk,
     ),
   );
   drafts.push(arriveStep(venue, lastIndex));
@@ -675,9 +727,10 @@ export function buildRoute(input: BuildRouteInput): Route {
   );
 
   const mode = "mode" in transit ? transit.mode : "subway";
+  const id = "index" in transit ? `route-${venue.id}-r${transit.index}-${now}` : `route-${venue.id}-${mode}-${now}`;
 
   return {
-    id: `route-${venue.id}-${mode}-${now}`,
+    id,
     venueId: venue.id,
     origin,
     createdAt: now,
@@ -687,6 +740,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       walkMeters: (originWalk?.distanceM ?? 0) + betweenMeters + (arrivalWalk?.distanceM ?? 0),
       lines,
       mode,
+      ...(transit.fare ? { fareWon: transit.fare } : {}),
     },
     path: pb.path,
     steps,

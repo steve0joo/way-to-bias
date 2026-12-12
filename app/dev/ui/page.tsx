@@ -2,9 +2,12 @@
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { DisplayTitle } from "@/components/ui/DisplayTitle";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
+import { ScreenBand } from "@/components/ui/ScreenBand";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
+import { StepProgress } from "@/components/ui/StepProgress";
 import { VerdictBanner } from "@/components/ui/VerdictBanner";
 import type { SignVerdict } from "@/types/contracts";
 
@@ -14,6 +17,14 @@ export default function DevUiPage() {
   return (
     <main className="mx-auto flex w-full max-w-[390px] flex-col gap-section p-page-margin">
       <h1 className="font-display text-headline-md font-bold">UI catalog</h1>
+      <ScreenBand round="all" className="flex flex-col gap-gutter-lg">
+        <StepProgress current={6} total={10} label="Line 5" />
+        <DisplayTitle as="h2">Board the train</DisplayTitle>
+        <Button variant="inverse" size="lg">Inverse large</Button>
+      </ScreenBand>
+      <ScreenBand tone="crimson" round="all" className="text-title-md font-semibold">
+        On-site MD sales: booth info posted
+      </ScreenBand>
       <Card className="flex flex-col gap-gutter-md">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
@@ -25,6 +36,30 @@ export default function DevUiPage() {
         <KoSignChip kind="avoid" ko="방화 방면" />
       </Card>
       <StaffPhraseCard ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
+      <StaffPhraseCard trigger="button" ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
+      <Card className="flex flex-col gap-gutter-sm">
+        <p className="font-billboard text-billboard-xl uppercase">48 min</p>
+        <p className="font-billboard text-billboard-lg uppercase">48 min</p>
+        <div className="flex h-touch overflow-hidden rounded-md">
+          <span className="flex-1 bg-art-accent-deep" />
+          <span className="flex-1 bg-art-accent-pale" />
+          <span className="flex-1 bg-art-aubergine-deep" />
+          <span className="flex-1 bg-art-aubergine-mid" />
+          <span className="flex-1 bg-art-aubergine-soft" />
+          <span className="flex-1 bg-art-papaya-deep" />
+          <span className="flex-1 bg-art-papaya-pale" />
+          <span className="flex-1 bg-art-candy-deep" />
+          <span className="flex-1 bg-art-candy-deeper" />
+          <span className="flex-1 bg-art-candy-pale" />
+          <span className="flex-1 bg-art-steel" />
+          <span className="flex-1 bg-art-steel-soft" />
+          <span className="flex-1 bg-art-steel-pale" />
+          <span className="flex-1 bg-art-steel-paler" />
+          <span className="flex-1 bg-art-steel-palest" />
+          <span className="flex-1 bg-art-ink-soft" />
+          <span className="flex-1 bg-art-ink-softer" />
+        </div>
+      </Card>
       <ErrorState
         message="X search isn't responding right now."
         onRetry={() => {}}

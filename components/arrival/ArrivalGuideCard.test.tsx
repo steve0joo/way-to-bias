@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ApiRequestError } from "@/lib/http/fetchApi";
+import { concertKey } from "@/lib/venues/concert";
 import guideMock from "@/mocks/guide.json";
 import type { ArrivalGuide } from "@/types/contracts";
 
@@ -10,6 +11,7 @@ vi.mock("@/lib/http/fetchApi", async (orig) => ({ ...(await orig<object>()), fet
 import { ArrivalGuideCard } from "./ArrivalGuideCard";
 import { savedProfile, saveProfile } from "./fanProfile";
 
+const key = concertKey({ venueId: "kspo-dome" });
 const guide = guideMock as ArrivalGuide;
 const notices = [
   { id: "weverse:nova9:10001", url: "https://weverse.io/nova9/notice/10001", title: "t", category: "entry" as const, quotes: ["q"], foundAt: "x" },
@@ -23,7 +25,7 @@ afterEach(() => {
 
 describe("ArrivalGuideCard", () => {
   it("plans the way in on its own with the saved profile and notices", async () => {
-    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    saveProfile(concertKey({ venueId: "kspo-dome", noticeUrl: "https://nol.yanolja.com/ticket/products/1" }), { seat: "standing", goodsPreordered: true });
     fetchApi.mockResolvedValue(guide);
     render(<ArrivalGuideCard venueId="kspo-dome" notices={notices} noticeUrl="https://nol.yanolja.com/ticket/products/1" />);
     await screen.findByText("Join the on-site MD line");
@@ -42,7 +44,7 @@ describe("ArrivalGuideCard", () => {
   });
 
   it("sends the official X posts it was given", async () => {
-    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    saveProfile(key, { seat: "standing", goodsPreordered: true });
     fetchApi.mockResolvedValue(guide);
     const post = { id: "1", handle: "xxrw6t", text: "스탠딩 17시", createdAt: "c", url: "https://x.com/xxrw6t/status/1", hasMedia: null };
     render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} posts={[post]} />);
@@ -51,14 +53,14 @@ describe("ArrivalGuideCard", () => {
   });
 
   it("asks whether the fan wants MD and plans again with the answer", async () => {
-    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: false });
+    saveProfile(key, { seat: "standing", goodsPreordered: false });
     fetchApi.mockResolvedValueOnce({ followUp: "wants_goods", steps: [], lineFound: true }).mockResolvedValueOnce(guide);
     render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} />);
     await screen.findByText("You didn't pre-order MD. Do you want to buy some on site?");
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await screen.findByText("Join the on-site MD line");
     expect(fetchApi.mock.calls[1][1].body.profile).toEqual({ seat: "standing", goodsPreordered: false, wantsGoods: true });
-    expect(savedProfile("kspo-dome").wantsGoods).toBe(true);
+    expect(savedProfile(key).wantsGoods).toBe(true);
   });
 
   it("asks the seat type when it is unknown", async () => {
@@ -71,7 +73,7 @@ describe("ArrivalGuideCard", () => {
   });
 
   it("shows the staff phrase when it can't find the fan's line", async () => {
-    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    saveProfile(key, { seat: "standing", goodsPreordered: true });
     fetchApi.mockResolvedValue({ followUp: null, steps: [], lineFound: false, staffPhrase: { ko: "스탠딩 대기줄은 어디예요?", en: "Where is the standing line?" } });
     render(<ArrivalGuideCard venueId="kspo-dome" notices={[]} />);
     await screen.findByText("I couldn't find where your line is. Show this to staff:");
@@ -79,7 +81,7 @@ describe("ArrivalGuideCard", () => {
   });
 
   it("shows an error with retry", async () => {
-    saveProfile("kspo-dome", { seat: "standing", goodsPreordered: true });
+    saveProfile(key, { seat: "standing", goodsPreordered: true });
     fetchApi
       .mockRejectedValueOnce(new ApiRequestError({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't plan your way in right now.", retryable: true }, 504))
       .mockResolvedValueOnce(guide);

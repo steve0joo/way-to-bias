@@ -103,6 +103,8 @@
         "en": "Itaewon"
       },
       "exitNo": "1",
+      "walkMeters": 50,
+      "walkMinutes": 1,
       "anchor": {
         "lat": 37.5346,
         "lng": 126.9944
@@ -147,7 +149,7 @@
       "index": 2,
       "kind": "transit_card",
       "titleEn": "Get your transit card ready",
-      "instructionEn": "Tap a T-money card at the gate. No card? Buy a single-journey ticket at the machine (English menu).",
+      "instructionEn": "Tap your card at the gate. No card? A single-journey ticket works on the subway only. See How to pay.",
       "lookFor": [
         {
           "ko": "승차권 발매기",
@@ -440,6 +442,14 @@
         "ko": "청구",
         "en": "Cheonggu"
       },
+      "station": {
+        "ko": "이태원",
+        "en": "Itaewon"
+      },
+      "trainDestination": {
+        "ko": "신내",
+        "en": "Sinnae"
+      },
       "anchor": {
         "lat": 37.5602,
         "lng": 127.0138
@@ -491,6 +501,14 @@
       },
       "walkMeters": 80,
       "walkMinutes": 2,
+      "fromLine": {
+        "id": "6",
+        "name": {
+          "ko": "6호선",
+          "en": "Line 6"
+        },
+        "color": "#CD7C2F"
+      },
       "anchor": {
         "lat": 37.5602,
         "lng": 127.0138
@@ -732,6 +750,14 @@
         "ko": "올림픽공원",
         "en": "Olympic Park"
       },
+      "station": {
+        "ko": "청구",
+        "en": "Cheonggu"
+      },
+      "trainDestination": {
+        "ko": "마천",
+        "en": "Macheon"
+      },
       "anchor": {
         "lat": 37.5162,
         "lng": 127.1309
@@ -820,6 +846,8 @@
         "ko": "KSPO DOME(체조경기장)이 어디예요?",
         "en": "Where is KSPO DOME (Gymnastics Arena)?"
       },
+      "walkMeters": 570,
+      "walkMinutes": 7,
       "anchor": {
         "lat": 37.5194,
         "lng": 127.1272
@@ -926,6 +954,8 @@
             "ko": "이태원역",
             "en": "Itaewon Station"
           },
+          "walkMeters": 100,
+          "walkMinutes": 2,
           "anchor": {
             "lat": 37.5343,
             "lng": 126.995
@@ -975,7 +1005,7 @@
           "index": 2,
           "kind": "transit_card",
           "titleEn": "Get your transit card ready",
-          "instructionEn": "Tap a T-money card on the reader when you get on. Buses don't sell cards, so buy one at a convenience store first.",
+          "instructionEn": "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
           "lookFor": [
             {
               "ko": "교통카드",
@@ -1101,6 +1131,8 @@
             "ko": "KSPO DOME(체조경기장)이 어디예요?",
             "en": "Where is KSPO DOME (Gymnastics Arena)?"
           },
+          "walkMeters": 650,
+          "walkMinutes": 5,
           "anchor": {
             "lat": 37.5194,
             "lng": 127.1272

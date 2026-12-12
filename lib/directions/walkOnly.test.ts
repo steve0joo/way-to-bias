@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Origin, Venue } from "@/types/contracts";
-import { parseWalk, type ParsedWalk } from "./parseKakao";
-import { buildWalkRoute, preferWalkOnly, shouldTryWalkOnly, straightDistanceM } from "./walkOnly";
+import { parseWalk } from "./parseKakao";
+import { buildWalkRoute, shouldTryWalkOnly, straightDistanceM } from "./walkOnly";
 
 const root = process.cwd();
 const venue = JSON.parse(readFileSync(join(root, "mocks/venue.kspo-dome.json"), "utf8")) as Venue;
@@ -15,8 +15,6 @@ const origin: Origin = {
   source: "search",
 };
 const now = "2026-12-12T10:00:00+09:00";
-
-const withDuration = (durationSec: number): ParsedWalk => ({ ...walk, durationSec });
 
 describe("straightDistanceM", () => {
   it("광화문과 올림픽공원 사이가 14.89km의 1% 이내", () => {
@@ -37,22 +35,6 @@ describe("shouldTryWalkOnly", () => {
   });
 });
 
-describe("preferWalkOnly", () => {
-  it("도보 경로가 없으면 false", () => {
-    expect(preferWalkOnly(null, 600)).toBe(false);
-  });
-  it("대중교통이 없으면 true", () => {
-    expect(preferWalkOnly(withDuration(480), null)).toBe(true);
-  });
-  it("도보가 더 빠르거나 같으면 true", () => {
-    expect(preferWalkOnly(withDuration(480), 600)).toBe(true);
-    expect(preferWalkOnly(withDuration(480), 480)).toBe(true);
-  });
-  it("도보가 더 느리면 false", () => {
-    expect(preferWalkOnly(withDuration(900), 600)).toBe(false);
-  });
-});
-
 describe("buildWalkRoute", () => {
   const input = { origin, venue, walk, now, providerName: "kakao" };
   const route = buildWalkRoute(input);
@@ -69,6 +51,7 @@ describe("buildWalkRoute", () => {
     expect(route.summary.transfers).toBe(0);
     expect(route.summary.walkMeters).toBe(walk.distanceM);
     expect(route.summary.totalMinutes).toBeGreaterThanOrEqual(1);
+    expect(route.summary).not.toHaveProperty("fareWon");
   });
 
   it("path는 출발지에서 시작하고 pathIndex는 path 안에서 줄어들지 않는다", () => {
@@ -91,7 +74,7 @@ describe("buildWalkRoute", () => {
 
   it("walk 단계는 공연장으로 가고 판정과 데이터 빈칸이 없다", () => {
     const w = route.steps[0];
-    expect(w.titleEn).toBe(`Walk to ${venue.name.en}`);
+    expect(w.titleEn).toBe("Walk to KSPO DOME");
     expect(w.instructionEn).toContain(`${Math.max(1, Math.round(walk.durationSec / 60))} min`);
     expect(w.instructionEn).toContain(`${Math.round(walk.distanceM / 10) * 10} m`);
     expect(w.lookFor).toEqual([venue.name]);
@@ -102,6 +85,13 @@ describe("buildWalkRoute", () => {
     expect(w.radiusM).toBe(venue.arrivalRadiusM);
     expect(w.signCheck).toBeUndefined();
     expect(w.dataGaps).toEqual([]);
+  });
+
+  it("walk 단계에 걷는 거리(m 정수)와 시간(분, 반올림, 최소 1)이 있다", () => {
+    const w = route.steps[0];
+    expect(w.walkMeters).toBe(Math.round(walk.distanceM));
+    expect(w.walkMinutes).toBe(Math.max(1, Math.round(walk.durationSec / 60)));
+    expect(route.steps[1]).not.toHaveProperty("walkMeters");
   });
 
   it("id·createdAt·provider는 buildRoute와 같은 규칙", () => {

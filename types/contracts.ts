@@ -42,7 +42,9 @@ export type Facility = {
   location?: LatLng;
   hoursEn?: string;
   notesEn?: string;
+  mapQuery?: string;            // 카카오 장소 검색어(공식 출처의 장소 이름으로 우리가 쓴 것). 좌표는 저장하지 않고 /api/venue-map이 그때그때 찾는다
   eventSpecific: boolean;       // 공연마다 바뀌는 정보(팬클럽 부스, 굿즈 부스)면 true
+  eventId?: string;             // 해당 공연이 확인된 경우에만 노출
   source: SourceRef;
 };
 
@@ -75,8 +77,27 @@ export type Venue = {
   arrivalRadiusM: number;
   access: StationAccess[];      // 첫 항목이 권장 경로
   facilities: Facility[];
+  officialMaps?: SourceRef[];   // 공연장·공원 공식 안내도 페이지. 이미지는 가져오지 않고 링크만 보인다 (label은 화면에 그대로 나오는 영어)
   events: VenueEvent[];
   sources: SourceRef[];
+};
+
+// ── 현장 지도 — `GET /api/venue-map?venueId=` (A) ──
+
+export type VenueMapPin = {
+  facilityId: string;           // Facility.id
+  kind: FacilityKind;
+  name: KoText;                 // Facility.name
+  location: LatLng;             // 카카오 장소 검색 결과. 공연장에서 1.5km 안일 때만
+  placeName: string;            // 카카오 장소 이름 그대로
+  placeUrl?: string;            // http(s)://place.map.kakao.com/ 만
+};
+
+export type VenueMapResult = {
+  venueId: VenueId;
+  center: LatLng;               // Venue.location
+  pins: VenueMapPin[];
+  missing: string[];            // mapQuery가 있지만 위치를 찾지 못한 Facility.id
 };
 
 // ── 포스터 판독 — `POST /api/poster` (A) ──
@@ -221,17 +242,18 @@ export type RouteStep = {
   lookFor: KoText[];            // ✓ 역 안에서 찾을 한국어 표지 글자
   avoid: KoText[];              // ✕ 아닌 표지 (갈림길 단계만, 나머지는 [])
   staffPhrase: KoText;          // 직원에게 보여 줄 한국어 문장과 그 뜻
-  line?: LineRef;
-  station?: KoText;              // 버스 단계: 타는 정류장
+  line?: LineRef;               // transfer: 갈아탈 노선
+  fromLine?: LineRef;           // transfer: 타고 온 노선
+  station?: KoText;             // ride: 탄 역. 버스 단계: 타는 정류장
   exitNo?: string;
   toward?: KoText;              // 방면
-  trainDestination?: KoText;    // board: 행선지
+  trainDestination?: KoText;    // board, ride: 행선지
   firstStop?: KoText;           // board: 탄 뒤 첫 정거장
   stopsTotal?: number;          // ride, 버스 단계: 내릴 때까지 정거장(정류장) 수
   alightAt?: KoText;            // ride, transfer: 내릴 역. 버스 단계: 내릴 정류장
   buses?: BusRef[];             // bus_board, bus_ride: 이 구간을 가는 버스 전부, 카카오가 준 순서. 어느 것을 타도 된다
-  walkMeters?: number;          // transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
-  walkMinutes?: number;         // transfer: 걷는 시간(분, 올림, 최소 1)
+  walkMeters?: number;          // walk: 걷는 거리(m). 카카오 도보 경로 값. transfer: 갈아타는 길을 걷는 거리(m). 카카오 환승 구간 값
+  walkMinutes?: number;         // walk: 걷는 시간(분, 반올림, 최소 1). transfer: 걷는 시간(분, 올림, 최소 1)
   anchor: LatLng;               // 이 단계의 지도 지점
   pathIndex: number;            // Route.path에서 anchor에 해당하는 점의 위치 (Simulated walk용)
   advance: "geofence" | "manual";  // 실제 GPS 모드에서 넘어가는 방법. 지하 단계는 manual
@@ -245,7 +267,10 @@ export type Route = {
   venueId: VenueId;
   origin: Origin;
   createdAt: string;
-  summary: { totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode };  // lines에는 지하철 노선만
+  summary: {
+    totalMinutes: number; transfers: number; walkMeters: number; lines: LineRef[]; mode: RouteMode;  // lines에는 지하철 노선만
+    fareWon?: { min: number; max: number };  // 카카오가 준 경로 총 요금(원). 값이 하나면 min과 max가 같다. 응답에 없으면 비운다
+  };
   path: LatLng[];               // 출발지부터 공연장까지 이어진 전체 선. 지도 Polyline과 Simulated walk가 쓴다
   steps: RouteStep[];
   provider: { name: string; fetchedAt: string };   // 경로 API 이름 (근거 표시)
@@ -276,6 +301,35 @@ export type SignCheckResult = {
   staffPhrase?: KoText;         // UNREADABLE, NO_TARGET, 오류일 때 필수
 };
 
+// ── 결제 안내 — 정적 데이터 `data/fares/pay-guide.json` (B) ──
+
+export type PayGuideTopic = "which" | "top_up" | "ticket" | "refund" | "bus";
+
+export type PayFact = {
+  mark: "yes" | "no" | "step" | "note";   // yes ✓ 된다 · no ✕ 안 된다 · step 순서대로 할 일 · note 알아 둘 것
+  textEn: string;               // 한 줄. 공식 안내에서 확인한 사실만 쓴다
+};
+
+export type PayOption = {
+  id: "tmoney" | "single_ticket";
+  nameEn: string;
+  facts: PayFact[];
+};
+
+export type PayGuideSection = {
+  topic: PayGuideTopic;
+  tabEn: string;                // 탭 이름. "Which", "Top up", "Ticket", "Refund", "Bus"
+  titleEn: string;              // 영어만 쓴 짧은 제목
+  sign?: KoText;                // 기계나 표지에서 찾을 한국어 글자. 근거가 없으면 뺀다
+  facts: PayFact[];
+  options?: PayOption[];        // which만: 결제 수단 둘을 견준다
+};
+
+export type PayGuide = {
+  sections: PayGuideSection[];  // which, top_up, ticket, refund, bus 순서
+  sources: SourceRef[];         // 사실을 확인한 공식 안내. checkedAt 필수
+};
+
 // ── 공식 공지 찾기 — `POST /api/notices` (A) ──
 
 export type NoticeCategory = "entry" | "ticket" | "md" | "schedule" | "other";
@@ -289,7 +343,7 @@ export type OfficialNotice = {
   foundAt: string;              // 찾은 시각 (ISO)
 };
 
-export type NoticesRequest = {
+export type ConcertContext = {
   venueId: VenueId;
   artist?: string;
   eventTitle?: string;
@@ -297,15 +351,14 @@ export type NoticesRequest = {
   noticeUrl?: string;
 };
 
+export type NoticesRequest = ConcertContext;
 export type NoticesResponse = { notices: OfficialNotice[] };
 
 // ── 질의응답 — `POST /api/qa` (A) ──
 
-export type QaRequest = {
-  venueId: VenueId;
+export type QaRequest = ConcertContext & {
   question: string;
   officialPosts?: XPost[];      // 앱이 /api/alerts로 이미 받은 공식 계정 글 (최대 20개). 서버가 X를 다시 부르지 않는다
-  noticeUrl?: string;           // P1에서 팬이 붙여 넣은 예매처 공연 상세 URL. 서버가 이때 실시간으로 읽는다 (ADR-017)
   officialNotices?: OfficialNotice[]; // 앱이 /api/notices로 받아 저장해 둔 공식 공지 (최대 10개)
 };
 
@@ -334,12 +387,10 @@ export type FanProfile = {
   wantsGoods?: boolean;            // 되묻기에 답한 값
 };
 
-export type GuideRequest = {
-  venueId: VenueId;
+export type GuideRequest = ConcertContext & {
   profile: FanProfile;
   officialPosts?: XPost[];         // 구독한 공식 계정 글 (최대 20개). 대기줄 공지가 X에 올라오는 경우
   officialNotices?: OfficialNotice[];
-  noticeUrl?: string;
 };
 
 export type GuideStep = {
@@ -354,6 +405,7 @@ export type ArrivalGuide = {
   followUp: GuideFollowUp | null; // 있으면 steps는 비어 있고 화면이 되묻는다
   steps: GuideStep[];             // 가야 할 순서대로, 최대 5개
   lineFound: boolean;             // 좌석 종류에 맞는 대기줄 근거를 찾았는지
+  ticketPickupPhrase?: KoText;    // 현장 수령 장소나 수령 불가 여부를 확인하지 못한 경우
   staffPhrase?: KoText;           // lineFound가 false면 필수
   noticeStatus?: "read" | "unavailable";
 };

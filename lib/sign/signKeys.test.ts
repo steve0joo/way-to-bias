@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exitNumbers, lineKeys } from "./signKeys";
+import { busNumbers, exitNumbers, lineKeys } from "./signKeys";
 
 describe("exitNumbers", () => {
   it.each([
@@ -43,5 +43,24 @@ describe("lineKeys", () => {
     ["5호선 / Line 5", "line", ["5"]],
   ] as const)("%s (%s) → %j", (text, role, expected) => {
     expect(lineKeys(text, role)).toEqual(expected);
+  });
+});
+
+describe("busNumbers", () => {
+  it.each([
+    ["3413", ["3413"]],
+    ["3413 3323", ["3413", "3323"]],
+    ["N31(심야)", ["n31"]],
+    ["급행370", ["급행370"]],
+    ["3413·3323", ["3413", "3323"]],
+    ["3413, 3323/3412", ["3413", "3323", "3412"]],
+    ["", []],
+  ])("%s → %j", (text, expected) => {
+    expect(busNumbers(text)).toEqual(expected);
+  });
+
+  it("341은 3412와 다르다", () => {
+    expect(busNumbers("3412")).not.toContain("341");
+    expect(busNumbers("341")).not.toContain("3412");
   });
 });

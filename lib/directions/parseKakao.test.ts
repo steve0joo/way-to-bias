@@ -146,7 +146,10 @@ type RawStep = {
   properties: { type: string; stops?: { name: string }[]; vehicles?: { name: string; type?: string }[] };
   path: { points: number[][] };
 };
-type RawTransit = { status: string; routes: { properties: { type: string }; steps: RawStep[] }[] };
+type RawTransit = {
+  status: string;
+  routes: { properties: { type: string; totalDistance?: unknown; fare?: unknown }; steps: RawStep[] }[];
+};
 
 const gwanghwamun = () => fixture("transit.gwanghwamun-kspo.json") as RawTransit;
 
@@ -167,6 +170,7 @@ describe("parseTransitRoutes", () => {
     const routes = parseTransitRoutes(raw)!;
     expect(routes[0].segments).toEqual(parseTransit(raw)!.segments);
     expect(routes[0].totalSec).toBe(parseTransit(raw)!.totalSec);
+    expect(parseTransit(raw)!.fare).toEqual({ min: 1750, max: 1750 });
   });
 
   it("지하철과 버스 사이의 도보는 link_walk, 지하철 사이는 transfer", () => {
@@ -263,5 +267,55 @@ describe("parseTransitRoutes", () => {
     expect(parseTransitRoutes(gocheok)![6].segments.map((s) => s.kind)).toEqual([
       "ride", "transfer", "ride", "link_walk", "bus",
     ]);
+  });
+
+  it("index는 카카오 순서, totalDistanceM은 totalDistance", () => {
+    const routes = parseTransitRoutes(gwanghwamun())!;
+    expect(routes.map((r) => r.index)).toEqual([...Array(15).keys()]);
+    expect(routes[0].totalDistanceM).toBe(19880);
+  });
+
+  it("가운데 경로가 빠져도 뒤 경로의 index는 원래 위치", () => {
+    const raw = gwanghwamun();
+    raw.routes[7].properties.type = "TRAIN";
+    const routes = parseTransitRoutes(raw)!;
+    expect(routes).toHaveLength(14);
+    expect(routes[7].index).toBe(8);
+    expect(routes.at(-1)!.index).toBe(14);
+  });
+
+  it("요금이 값 하나면 min과 max가 같다", () => {
+    const routes = parseTransitRoutes(gwanghwamun())!;
+    expect(routes[0].fare).toEqual({ min: 1750, max: 1750 });
+    expect(routes[5].fare).toEqual({ min: 1700, max: 1700 });
+  });
+
+  it("묶인 버스의 요금이 다르면 범위 그대로", () => {
+    expect(parseTransitRoutes(gwanghwamun())![13].fare).toEqual({ min: 1750, max: 1850 });
+    const gocheok = parseTransitRoutes(fixture("transit.hongdae-gocheok.json"))!;
+    expect(gocheok[0].fare).toEqual({ min: 1550, max: 1550 });
+    expect(gocheok[1].fare).toEqual({ min: 1550, max: 2650 });
+  });
+
+  it("요금이 없거나 읽을 수 없어도 경로는 남고 fare만 비운다", () => {
+    const raw = gwanghwamun();
+    delete raw.routes[0].properties.fare;
+    raw.routes[1].properties.fare = { value: "1750" };
+    raw.routes[2].properties.fare = { min: 1750 };
+    raw.routes[3].properties.fare = 1750;
+    const routes = parseTransitRoutes(raw)!;
+    expect(routes).toHaveLength(15);
+    for (const i of [0, 1, 2, 3]) expect(routes[i]).not.toHaveProperty("fare");
+    expect(routes[4].fare).toEqual({ min: 1750, max: 1750 });
+  });
+
+  it("totalDistance가 숫자가 아닌 경로는 뺀다", () => {
+    const raw = gwanghwamun();
+    delete raw.routes[3].properties.totalDistance;
+    raw.routes[4].properties.totalDistance = "25804";
+    const routes = parseTransitRoutes(raw)!;
+    expect(routes).toHaveLength(13);
+    expect(routes.map((r) => r.index)).not.toContain(3);
+    expect(routes.map((r) => r.index)).not.toContain(4);
   });
 });

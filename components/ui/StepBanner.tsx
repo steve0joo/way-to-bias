@@ -14,8 +14,8 @@ export function StepBanner({
     <div className="flex items-center gap-gutter-md rounded-lg bg-surface-container p-gutter-lg">
       <span aria-hidden className="h-10 w-1.5 rounded-full bg-outline" style={lineColor ? { backgroundColor: lineColor } : undefined} />
       <div>
-        <p className="text-label-eyebrow font-bold uppercase tracking-wider text-on-surface-variant">Step {current} of {total}</p>
-        <p className="font-display text-title-lg font-bold text-on-surface">{title}</p>
+        <p className="text-label-eyebrow font-semibold uppercase tracking-wider text-on-surface-variant">Step {current} of {total}</p>
+        <p className="font-display text-title-lg font-semibold text-on-surface">{title}</p>
       </div>
     </div>
   );

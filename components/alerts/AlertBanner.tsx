@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { ScreenBand } from "@/components/ui/ScreenBand";
 import type { Alert, AlertCategory, StockItem, StockStatus, Subscription } from "@/types/contracts";
 import { useAlertPolling } from "./useAlertPolling";
 
@@ -31,60 +31,177 @@ export function hhmm(iso: string): string {
   return /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? iso;
 }
 
+export const AUTO_DISMISS_MS = 8_000;
+export const EXIT_MS = 200;
+const SWIPE_CLOSE_PX = 40;
+const STAYS_UNTIL_CLOSED: ReadonlySet<AlertCategory> = new Set(["cancellation", "entry", "schedule"]);
+
 export function AlertBanner({ subscription, pollSeconds = 60 }: AlertBannerProps) {
   const polling = useAlertPolling(subscription, { intervalMs: pollSeconds * 1000 });
-  const [open, setOpen] = useState(false);
 
   if (!subscription || polling.status === "off") return null;
 
   if (polling.status === "paused") {
     return (
-      <Card role="status" className="flex items-center justify-between gap-gutter-sm">
-        <p className="text-body-sm font-semibold">Alerts paused</p>
+      <div role="status" className="flex items-center justify-between gap-gutter-sm px-section py-gutter-sm">
+        <p className="text-body-sm font-medium">Alerts paused</p>
         <Button variant="secondary" onClick={polling.retry}>Retry</Button>
-      </Card>
+      </div>
     );
   }
 
   const latest = polling.fresh[0];
-  if (!latest) {
-    return (
-      <Card role="status">
-        <p className="text-body-sm text-on-surface-variant">
-          {polling.checkedAt ? `Watching @${subscription.handle} · checked ${hhmm(polling.checkedAt)}` : `Watching @${subscription.handle}`}
-        </p>
-      </Card>
-    );
-  }
+  return (
+    <>
+      <p role="status" className="px-section py-gutter-sm text-body-sm text-on-surface-variant">
+        {polling.checkedAt ? `Watching @${subscription.handle} · checked ${hhmm(polling.checkedAt)}` : `Watching @${subscription.handle}`}
+      </p>
+      {latest && <AlertToast key={latest.id} alert={latest} handle={subscription.handle} acknowledge={polling.acknowledge} />}
+    </>
+  );
+}
+
+function AlertToast({ alert, handle, acknowledge }: { alert: Alert; handle: string; acknowledge: (id: string) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const dragStartY = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const wasExpanded = useRef(false);
+  const autoCloses = !STAYS_UNTIL_CLOSED.has(alert.category);
+
+  useEffect(() => {
+    if (!closing) return;
+    const t = setTimeout(() => acknowledge(alert.id), EXIT_MS);
+    return () => clearTimeout(t);
+  }, [closing, acknowledge, alert.id]);
+
+  useEffect(() => {
+    if (!autoCloses || held || expanded || closing) return;
+    const t = setTimeout(() => setClosing(true), AUTO_DISMISS_MS);
+    return () => clearTimeout(t);
+  }, [autoCloses, held, expanded, closing]);
+
+  useEffect(() => {
+    if (expanded) dialog.current?.focus();
+    else if (wasExpanded.current) trigger.current?.focus();
+    wasExpanded.current = expanded;
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpanded(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [expanded]);
+
+  const dismiss = () => {
+    setExpanded(false);
+    setClosing(true);
+  };
+  const endDrag = (clientY: number) => {
+    if (dragStartY.current === null) return;
+    swiped.current = dragStartY.current - clientY >= SWIPE_CLOSE_PX;
+    dragStartY.current = null;
+    setDragY(0);
+    if (swiped.current) setClosing(true);
+  };
+  const kind = (
+    <p className="flex items-center gap-gutter-md">
+      <span className="rounded-full bg-band-accent px-gutter-lg py-gutter-xs text-body-md font-medium text-on-band-accent">
+        {CATEGORY_LABEL[alert.category]}
+      </span>
+      <span className="text-body-md">{hhmm(alert.post.createdAt)}</span>
+    </p>
+  );
 
   return (
-    <Card role="alert" className="flex flex-col gap-gutter-sm">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-gutter-sm text-left">
-        <Badge tone="brand">{CATEGORY_LABEL[latest.category]}</Badge>
-        <span className="flex-1 text-body-md font-semibold">{latest.titleEn}</span>
-        <span className="text-body-sm text-on-surface-variant">{hhmm(latest.post.createdAt)}</span>
-      </button>
-      {open && <AlertDetail alert={latest} />}
-      <Button
-        variant="ghost"
-        onClick={() => {
-          setOpen(false);
-          polling.acknowledge(latest.id);
+    <>
+      <ScreenBand
+        role="alert"
+        tone="crimson"
+        round="bottom"
+        data-state={closing ? "closed" : "open"}
+        aria-hidden={expanded || undefined}
+        inert={expanded}
+        style={dragY ? { transform: `translateY(${dragY}px)` } : undefined}
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+        onFocus={() => setHeld(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false);
         }}
+        onPointerDown={(e) => {
+          dragStartY.current = e.clientY;
+        }}
+        onPointerMove={(e) => {
+          if (dragStartY.current !== null) setDragY(Math.min(0, e.clientY - dragStartY.current));
+        }}
+        onPointerUp={(e) => endDrag(e.clientY)}
+        onPointerCancel={() => {
+          dragStartY.current = null;
+          setDragY(0);
+        }}
+        className="fixed inset-x-0 top-0 z-30 flex touch-none select-none items-start gap-gutter-sm data-[state=closed]:animate-toast-out data-[state=open]:animate-toast-in"
       >
-        Dismiss
-      </Button>
-    </Card>
+        <button
+          ref={trigger}
+          type="button"
+          onClick={() => {
+            if (swiped.current) return;
+            setExpanded(true);
+          }}
+          className="flex flex-1 flex-col gap-gutter-sm text-left"
+        >
+          {kind}
+          <span className="text-title-lg font-semibold text-band-accent">{alert.titleEn}</span>
+        </button>
+        <button type="button" aria-label="Dismiss" onClick={dismiss} className="flex min-h-touch min-w-touch items-center justify-center rounded-full">
+          <CloseIcon />
+        </button>
+      </ScreenBand>
+      {expanded && (
+        <div className="fixed inset-0 z-40 flex flex-col">
+          <ScreenBand
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label={alert.titleEn}
+            tabIndex={-1}
+            tone="crimson"
+            round="bottom"
+            className="flex max-h-full animate-toast-in flex-col gap-gutter-md overflow-y-auto outline-none"
+          >
+            {kind}
+            <p className="text-display-md-mobile font-semibold leading-tight text-band-accent">{alert.titleEn}</p>
+            <AlertDetail alert={alert} />
+            <p className="text-body-md opacity-80">@{handle}</p>
+            <Button variant="secondary" onClick={dismiss}>Dismiss</Button>
+          </ScreenBand>
+          <button type="button" aria-label="Close alert" onClick={() => setExpanded(false)} className="min-h-touch flex-1 bg-scrim" />
+        </div>
+      )}
+    </>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
   );
 }
 
 export function AlertDetail({ alert }: { alert: Alert }) {
   return (
     <div className="flex flex-col gap-gutter-xs">
-      <blockquote lang="ko" className="border-l-2 border-outline-variant pl-gutter-sm text-body-md">{alert.quote}</blockquote>
-      <p className="text-body-sm text-on-surface">{alert.summaryEn}</p>
+      <p className="text-body-md font-medium">{alert.summaryEn}</p>
+      <blockquote lang="ko" className="border-l-2 border-current pl-gutter-sm font-ko text-body-md">{alert.quote}</blockquote>
       {alert.stock && <StockList stock={alert.stock} />}
-      <a href={alert.post.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">Open on X</a>
+      <a href={alert.post.url} target="_blank" rel="noreferrer" className="text-body-md font-medium underline underline-offset-4">Open on X</a>
     </div>
   );
 }
@@ -92,7 +209,7 @@ export function AlertDetail({ alert }: { alert: Alert }) {
 function StockList({ stock }: { stock: StockItem[] }) {
   return (
     <div className="flex flex-col gap-gutter-xs">
-      <p className="text-body-sm font-semibold">MD stock</p>
+      <p className="text-body-sm font-medium">MD stock</p>
       <ul className="flex flex-col gap-gutter-xs">
         {stock.map((s, i) => (
           <li key={i} className="flex flex-col">
@@ -100,12 +217,12 @@ function StockList({ stock }: { stock: StockItem[] }) {
               <span className="flex-1 text-body-md">{s.item}</span>
               <Badge tone={s.status === "sold_out" ? "neutral" : "brand"}>{STOCK_LABEL[s.status]}</Badge>
             </span>
-            <span lang="ko" className="text-body-sm text-on-surface-variant">{s.quote}</span>
+            <span lang="ko" className="font-ko text-body-sm opacity-80">{s.quote}</span>
           </li>
         ))}
       </ul>
       {stock.some((s) => s.source === "image") && (
-        <p className="text-body-sm text-on-surface-variant">Read from the post image. Check the post.</p>
+        <p className="text-body-sm opacity-80">Read from the post image. Check the post.</p>
       )}
     </div>
   );

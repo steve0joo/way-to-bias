@@ -82,13 +82,15 @@ npx eslint . && npx vitest run && npm run build
 
 ## 디자인 시스템
 
-상세 규칙과 부품별 용도는 `DESIGN.md`, 눈으로 보는 목록은 `npm run storybook`이다. 아래는 지켜야 할 핵심 규칙이다.
+화면의 정답은 화면 시안 `docs/plans/2026-12-12-b-presentation-screens.html`이다 (사용자 결정 2026-12-12, ADR-029~033). 브라우저로 열어 보고, 화면 구성·색·글자 크기를 시안에 맞춘다. 역할별 할 일은 `docs/plans/2026-12-12-screen-adoption-c.md`와 `docs/plans/2026-12-12-screen-adoption-a.md`에 있다. 부품별 용도는 `DESIGN.md`, 눈으로 보는 목록은 `npm run storybook`이다. 아래는 지켜야 할 핵심 규칙이다.
 
-- 정본은 `app/globals.css`의 `@theme` 토큰이다 (ADR-013). `docs/design/`의 Stitch 산출물은 참고 자료이고, 다르면 토큰 파일이 이긴다.
-- 출처 우선순위: Iris Blue Venue 원본(`iris_blue_venue_design_system_*.md`, `code_*.html`) > 합성본(`road_to_bias_design_system.md`). 합성본의 모서리·그림자·「Seoul Color」 값은 쓰지 않는다.
-- 어두운 테마만 쓴다. `light-*` 토큰은 만들지 않는다.
+- 정본은 `app/globals.css`의 `@theme` 토큰이다 (ADR-013). 토큰 값의 출처는 화면 시안이다 (ADR-029). 값은 `docs/plans/2026-12-12-b-presentation-screen-mockups.md`의 `시안의 색과 글꼴`에 있다. `docs/design/`의 Iris·Stitch 산출물은 더 이상 출처가 아니다.
+- 밝은 테마 하나만 쓴다. 어두운 테마와 테마 전환을 두지 않는다. 예외는 직원용 문장 전체 화면(짙은 바탕에 밝은 글자)이다. 그라데이션, 그림자, 글로우를 쓰지 않는다.
+- 영어를 가장 크게, 한국어 표지 글자를 그 바로 아래에 그다음 크기로 둔다. 직원용 문장 전체 화면만 한국어가 가장 크다 (ADR-030).
+- 단계 화면에는 단계 종류별 그림을 둔다. 그림은 직접 그린 SVG만 쓴다. 사진과 인터넷에서 가져온 이미지는 넣지 않는다 (ADR-030).
+- 경로는 안내를 시작하기 전의 경로 추천 화면에서 고르고 전체 경로 화면을 거쳐 시작한다 (ADR-031). 결제 안내는 `getPayGuide()`의 문장을 그대로 보인다 (ADR-032).
 - 색·글꼴·간격·모서리·모션은 토큰 이름으로만 쓴다. `bg-green-500`, `#hex`, 임의 `px` 값을 금지한다. 예외는 노선 색뿐이고, 노선 데이터의 값을 인라인 스타일로 쓴다.
-- 판정 색은 `verdict-*` 4가지(follow, not-this-way, both, neutral)로 고정한다. `FOLLOW`/`NOT_THIS_WAY`는 Iris의 `direction-follow-*`/`direction-avoid-*` 값을 쓴다.
+- 판정 색은 `verdict-*` 4가지(follow, not-this-way, both, neutral)로 고정한다. `FOLLOW`는 시안의 라임 바탕, ✓는 초록(`#008026`), ✕는 빨강(`#cf2929`)이다. 시안에 없는 나머지 값은 C가 시안의 색 안에서 정한다.
 - `DEMO` 뱃지, 샘플 공지, 시계 뱃지 같은 데모 표시 요소는 만들지 않는다 (ADR-006).
 - 공용 부품은 `components/ui/`에만 둔다. A와 B는 가져다 쓰고, 새 부품이나 토큰이 필요하면 소유자(C)에게 요청한다.
 - 채팅 UI, 캐러셀, 회차 선택, 3D Map 토글, 공유 카드는 PRD 범위 밖이지만 부품은 만들어 두었다 (ADR-014). 화면에서 쓰려면 PRD를 먼저 바꾼다.
