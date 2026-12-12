@@ -8,7 +8,7 @@ export function StaffPhraseCard({ ko, en, trigger = "card" }: { ko: string; en: 
   return (
     <>
       {trigger === "button" ? (
-        <Button variant="tonal" onClick={() => setOpen(true)}>
+        <Button variant="tonal" size="xs" onClick={() => setOpen(true)}>
           Ask staff
         </Button>
       ) : (

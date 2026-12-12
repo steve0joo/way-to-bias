@@ -333,8 +333,9 @@ describe("NavigateScreen", () => {
   it("shows the walking fact as a label that is not shaped like a button", () => {
     setup(0);
     const fact = screen.getByText(/^About /);
-    expect(fact.className).toContain("bg-band-papaya-soft");
+    expect(fact.className).toContain("bg-secondary-container");
     expect(fact.className).not.toContain("bg-primary-container");
+    expect(screen.getByRole("button", { name: "Ask staff" }).className).toContain("text-label-eyebrow");
     expect(fact.className).toContain("rounded-md");
     expect(fact.className).toContain("font-semibold");
     expect(fact.className).toContain("text-label-eyebrow");

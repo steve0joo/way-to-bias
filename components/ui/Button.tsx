@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "outline" | "tonal" | "inverse";
-type Size = "sm" | "md" | "lg" | "icon";
+type Size = "xs" | "sm" | "md" | "lg" | "icon";
 
 const BASE =
   "inline-flex items-center justify-center gap-gutter-sm rounded-full font-semibold transition-[background-color,border-color,color,scale] duration-120 ease-out active:scale-98 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 data-[pending=true]:opacity-70";
@@ -15,6 +15,7 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
+  xs: "min-h-touch px-gutter-lg text-label-eyebrow",
   sm: "min-h-touch px-gutter-md text-body-sm",
   md: "min-h-touch px-gutter-xl text-body-md",
   lg: "min-h-touch-lg px-section text-title-md",

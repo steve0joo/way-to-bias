@@ -91,7 +91,7 @@ export function StepFoot({
         </>
       )}
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        {gapLabels.length === 0 && fact && <p className="rounded-md bg-band-papaya-soft px-gutter-lg py-gutter-sm text-label-eyebrow font-semibold text-on-band-papaya">{fact}</p>}
+        {gapLabels.length === 0 && fact && <p className="rounded-md bg-secondary-container px-gutter-lg py-gutter-sm text-label-eyebrow font-semibold text-on-secondary-container">{fact}</p>}
         <div className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
           <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} trigger="button" />
           {actions}
