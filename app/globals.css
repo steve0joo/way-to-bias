@@ -125,10 +125,25 @@
 
   --animate-toast-in: toast-in 240ms var(--ease-surface-enter);
   --animate-toast-out: toast-out 200ms var(--ease-surface-exit) forwards;
+  --animate-toast-slide-in: toast-slide-in 240ms var(--ease-surface-enter);
+  --animate-toast-slide-out: toast-slide-out 160ms var(--ease-surface-exit) forwards;
 
   @keyframes toast-in {
     from {
       transform: translateY(-100%);
+    }
+  }
+
+  @keyframes toast-slide-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes toast-slide-out {
+    to {
+      transform: translateX(-100%);
+      opacity: 0;
     }
   }
 

@@ -270,3 +270,31 @@ describe("StepScene", () => {
     expect(screen.queryByTestId("scene-art")).toBeNull();
   });
 });
+
+describe("StepScene exit cue", () => {
+  it("says what to do at the exit and writes the exit as a labelled plate", () => {
+    renderScene(of(steps, "exit"));
+    expect(screen.getByText("Leave through Exit 3")).toBeTruthy();
+    const plate = screen.getByTestId("exit-plate");
+    expect(plate.textContent).toBe("Exit3");
+    expect(screen.getByText("3번 출구")).toBeTruthy();
+  });
+
+  it("says to enter at the exit while walking to the station", () => {
+    renderScene(steps[0], "map");
+    expect(screen.getByText("Enter at Exit 2")).toBeTruthy();
+  });
+
+  it("folds away with the signs on the map and comes back with them", () => {
+    renderScene(of(steps, "exit"), "map");
+    expect(screen.queryByText("Leave through Exit 3")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show signs" }));
+    expect(screen.getByText("Leave through Exit 3")).toBeTruthy();
+  });
+
+  it("says nothing about an exit whose number is unknown", () => {
+    renderScene({ ...of(steps, "exit"), dataGaps: ["exitNo"] });
+    expect(screen.queryByText(/through Exit/)).toBeNull();
+    expect(screen.queryByTestId("exit-plate")).toBeNull();
+  });
+});

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { signCue } from "@/lib/nav/signCue";
 import type { LineRef, RouteStep, StepKind } from "@/types/contracts";
 import { fitLabel } from "./fitText";
 import { LineBullet, lineMark } from "./LineBullet";
@@ -97,7 +98,7 @@ function SignMark({ mark, large }: { mark: "yes" | "no"; large: boolean }) {
   );
 }
 
-function SignPlate({ sign }: { sign: SceneSign }) {
+function SignPlate({ sign, exitKo }: { sign: SceneSign; exitKo?: string }) {
   const large = sign.size === "lg";
   return (
     <li
@@ -111,20 +112,24 @@ function SignPlate({ sign }: { sign: SceneSign }) {
             {sign.en}
           </span>
         </span>
-        {sign.ko && (
-          <span lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-md"}`}>
-            {sign.ko}
-          </span>
+        {[sign.ko, exitKo].map(
+          (ko) =>
+            ko && (
+              <span key={ko} lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-md"}`}>
+                {ko}
+              </span>
+            ),
         )}
       </span>
       {sign.exitNo && (
         <span
           data-testid="exit-plate"
-          className={`flex size-touch-lg shrink-0 items-center justify-center rounded-md text-display-md-mobile font-semibold leading-none tabular-nums ${
+          className={`flex size-touch-lg shrink-0 flex-col items-center justify-center gap-gutter-xs rounded-md font-semibold leading-none ${
             sign.tone === "exit" ? "bg-primary text-band-accent" : "bg-band-accent text-on-band-accent"
           }`}
         >
-          {sign.exitNo}
+          <span className="text-label-eyebrow uppercase tracking-wide">Exit</span>
+          <span className="text-display-md-mobile tabular-nums">{sign.exitNo}</span>
         </span>
       )}
       {sign.mark && <SignMark mark={sign.mark} large={large} />}
@@ -241,6 +246,7 @@ export function StepScene({
   const kind = sceneKindOf(step);
   const drawing = kind !== null && view === "scene";
   const signs = sceneSigns(step);
+  const cue = signCue(step);
   const [foldChoice, setFoldChoice] = useState<{ stepId: string; view: SceneView; folded: boolean } | null>(null);
   const folded =
     foldChoice?.stepId === step.id && foldChoice.view === view ? foldChoice.folded : kind !== null && view === "map";
@@ -266,9 +272,14 @@ export function StepScene({
       )}
       {signs.length > 0 && !folded && (
         <div className="relative z-10 px-gutter-lg pt-gutter-lg">
+          {cue.actionEn && (
+            <p className="mb-gutter-sm w-fit rounded-full bg-surface px-gutter-lg py-gutter-xs text-label-md font-semibold text-on-surface">
+              {cue.actionEn}
+            </p>
+          )}
           <ul aria-label="Signs to look for" className="flex flex-col gap-gutter-sm">
             {signs.map((sign) => (
-              <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} />
+              <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} exitKo={sign.exitNo ? cue.exitKo : undefined} />
             ))}
           </ul>
           <button

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldDescription, FieldError, FieldLegend, FieldSet } from "@/components/ui/Field";
 import { Separator } from "@/components/ui/Separator";
+import { Toast } from "@/components/ui/Toast";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { StatusDot, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
 import { Avatar } from "@/components/ui/Avatar";
@@ -53,6 +54,11 @@ export default function DevUiPage() {
           <FieldError>Field error</FieldError>
         </CardContent>
         <Separator />
+        <div className="relative h-24 overflow-hidden rounded-xl bg-band-tint">
+          <Toast label="Signs" className="absolute inset-x-gutter-lg top-gutter-lg">
+            <p className="w-fit rounded-full bg-surface px-gutter-lg py-gutter-xs text-label-md font-semibold">Leave through Exit 8</p>
+          </Toast>
+        </div>
         <Tooltip>
           <TooltipTrigger className="text-label-md font-medium">
             <StatusDot tone="live" />
