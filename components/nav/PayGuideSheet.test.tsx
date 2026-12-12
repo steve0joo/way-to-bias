@@ -56,6 +56,14 @@ describe("PayGuideSheet", () => {
       for (const fact of option.facts) expect(card.getByText(fact.textEn)).toBeTruthy();
     }
   });
+  it("spaces the sentences on each way to pay so they are easy to read", () => {
+    renderSheet("which");
+    const [option] = section("which").options ?? [];
+    const list = within(screen.getByTestId(`option-${option.id}`)).getByText(option.facts[0].textEn).closest("ul")!;
+    expect(list.className).toContain("gap-gutter-md");
+    expect(list.className).toContain("leading-relaxed");
+  });
+
   it("shows the route fare by card only when the route has one", () => {
     renderSheet("which", { min: 1750, max: 1750 });
     expect(screen.getByText("₩1,750")).toBeTruthy();
