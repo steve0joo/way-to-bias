@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "outline" | "ghost" | "inverse";
-type Size = "sm" | "md" | "lg";
+type Variant = "primary" | "secondary" | "outline" | "tonal" | "inverse";
+type Size = "sm" | "md" | "lg" | "icon";
 
 const BASE =
   "inline-flex items-center justify-center gap-gutter-sm rounded-full font-semibold transition-[background-color,border-color,color,scale] duration-120 ease-out active:scale-98 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 data-[pending=true]:opacity-70";
@@ -10,7 +10,7 @@ const variants: Record<Variant, string> = {
   primary: "bg-primary-container text-on-primary-container hover:bg-primary-container/80",
   secondary: "border border-primary/25 bg-secondary-container text-on-secondary-container hover:border-primary/50 hover:bg-primary-container/40",
   outline: "border border-primary/50 bg-transparent text-primary hover:border-primary hover:bg-primary/5",
-  ghost: "bg-transparent text-primary hover:bg-primary/5",
+  tonal: "bg-secondary-container text-on-secondary-container hover:bg-primary-container/40",
   inverse: "bg-primary text-on-primary hover:bg-primary/85",
 };
 
@@ -18,6 +18,7 @@ const sizes: Record<Size, string> = {
   sm: "min-h-touch px-gutter-md text-body-sm",
   md: "min-h-touch px-gutter-xl text-body-md",
   lg: "min-h-touch-lg px-section text-title-md",
+  icon: "size-touch",
 };
 
 function Spinner() {

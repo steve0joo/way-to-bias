@@ -318,16 +318,24 @@ describe("NavigateScreen", () => {
     expect(more.textContent).toBe("");
     expect(more.querySelector("svg[aria-hidden='true']")).toBeTruthy();
     expect(more.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(more.className).toContain("min-w-touch");
+    expect(more.className).toContain("size-touch");
   });
 
-  it("draws Ask staff and More as quiet ghost buttons with no fill or outline", () => {
+  it("draws Ask staff and More as tonal buttons with a soft fill and no outline", () => {
     setup(0);
     for (const name of ["Ask staff", "More"]) {
       const cls = screen.getByRole("button", { name }).className;
-      expect(cls).toContain("bg-transparent");
+      expect(cls).toContain("bg-secondary-container");
       expect(cls.split(" ")).not.toContain("border");
     }
+  });
+
+  it("shows the walking fact as a label that is not shaped like a button", () => {
+    setup(0);
+    const fact = screen.getByText(/^About /);
+    expect(fact.className).toContain("bg-primary-container");
+    expect(fact.className).toContain("rounded-md");
+    expect(fact.className).toContain("font-semibold");
   });
 
   it("puts the walking fact in the same row as Ask staff and More", () => {

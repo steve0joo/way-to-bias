@@ -12,15 +12,15 @@ describe("Button", () => {
     }
   });
 
-  it("draws the ghost variant with no fill and no edge until it is touched", () => {
-    render(<Button variant="ghost">ghost</Button>);
-    const cls = screen.getByRole("button", { name: "ghost" }).className;
-    expect(cls).toContain("bg-transparent");
+  it("draws the tonal variant as a soft fill with no edge", () => {
+    render(<Button variant="tonal">tonal</Button>);
+    const cls = screen.getByRole("button", { name: "tonal" }).className;
+    expect(cls).toContain("bg-secondary-container");
     expect(cls.split(" ")).not.toContain("border");
   });
 
   it("answers hover, press and keyboard focus on every variant", () => {
-    for (const variant of ["primary", "secondary", "outline", "ghost", "inverse"] as const) {
+    for (const variant of ["primary", "secondary", "outline", "tonal", "inverse"] as const) {
       render(<Button variant={variant}>{variant}</Button>);
       const cls = screen.getByRole("button", { name: variant }).className;
       expect(cls).toContain("hover:");

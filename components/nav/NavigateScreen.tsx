@@ -178,10 +178,10 @@ export function NavigateScreen({
           onHowToPay={() => setPayStep(stepIndex)}
           actions={
             <Button
-              variant="ghost"
+              variant="tonal"
               aria-label="More"
               aria-haspopup="dialog"
-              className="min-w-touch px-0"
+              size="icon"
               onClick={() => setOptionsOpen(true)}
             >
               <MoreIcon />
