@@ -1,5 +1,6 @@
 import { buildGuide } from "@/lib/guide/buildGuide";
 import { apiErrorResponse } from "@/lib/http/apiError";
+import { rejectOverQuota } from "@/lib/http/rateLimit";
 import { LlmError } from "@/lib/llm/claude";
 import { serveMock } from "@/lib/mock/serveMock";
 import { fetchNotice, isAllowedNoticeUrl, type NoticePage, UNSUPPORTED_TICKET_SITE } from "@/lib/notice/client";
@@ -17,7 +18,7 @@ const SEATS: SeatType[] = ["standing", "reserved", "unknown"];
 const HELP_PHRASE: KoText = { ko: "제 대기줄은 어디예요?", en: "Where is my line?" };
 
 export async function POST(req: Request) {
-  return serveMock(req, { default: guide, follow_up: followUp }) ?? plan(req);
+  return serveMock(req, { default: guide, follow_up: followUp }) ?? rejectOverQuota(req, Date.now(), HELP_PHRASE) ?? plan(req);
 }
 
 async function plan(req: Request): Promise<Response> {

@@ -1,4 +1,5 @@
 import { apiErrorResponse } from "@/lib/http/apiError";
+import { rejectOverQuota } from "@/lib/http/rateLimit";
 import { LlmError } from "@/lib/llm/claude";
 import { serveMock } from "@/lib/mock/serveMock";
 import { fetchNotice, isAllowedNoticeUrl, type NoticePage, UNSUPPORTED_TICKET_SITE } from "@/lib/notice/client";
@@ -17,7 +18,7 @@ const MAX_QUESTION_CHARS = 500;
 const HELP_PHRASE: KoText = { ko: "도움이 필요해요. 안내 데스크가 어디예요?", en: "I need help. Where is the information desk?" };
 
 export async function POST(req: Request) {
-  return serveMock(req, { default: grounded, ungrounded }) ?? answer(req);
+  return serveMock(req, { default: grounded, ungrounded }) ?? rejectOverQuota(req, Date.now(), HELP_PHRASE) ?? answer(req);
 }
 
 async function answer(req: Request): Promise<Response> {
