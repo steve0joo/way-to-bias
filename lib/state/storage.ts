@@ -3,6 +3,7 @@ import { initialState } from "./reducer";
 
 export const STATE_KEY = "choiae.state.v1";
 export const DEMO_KEY = "choiae.demo.v1";
+export const TAB_KEY = "choiae.tab.v1";
 
 export type DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 };
 
@@ -71,4 +72,10 @@ export function clearAppStorage(storage: Storage): void {
     (key): key is string => key !== null && key !== DEMO_KEY,
   );
   for (const key of keys) storage.removeItem(key);
+}
+
+export function clearAppStorageOnNewTab(session: Storage, local: Storage): void {
+  if (readJson(session, TAB_KEY) === true) return;
+  clearAppStorage(local);
+  writeJson(session, TAB_KEY, true);
 }

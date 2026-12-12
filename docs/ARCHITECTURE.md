@@ -335,6 +335,7 @@ export async function callClaudeJson<T>(args: {
 | 서울 열린데이터의 역 정보·시간표 | 서버 메모리 | 처음 부를 때. 저장소에 넣지 않는다 |
 | 결제 안내 (`PayGuide`) | `data/fares/pay-guide.json` | 12/12 B가 입력. 공식 안내에서 확인한 사실만. `sources`에 출처와 확인 날짜 필수 (ADR-032) |
 | `Subscription`, `AppState`, 본 알림 id | 클라이언트 `localStorage` | 앱 사용 중 |
+| 탭 표시 | 클라이언트 `sessionStorage` `choiae.tab.v1` | 탭에서 앱이 처음 뜰 때. 표시가 없는 탭은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운다 (ADR-038) |
 | 예매 정보 (`FanProfile`) | 클라이언트 `localStorage` `choiae.fan.v2:<concertKey>` | P1 확인 때, A1 되묻기 답할 때 |
 | 공식 공지 목록 (`OfficialNotice[]`) | 클라이언트 `localStorage` `choiae.notices.v2:<concertKey>` | 공연장 확정 때, A1 "Refresh notices" 때 |
 | X 글 캐시 | 서버 메모리, 60초 | 폴링 때 |
@@ -1159,7 +1160,8 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 
 ## 상태 관리
 
-- `AppState`는 C의 `lib/state`가 reducer로 관리하고, 바뀔 때마다 `localStorage`의 `choiae.state.v1`에 쓴다. 새로고침하면 그대로 이어 간다. 숨은 메뉴의 Reset이 지운다.
+- `AppState`는 C의 `lib/state`가 reducer로 관리하고, 바뀔 때마다 `localStorage`의 `choiae.state.v1`에 쓴다. 같은 탭에서 새로고침하면 그대로 이어 간다. 숨은 메뉴의 Reset이 지운다.
+- 탭을 새로 열면 처음부터 시작한다 (ADR-038). `useAppState`의 하이드레이션 effect가 상태를 읽기 직전에 `clearAppStorageOnNewTab(sessionStorage, localStorage)`를 부른다. `sessionStorage`에 `choiae.tab.v1` 표시가 없으면 Reset과 같은 정리(`clearAppStorage`)를 하고 표시를 쓴다. 표시가 있으면 아무것도 지우지 않는다. 셸(`app/page.tsx`)은 `state`가 null인 동안 아무 화면도 그리지 않으므로, 다른 화면은 정리가 끝난 뒤에만 `localStorage`를 읽는다.
 - Reset은 `choiae.demo.v1`만 남기고 `localStorage`를 모두 지운 뒤 P1로 돌아간다. A의 알림 목록처럼 다른 화면이 쓰는 값도 함께 지워지므로, 키 이름에는 규칙을 두지 않는다. 배포 주소는 이 앱만 쓰므로 다 지워도 된다. 발표자 설정은 Reset 뒤에도 남는다. Reset이 지키는 것은 키가 비는 것이 아니라 다음 실행이 첫 방문과 같은 것이다: P1에서 시작하고, 구독·출발지·경로와 이전 실행의 알림·공지가 없다. 브라우저 권한(위치·나침반)과 발표자 설정은 남는다. 리허설·촬영·시연을 같은 폰으로 다시 돌리기 위한 기능이고, 사이트 데이터를 지우면 권한까지 지워져 시연 중에 권한 요청이 다시 뜬다.
 - `choiae.demo.v1`에는 숨은 메뉴의 설정 `DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 }`을 둔다. 기본값은 6, 60이다. 타입은 `lib/state/storage.ts`에 있다 (화면과 API 사이 계약이 아니므로 `types/contracts.ts`에 넣지 않는다).
 - 저장된 값이 깨졌거나 모르는 `phase`이면 P1부터 시작한다. `phase`가 `navigate`인데 `route`가 없으면 `venueId`가 있을 때 N1로, 없을 때 P1로 간다.
@@ -1217,7 +1219,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | B | `lib/directions/getRoute.test.ts` (5번에서 추가) | 응답의 모든 경로에 `criteria` · 기본 경로에 `fastest` · `Route.id`가 서로 다름 · 도보 호출 7회 이하 · 최소 시간 후보의 실패는 던지고 다른 후보의 실패는 그 경로만 빠짐 |
 | B | `lib/directions/buildSteps.test.ts`, `lib/directions/walkOnly.test.ts` (7번에서 추가) | 광화문→KSPO 픽스처: 첫 `walk`와 마지막 `walk`에 `walkMeters`·`walkMinutes`가 있고 안내 문장의 숫자와 같은 원본 · 도보 경로가 없으면 두 필드가 없고 `dataGaps`는 그대로 · `ride`의 `station`이 `board`의 `station`과 같고 `trainDestination`도 같다(행선지 공백이면 없음) · 홍대입구→KSPO 픽스처의 `transfer`에 `fromLine`(타고 온 노선)과 `line`(갈아탈 노선) · 구간 사이의 `walk`에도 두 필드 · 도보만 가는 경로의 `walk`에도 두 필드 · 모든 `titleEn`에 한글이 없다(영어 이름이 없는 역은 예외) · 제목 규칙 표의 줄마다 한 케이스 |
 | B | `lib/fares/payGuide.test.ts` (7번에서 추가) | 주제 다섯 개가 `which, top_up, ticket, refund, bus` 순서 · 모든 문장이 비어 있지 않고 한글이 없다 · `which`에만 `options` 둘(`tmoney`, `single_ticket`) · `sources`가 1개 이상이고 모두 `url`과 `checkedAt`이 있다 · 이미지 경로나 data URI가 없다 |
-| C | `lib/state/reducer.test.ts`, `lib/state/storage.test.ts`, `lib/state/useAppState.test.ts` | poster→account · account→origin(구독, 건너뛰기) · arrived에서 구독하면 `phase`는 그대로 · origin→navigate(stepIndex 0) · navigate→origin(경로 지움) · arrive→arrived · Reset · localStorage 직렬화/복원 · 깨진 JSON이나 모르는 `phase`면 P1 · `navigate`인데 `route`가 없으면 N1 · Reset은 `choiae.demo.v1`만 남기고 나머지 키를 모두 지움 |
+| C | `lib/state/reducer.test.ts`, `lib/state/storage.test.ts`, `lib/state/useAppState.test.ts` | poster→account · account→origin(구독, 건너뛰기) · arrived에서 구독하면 `phase`는 그대로 · origin→navigate(stepIndex 0) · navigate→origin(경로 지움) · arrive→arrived · Reset · localStorage 직렬화/복원 · 깨진 JSON이나 모르는 `phase`면 P1 · `navigate`인데 `route`가 없으면 N1 · Reset은 `choiae.demo.v1`만 남기고 나머지 키를 모두 지움 · 탭 표시가 없으면 Reset과 같이 지우고 P1에서 시작 · 탭 표시가 있으면 `phase`·`route`·`stepIndex` 복원 · 이전 탭의 키가 남은 채로 상태를 내주지 않음 |
 | C | `lib/geo/geo.test.ts`, `lib/geo/segments.test.ts` | 하버사인 거리((37.5710, 126.9768)↔(37.5162, 127.1309) = 14.89km, 오차 1% 이내) · 방위각 · 경로 위 거리 비율로 점 구하기 · 경로를 구간으로 나누면 열차 구간은 그 노선 색, 걷는 구간은 색 없음, 같은 지점의 단계는 구간을 만들지 않음, 환승 경로는 노선마다 다른 색 |
 | C | `lib/geo/advance.test.ts` | 반경 안에 들어온 geofence 단계는 끝난 것으로 보고 그다음 단계로 간다. 현재 단계와 뒤 단계에 똑같이 적용한다 · 정확도 > 100m면 넘기지 않음 · manual 단계는 위치로 넘기지 않음 · 앞 단계로 되돌아가지 않음 · 마지막 단계를 넘지 않음 |
 | C | `lib/geo/position.test.ts` | `navigator.geolocation`이 없으면 "unavailable" · 권한 거부면 "denied" · 꺼져 있으면 `watchPosition`을 부르지 않음 · 언마운트하면 `clearWatch` |
@@ -1231,7 +1233,7 @@ TDD 가드는 새 구현 파일을 만들기 전에 짝 테스트가 있는지 �
 | C | `components/nav/OriginScreen.test.tsx` | 프리셋 5곳 고정 좌표로 경로 요청 · 장소 검색과 0건 문구 · 경로 없음이면 직원용 문장과 Retry · 위치 거부면 검색 안내 |
 | C | `components/nav/NavigateScreen.test.tsx` | GPS fix로 단계 넘김(정확도 > 100m면 안 넘김) · `arrive`에서 `onArrived` 한 번 · 위치 거부면 "Location is off" · Simulated walk가 갈림길에서 멈추고 `FOLLOW`면 이어 감 · 토글을 끄면 단계 번호 유지 |
 | C | `components/nav/SignCheckSheet.test.tsx` | 목업 다섯 판정 각각의 문구·색 · Ignored 배지 · 오류 시 직원용 문장 |
-| C | `components/nav/DemoMenu.test.tsx`, `app/page.test.tsx` | `phase`별 화면 · 새로고침 뒤 같은 화면 · 구독 뒤에만 AlertBanner · 로고를 길게 누르면 숨은 메뉴 · Reset · 목업 전환 스위치 없음 |
+| C | `components/nav/DemoMenu.test.tsx`, `app/page.test.tsx` | `phase`별 화면 · 같은 탭에서 다시 그리면 같은 화면 · 새 탭이면 P1 · 구독 뒤에만 AlertBanner · 로고를 길게 누르면 숨은 메뉴 · Reset · 목업 전환 스위치 없음 |
 
 ## 에러 처리·보안 (required)
 
