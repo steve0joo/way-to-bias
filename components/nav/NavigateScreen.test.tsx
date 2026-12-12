@@ -312,6 +312,14 @@ describe("NavigateScreen", () => {
     expect(within(sheet).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
   });
 
+  it("puts the walking fact in the same row as Ask staff and More", () => {
+    setup(0);
+    const fact = screen.getByText(/^About /);
+    const row = fact.parentElement as HTMLElement;
+    expect(within(row).getByRole("button", { name: "Ask staff" })).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "More" })).toBeTruthy();
+  });
+
   it("closes the options once Routes is chosen", () => {
     setup(0);
     openMore();
