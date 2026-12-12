@@ -1,5 +1,5 @@
 import { parseNoticeUrl } from "@/lib/notices/verify";
-import { extractText, pickNoticeSection } from "./extract";
+import { extractPosterImageUrl, extractText, pickNoticeSection } from "./extract";
 
 export const ALLOWED_NOTICE_HOSTS = [
   "nol.yanolja.com",
@@ -11,7 +11,7 @@ export const UNSUPPORTED_TICKET_SITE =
   "That link isn't a ticket page I can read. Paste the ticket page from NOL, Interpark or Melon Ticket, or upload the poster.";
 const MAX_REDIRECTS = 3;
 
-export type NoticePage = { url: string; text: string };
+export type NoticePage = { url: string; text: string; posterImageUrl?: string };
 
 export class NoticeError extends Error {
   constructor(
@@ -40,18 +40,20 @@ type FetchOptions = { fetch?: typeof fetch; timeoutMs?: number };
 
 export async function fetchNotice(url: string, { wholePage = false, ...opts }: FetchOptions & { wholePage?: boolean } = {}): Promise<NoticePage> {
   if (!isAllowedNoticeUrl(url)) throw new NoticeError("BAD_INPUT", UNSUPPORTED_TICKET_SITE, false);
-  const text = await fetchPageText(url, isAllowedNoticeUrl, { accept: "text/html" }, opts);
-  return { url, text: wholePage ? text : pickNoticeSection(text) };
+  const html = await fetchPageHtml(url, isAllowedNoticeUrl, { accept: "text/html" }, opts);
+  const text = extractText(html);
+  const posterImageUrl = extractPosterImageUrl(html, url);
+  return { url, text: wholePage ? text : pickNoticeSection(text), ...(posterImageUrl && { posterImageUrl }) };
 }
 
 export async function fetchOfficialNotice(url: string, opts: FetchOptions = {}): Promise<NoticePage> {
   const isOfficial = (u: string) => parseNoticeUrl(u) !== null;
   if (!isOfficial(url)) throw new NoticeError("BAD_INPUT", "Not an official notice page.", false);
-  const text = await fetchPageText(url, isOfficial, { accept: "text/html", "user-agent": BOT_USER_AGENT }, opts);
-  return { url, text };
+  const html = await fetchPageHtml(url, isOfficial, { accept: "text/html", "user-agent": BOT_USER_AGENT }, opts);
+  return { url, text: extractText(html) };
 }
 
-async function fetchPageText(
+async function fetchPageHtml(
   url: string,
   allowed: (u: string) => boolean,
   headers: Record<string, string>,
@@ -72,7 +74,7 @@ async function fetchPageText(
       if (!(res.headers.get("content-type") ?? "").includes("text/html")) {
         throw new NoticeError("UPSTREAM_ERROR", "The ticket page is not a web page.", false);
       }
-      return extractText(await res.text());
+      return await res.text();
     }
     throw new NoticeError("UPSTREAM_ERROR", "The ticket page redirected too many times.", false);
   } catch (e) {

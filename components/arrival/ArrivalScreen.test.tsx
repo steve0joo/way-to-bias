@@ -5,7 +5,7 @@ import { concertKey } from "@/lib/venues/concert";
 import { saveNotices } from "./officialNotices";
 import alertsMock from "@/mocks/alerts.json";
 import ungrounded from "@/mocks/qa.ungrounded.json";
-import type { Alert, QaAnswer, Subscription } from "@/types/contracts";
+import type { AgentReply, Alert, QaAnswer, Subscription } from "@/types/contracts";
 
 const { fetchApi, savedAlerts } = vi.hoisted(() => ({ fetchApi: vi.fn(), savedAlerts: vi.fn() }));
 vi.mock("@/lib/http/fetchApi", async (orig) => ({ ...(await orig<object>()), fetchApi }));
@@ -40,6 +40,17 @@ const subscription: Subscription = {
 };
 const alert = alertsMock.alerts[0] as Alert;
 
+const agentReply = (qa: QaAnswer, over: Partial<AgentReply> = {}): AgentReply => ({
+  text: qa.answerEn,
+  grounded: qa.grounded,
+  citations: qa.citations,
+  ...(qa.staffPhrase && { staffPhrase: qa.staffPhrase }),
+  fan: { seat: "unknown", goodsPreordered: null },
+  foundNotices: [],
+  toolsUsed: [],
+  ...over,
+});
+
 const grounded: QaAnswer = {
   grounded: true,
   answerEn: "There is a restroom on the left of Exit 3.",
@@ -56,6 +67,9 @@ afterEach(() => {
   fetchApi.mockReset();
   savedAlerts.mockReset();
 });
+
+const groundedReply = agentReply(grounded);
+const ungroundedReply = agentReply(ungrounded);
 
 const askByTyping = (question: string) => {
   fireEvent.change(screen.getByLabelText("Message"), { target: { value: question } });
@@ -112,6 +126,7 @@ describe("ArrivalScreen", () => {
   });
 
   it("keeps the venue map out of the chat until the fan opens it", () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
     renderScreen();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Venue map" })).toBeNull();
@@ -120,23 +135,24 @@ describe("ArrivalScreen", () => {
   });
 
   it("asks a suggested question with the posts and notice URL", async () => {
-    fetchApi.mockResolvedValue(grounded);
+    fetchApi.mockResolvedValue(groundedReply);
     renderScreen({ noticeUrl: "https://nol.yanolja.com/ticket/products/1" });
     askByTyping("Where's the nearest restroom?");
     await screen.findByText(grounded.answerEn);
-    expect(fetchApi).toHaveBeenCalledWith("/api/qa", {
+    expect(fetchApi).toHaveBeenCalledWith("/api/agent", {
       method: "POST",
-      body: {
+      body: expect.objectContaining({
         venueId: "kspo-dome",
-        question: "Where's the nearest restroom?",
+        phase: "arrived",
+        messages: [{ role: "fan", text: "Where's the nearest restroom?" }],
         officialPosts: [alert.post],
         noticeUrl: "https://nol.yanolja.com/ticket/products/1",
-      },
+      }),
     });
   });
 
   it("shows evidence cards for each citation kind", async () => {
-    fetchApi.mockResolvedValue(grounded);
+    fetchApi.mockResolvedValue(groundedReply);
     renderScreen();
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "restroom?" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -150,7 +166,7 @@ describe("ArrivalScreen", () => {
   });
 
   it("opens the venue map at the place a venue citation names", async () => {
-    fetchApi.mockResolvedValueOnce(grounded).mockResolvedValue({ venueId: "kspo-dome", center: { lat: 37.5, lng: 127.1 }, pins: [], missing: [] });
+    fetchApi.mockResolvedValueOnce(groundedReply).mockResolvedValue({ venueId: "kspo-dome", center: { lat: 37.5, lng: 127.1 }, pins: [], missing: [] });
     renderScreen();
     askByTyping("Where's the nearest restroom?");
     await screen.findByText(grounded.answerEn);
@@ -162,23 +178,23 @@ describe("ArrivalScreen", () => {
   });
 
   it("shows the staff phrase when there is no grounded answer", async () => {
-    fetchApi.mockResolvedValue(ungrounded);
+    fetchApi.mockResolvedValue(ungroundedReply);
     renderScreen();
     askByTyping("Is there a locker?");
     await screen.findByText("I don't have that in the venue info. Show this to staff:");
     expect(screen.getByText(ungrounded.staffPhrase.ko)).toBeTruthy();
   });
 
-  it("says when the ticket page couldn't be read", async () => {
-    fetchApi.mockResolvedValue({ ...grounded, noticeStatus: "unavailable" });
+  it("says when some sources were unavailable", async () => {
+    fetchApi.mockResolvedValue(agentReply(grounded, { status: "unavailable" }));
     renderScreen({ noticeUrl: "https://nol.yanolja.com/ticket/products/1" });
     askByTyping("Where can I buy MD?");
-    await screen.findByText("Couldn't read the ticket page.");
+    await screen.findByText("Some sources were unavailable.");
   });
 
   it("shows the error with Retry and the default staff phrase", async () => {
     fetchApi.mockRejectedValueOnce(new ApiRequestError({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't answer right now.", retryable: true }, 504));
-    fetchApi.mockResolvedValueOnce(grounded);
+    fetchApi.mockResolvedValueOnce(groundedReply);
     renderScreen();
     askByTyping("Where's the fan club booth?");
     await screen.findByText("Couldn't answer right now.");
@@ -188,7 +204,7 @@ describe("ArrivalScreen", () => {
   });
 
   it("keeps each question and its answer in the chat thread in order", async () => {
-    fetchApi.mockResolvedValueOnce(grounded).mockResolvedValueOnce(ungrounded);
+    fetchApi.mockResolvedValueOnce(groundedReply).mockResolvedValueOnce(ungroundedReply);
     renderScreen();
     askByTyping("Where's the nearest restroom?");
     await screen.findByText(grounded.answerEn);
@@ -201,7 +217,7 @@ describe("ArrivalScreen", () => {
   });
 
   it("puts a typed question in the thread and clears the field", async () => {
-    fetchApi.mockResolvedValue(grounded);
+    fetchApi.mockResolvedValue(groundedReply);
     renderScreen();
     const field = screen.getByLabelText("Message") as HTMLInputElement;
     fireEvent.change(field, { target: { value: "Where is the toilet?" } });
@@ -214,7 +230,7 @@ describe("ArrivalScreen", () => {
 
   it("retries in the same turn without repeating the question", async () => {
     fetchApi.mockRejectedValueOnce(new ApiRequestError({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't answer right now.", retryable: true }, 504));
-    fetchApi.mockResolvedValueOnce(grounded);
+    fetchApi.mockResolvedValueOnce(groundedReply);
     renderScreen();
     askByTyping("Where's the fan club booth?");
     await screen.findByText("Couldn't answer right now.");
@@ -256,11 +272,13 @@ describe("ArrivalScreen official notices", () => {
 
   it("lists the saved notices and sends them with a question", async () => {
     saveNotices(concertKey({ venueId: "kspo-dome" }), saved);
-    fetchApi.mockResolvedValue({
-      grounded: true,
-      answerEn: "They check ID.",
-      citations: [{ kind: "official_notice", refId: saved[0].id, quote: "본인 확인", url: saved[0].url }],
-    });
+    fetchApi.mockResolvedValue(
+      agentReply({
+        grounded: true,
+        answerEn: "They check ID.",
+        citations: [{ kind: "official_notice", refId: saved[0].id, quote: "본인 확인", url: saved[0].url }],
+      }),
+    );
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: "Notices" }));
     expect(screen.getByRole("link", { name: /NOVA9 Entry Guide/ }).getAttribute("href")).toBe(saved[0].url);

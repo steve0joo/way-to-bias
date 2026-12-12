@@ -40,6 +40,13 @@ describe("pairTransitNames", () => {
     expect(names.stations[normalizeName("고척스카이돔.동양미래대.성심병원")]).toBe("EN:고척스카이돔.동양미래대.성심병원");
   });
 
+  it("영어 정류장 이름의 | 구분자를 가운뎃점으로 바꾼다", () => {
+    const hk = fixture("transit.hongdae-gocheok");
+    const en = toEn(hk, (n) => (n === "고척스카이돔.동양미래대.성심병원" ? "Gocheok Sky Dome|Dongyang Univ.| Sungsim Hosp." : `EN:${n}`));
+    const names = pairTransitNames(hk, en)!;
+    expect(names.stations[normalizeName("고척스카이돔.동양미래대.성심병원")]).toBe("Gocheok Sky Dome · Dongyang Univ. · Sungsim Hosp.");
+  });
+
   it("괄호 부기를 떼고 키와 값을 만든다", () => {
     const en = toEn(ko, (n) => (n === "광화문(세종문화회관)" ? "Gwanghwamun(Sejong Center)" : `EN:${n}`));
     const names = pairTransitNames(ko, en)!;

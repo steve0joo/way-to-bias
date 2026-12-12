@@ -119,6 +119,7 @@ export type PosterReadResult = {
   evidenceEn: string;           // 판정 근거 한 줄
   ignoredInstructions: string[];// 포스터 속 지시문. 판정에 쓰지 않는다
   suggestedAccountQuery: string | null;  // 공식 계정 검색 기본값
+  posterImageUrl?: string;      // 티켓 링크로 읽었을 때만. 그 페이지의 og:image(https). 서버는 저장하지 않는다 (ADR-039)
 };
 
 // ── 공식 계정 검색과 구독 — `GET /api/x/accounts` (A) ──
@@ -225,7 +226,7 @@ export type SignCheckTarget = {
   stepId: string;
   kind: SignCheckKind;
   line?: LineRef;               // bus_stop에는 없고 그 밖의 종류에는 있다
-  atStation: KoText;            // bus_stop: 타는 정류장
+  atStation: KoText;            // bus_stop: 타는 정류장. 사진에 이 이름이 보여도 맞는 쪽이다
   follow: KoText[];             // 사진에서 이 글자가 보이면 맞는 쪽. 갈림길: 이름(예: 마천) · exit: 나갈 출구 · transfer, line: 노선 · bus_stop: 버스 번호
   avoid: KoText[];              // 사진에서 이 글자가 보이면 아닌 쪽 (예: 하남검단산, 방화). exit, bus_stop: []
   evidenceEn: string;           // 근거 문장
@@ -296,7 +297,7 @@ export type SignCheckResult = {
   verdict: SignVerdict;
   headlineEn: string;           // 판정별 고정 문구 (아래 표)
   readTexts: ReadText[];
-  evidence: { fromPhotoEn: string; fromRouteDataEn: string };
+  evidence: { fromRouteDataEn: string };
   ignored: { text: string; reasonEn: string }[];      // 화면에 "Ignored"로 표시
   nextActionEn: string;
   staffPhrase?: KoText;         // UNREADABLE, NO_TARGET, 오류일 때 필수

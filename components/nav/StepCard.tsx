@@ -71,37 +71,41 @@ export function StepFoot({
   step,
   onCheckSign,
   onHowToPay,
+  actions,
   children,
 }: {
   step: RouteStep;
   onCheckSign(): void;
   onHowToPay(): void;
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const gapLabels = dataGapLabels(step.dataGaps);
   const fact = stepFact(step);
   return (
-    <div className="flex flex-col gap-gutter-md px-gutter-md">
-      {gapLabels.length > 0 ? (
+    <div className="flex flex-col gap-gutter-md px-section">
+      {gapLabels.length > 0 && (
         <>
           <p className="text-title-md font-medium text-on-surface">{gapLabels.join(", ")} not available. Ask staff:</p>
           <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} />
         </>
-      ) : (
-        fact && <p className="text-title-md font-medium text-on-surface">{fact}</p>
       )}
-      <div className="flex flex-wrap justify-end gap-gutter-sm">
-        <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} trigger="button" />
-        {opensPayGuide(step) && (
-          <Button variant="inverse" onClick={onHowToPay}>
-            How to pay
-          </Button>
-        )}
-        {step.signCheck && (
-          <Button variant="inverse" onClick={onCheckSign}>
-            Check a sign
-          </Button>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        {gapLabels.length === 0 && fact && <p className="rounded-md bg-secondary-container px-gutter-lg py-gutter-sm text-label-eyebrow font-semibold text-on-secondary-container">{fact}</p>}
+        <div className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
+          <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} trigger="button" />
+          {actions}
+          {opensPayGuide(step) && (
+            <Button variant="inverse" onClick={onHowToPay}>
+              How to pay
+            </Button>
+          )}
+          {step.signCheck && (
+            <Button variant="inverse" onClick={onCheckSign}>
+              Check a sign
+            </Button>
+          )}
+        </div>
       </div>
       {children}
     </div>

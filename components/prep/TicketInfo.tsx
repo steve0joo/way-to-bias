@@ -1,4 +1,7 @@
 import { useId } from "react";
+import { FieldLegend, FieldSet } from "@/components/ui/Field";
+import { Separator } from "@/components/ui/Separator";
+import { CheckCircleIcon } from "@/components/ui/icons";
 import type { FanProfile, SeatType } from "@/types/contracts";
 
 type Option<T> = { value: T; label: string; hint?: string };
@@ -14,60 +17,48 @@ const GOODS: Option<boolean>[] = [
 ];
 
 function OptionGroup<T extends string | boolean>({
+  name,
   question,
   options,
   selected,
   onSelect,
 }: {
+  name: string;
   question: string;
   options: Option<T>[];
   selected: T | null;
   onSelect(value: T): void;
 }) {
-  const id = useId();
   return (
-    <div className="flex flex-col gap-gutter-xs">
-      <p id={id} className="text-body-md font-semibold">
-        {question}
-      </p>
-      <div
-        role="radiogroup"
-        aria-labelledby={id}
-        className="flex flex-col divide-y divide-outline-variant overflow-hidden rounded-lg border border-outline-variant"
-      >
+    <FieldSet role="radiogroup">
+      <FieldLegend>{question}</FieldLegend>
+      <div className="flex flex-col gap-gutter-sm">
         {options.map((o) => {
           const checked = o.value === selected;
           return (
             <label
               key={String(o.value)}
-              className={`flex min-h-touch cursor-pointer items-center px-gutter-lg py-gutter-sm transition-colors duration-120 ease-out has-focus-visible:[outline-style:auto] ${
-                checked ? "bg-surface-container" : "bg-surface-low"
+              data-slot="choice-card"
+              data-state={checked ? "checked" : "unchecked"}
+              className={`flex min-h-touch cursor-pointer items-center justify-between gap-gutter-md rounded-lg border-2 px-gutter-lg py-gutter-sm transition-[background-color,border-color,scale] duration-120 ease-out active:scale-98 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
+                checked ? "border-primary bg-secondary-container" : "border-outline-variant bg-surface hover:border-primary/40"
               }`}
             >
-              <span className="flex items-start gap-gutter-md">
-                <span className="flex h-[1lh] shrink-0 items-center text-body-md">
-                  <input
-                    type="radio"
-                    name={id}
-                    checked={checked}
-                    onChange={() => onSelect(o.value)}
-                    className="size-5 accent-primary"
-                  />
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-body-md text-on-surface">{o.label}</span>
-                  {o.hint && (
-                    <span className="text-body-sm text-on-surface-variant">
-                      {o.hint}
-                    </span>
-                  )}
-                </span>
+              <input type="radio" name={name} checked={checked} onChange={() => onSelect(o.value)} className="sr-only" />
+              <span className="flex flex-col">
+                <span className={`text-body-md text-on-surface ${checked ? "font-semibold" : ""}`}>{o.label}</span>
+                {o.hint && <span className="text-body-sm text-on-surface-variant">{o.hint}</span>}
               </span>
+              {checked && (
+                <span data-slot="choice-check" aria-hidden="true" className="shrink-0 text-primary">
+                  <CheckCircleIcon className="size-6" />
+                </span>
+              )}
             </label>
           );
         })}
       </div>
-    </div>
+    </FieldSet>
   );
 }
 
@@ -78,21 +69,19 @@ export function TicketInfo({
   profile: FanProfile;
   onChange(p: FanProfile): void;
 }) {
+  const id = useId();
   return (
-    <div className="flex flex-col gap-gutter-md">
-      <div className="flex flex-col gap-gutter-xs">
-        <p className="text-title-md font-semibold">Your ticket (optional)</p>
-        <p className="text-body-sm text-on-surface-variant">
-          Choose your seat type for arrival directions. This is optional and saved on this phone.
-        </p>
-      </div>
+    <div className="flex flex-col gap-section">
       <OptionGroup
+        name={`${id}-seat`}
         question="What kind of ticket do you have?"
         options={SEATS}
         selected={profile.seat}
         onSelect={(seat) => onChange({ ...profile, seat })}
       />
+      <Separator />
       <OptionGroup
+        name={`${id}-goods`}
         question="Did you pre-order MD (merchandise)?"
         options={GOODS}
         selected={profile.goodsPreordered}

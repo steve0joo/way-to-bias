@@ -5,7 +5,9 @@ import { initialState } from "./reducer";
 import {
   DEMO_KEY,
   STATE_KEY,
+  TAB_KEY,
   clearAppStorage,
+  clearAppStorageOnNewTab,
   defaultDemoSettings,
   loadDemoSettings,
   loadState,
@@ -23,11 +25,15 @@ const subscription: Subscription = {
 };
 
 describe("app state storage", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it("uses the agreed keys", () => {
     expect(STATE_KEY).toBe("choiae.state.v1");
     expect(DEMO_KEY).toBe("choiae.demo.v1");
+    expect(TAB_KEY).toBe("choiae.tab.v1");
   });
 
   it("loads the same state it saved", () => {
@@ -116,5 +122,41 @@ describe("app state storage", () => {
     expect(loadDemoSettings(localStorage)).toEqual({ simSegmentSec: 3, alertPollSec: 60 });
     localStorage.setItem(DEMO_KEY, "{broken");
     expect(loadDemoSettings(localStorage)).toEqual(defaultDemoSettings);
+  });
+
+  it("clears everything except the demo settings in a tab that has no mark and marks the tab", () => {
+    saveState(localStorage, { phase: "arrived", venueId: "kspo-dome", subscription, stepIndex: 0, mode: "gps" });
+    localStorage.setItem("choiae.fan.v2:nova9", "{}");
+    localStorage.setItem("choiae.notices.v2:nova9", "[]");
+    saveDemoSettings(localStorage, { simSegmentSec: 12, alertPollSec: 30 });
+    clearAppStorageOnNewTab(sessionStorage, localStorage);
+    expect(localStorage.getItem(STATE_KEY)).toBeNull();
+    expect(localStorage.getItem("choiae.fan.v2:nova9")).toBeNull();
+    expect(localStorage.getItem("choiae.notices.v2:nova9")).toBeNull();
+    expect(loadState(localStorage)).toEqual(initialState);
+    expect(loadDemoSettings(localStorage)).toEqual({ simSegmentSec: 12, alertPollSec: 30 });
+    expect(sessionStorage.getItem(TAB_KEY)).not.toBeNull();
+  });
+
+  it("keeps the saved state when the same tab loads again", () => {
+    const state: AppState = { phase: "navigate", venueId: "kspo-dome", origin: route.origin, route, stepIndex: 3, mode: "sim" };
+    clearAppStorageOnNewTab(sessionStorage, localStorage);
+    saveState(localStorage, state);
+    localStorage.setItem("choiae.fan.v2:nova9", "{}");
+    clearAppStorageOnNewTab(sessionStorage, localStorage);
+    expect(loadState(localStorage)).toEqual(state);
+    expect(localStorage.getItem("choiae.fan.v2:nova9")).toBe("{}");
+  });
+
+  it("does not throw when the tab mark cannot be written", () => {
+    const blocked = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    } as unknown as Storage;
+    saveState(localStorage, { phase: "account", venueId: "kspo-dome", stepIndex: 0, mode: "gps" });
+    expect(() => clearAppStorageOnNewTab(blocked, localStorage)).not.toThrow();
+    expect(localStorage.getItem(STATE_KEY)).toBeNull();
   });
 });

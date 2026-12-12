@@ -44,6 +44,10 @@ function label(t: KoText): string {
   return t.en === t.ko ? t.ko : `${t.ko} ${t.en}`;
 }
 
+function beforePeriod(name: string): string {
+  return name.endsWith(".") ? name.slice(0, -1) : name;
+}
+
 function paren(t: KoText): string {
   return t.en === t.ko ? t.ko : `${t.ko} (${t.en})`;
 }
@@ -191,12 +195,12 @@ function rideSteps(
   const rideStep: Draft = {
     kind: "ride",
     titleEn: `Ride ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"}${express ? " (express)" : ""} to ${alightAt.en}`,
-    instructionEn: `Stay on until ${label(alightAt)}.`,
+    instructionEn: `Stay on until ${beforePeriod(label(alightAt))}.`,
     lookFor: [alightAt],
     avoid: [],
     staffPhrase: {
       ko: `${alightAt.ko}역에서 내려야 해요. 몇 정거장 남았어요?`,
-      en: `I need to get off at ${alightAt.en}. How many stops are left?`,
+      en: `I need to get off at ${beforePeriod(alightAt.en)}. How many stops are left?`,
     },
     line,
     station,
@@ -465,7 +469,7 @@ export function buildRoute(input: BuildRouteInput): Route {
         follow: [line0.name],
         avoid: linesAtGate ? linesAtGate.filter((l) => l.ko !== line0.name.ko) : [],
         evidenceEn:
-          `Your route boards ${line0.name.en} at ${label(st0)}.` +
+          `Your route boards ${line0.name.en} at ${beforePeriod(label(st0))}.` +
           (linesAtGate ? ` Seoul Open Data lists ${linesAtGate.map(label).join(", ")} at this station.` : ""),
       },
     });
@@ -530,7 +534,7 @@ export function buildRoute(input: BuildRouteInput): Route {
           follow: [line.name],
           avoid: avoidLines,
           evidenceEn:
-            `Your route changes to ${line.name.en} at ${label(at)}.` +
+            `Your route changes to ${line.name.en} at ${beforePeriod(label(at))}.` +
             (stationLines ? ` Seoul Open Data lists ${stationLines.map(label).join(", ")} at this station.` : ""),
         },
       });
@@ -544,7 +548,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     const access = final ? findAccess(venue, lastStop) : undefined;
     const exitNo = final ? (access?.exitNo ?? arrivalWalk?.exitNo ?? null) : null;
     const exitEvidence = access?.exitNo
-      ? `${venue.name.en} venue data recommends Exit ${exitNo} at ${label(stEnd)}.`
+      ? `${venue.name.en} venue data recommends Exit ${exitNo} at ${beforePeriod(label(stEnd))}.`
       : `Kakao walking directions leave ${label(stEnd)} by Exit ${exitNo}.`;
     const target = final
       ? { ko: venue.name.ko, en: venue.name.en }
@@ -598,7 +602,7 @@ export function buildRoute(input: BuildRouteInput): Route {
       {
         kind: "bus_stop",
         titleEn: `Go to ${stopTitle(from)} stop`,
-        instructionEn: `Wait at the stop named ${label(from)}.`,
+        instructionEn: `Wait at the stop named ${beforePeriod(label(from))}.`,
         lookFor: [from],
         staffPhrase: busStopAsk(from),
         anchor: start.anchor,
@@ -611,7 +615,7 @@ export function buildRoute(input: BuildRouteInput): Route {
           atStation: from,
           follow: bus.buses.map((b) => ({ ko: b.name, en: b.name })),
           avoid: [],
-          evidenceEn: `Kakao directions board bus ${busList(bus.buses)} at ${label(from)}.`,
+          evidenceEn: `Kakao directions board bus ${busList(bus.buses)} at ${beforePeriod(label(from))}.`,
         },
       },
     ];
@@ -648,9 +652,9 @@ export function buildRoute(input: BuildRouteInput): Route {
       {
         kind: "bus_ride",
         titleEn: `Ride ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"} to ${stopTitle(to)}`,
-        instructionEn: `Stay on for ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"} and get off at ${label(to)}. Tap your card again when you get off.`,
+        instructionEn: `Stay on for ${stopsTotal} ${stopsTotal === 1 ? "stop" : "stops"} and get off at ${beforePeriod(label(to))}. Tap your card again when you get off.`,
         lookFor: [to],
-        staffPhrase: { ko: `${to.ko}에서 내려요. 알려 주세요.`, en: `I get off at ${to.en}. Please tell me when.` },
+        staffPhrase: { ko: `${to.ko}에서 내려요. 알려 주세요.`, en: `I get off at ${beforePeriod(to.en)}. Please tell me when.` },
         buses: bus.buses,
         anchor: end.anchor,
         pathIndex: end.pathIndex,
@@ -669,7 +673,7 @@ export function buildRoute(input: BuildRouteInput): Route {
     return {
       kind: "walk",
       titleEn: toBus ? `Walk to ${stopTitle(place.name)} stop` : `Walk to ${place.name.en} Station`,
-      instructionEn: `Walk about ${roundMeters(link.distanceM)} m (${minutes(link.durationSec)} min) to ${place.en}.`,
+      instructionEn: `Walk about ${roundMeters(link.distanceM)} m (${minutes(link.durationSec)} min) to ${beforePeriod(place.en)}.`,
       lookFor: toBus ? [place.name] : [stationSign(place.name)],
       avoid: [],
       staffPhrase: toBus ? busStopAsk(place.name) : entranceAsk(place.name),

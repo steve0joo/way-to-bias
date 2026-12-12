@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ScreenBand } from "@/components/ui/ScreenBand";
-import type { Alert, AlertCategory, StockItem, StockStatus, Subscription } from "@/types/contracts";
+import { StatusDot, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
+import type { Alert, AlertCategory, StockItem, StockStatus, Subscription, XPost } from "@/types/contracts";
 import { useAlertPolling } from "./useAlertPolling";
 
 export type AlertBannerProps = {
@@ -43,25 +44,36 @@ export function AlertBanner({ subscription, pollSeconds = 60 }: AlertBannerProps
 
   if (polling.status === "paused") {
     return (
-      <div role="status" className="flex items-center justify-between gap-gutter-sm px-section py-gutter-sm">
-        <p className="text-body-sm font-medium">Alerts paused</p>
-        <Button variant="secondary" onClick={polling.retry}>Retry</Button>
+      <div className="flex items-center gap-gutter-xs">
+        <Tooltip>
+          <TooltipTrigger className="text-label-md font-medium text-on-surface-variant">
+            <StatusDot tone="off" />
+            Alerts paused
+          </TooltipTrigger>
+          <TooltipContent>{`Couldn't check @${subscription.handle}. Tap Retry to try again.`}</TooltipContent>
+        </Tooltip>
+        <Button variant="outline" size="sm" onClick={polling.retry}>Retry</Button>
       </div>
     );
   }
 
   const latest = polling.fresh[0];
+  const checked = polling.checkedAt ? ` Last checked ${hhmm(polling.checkedAt)}.` : "";
   return (
     <>
-      <p role="status" className="px-section py-gutter-sm text-body-sm text-on-surface-variant">
-        {polling.checkedAt ? `Watching @${subscription.handle} · checked ${hhmm(polling.checkedAt)}` : `Watching @${subscription.handle}`}
-      </p>
-      {latest && <AlertToast key={latest.id} alert={latest} handle={subscription.handle} acknowledge={polling.acknowledge} />}
+      <Tooltip>
+        <TooltipTrigger className="text-label-md font-medium text-on-surface">
+          <StatusDot tone="live" />
+          Alerts on
+        </TooltipTrigger>
+        <TooltipContent>{`Watching @${subscription.handle} for new posts.${checked}`}</TooltipContent>
+      </Tooltip>
+      {latest && <AlertToast key={latest.id} alert={latest} acknowledge={polling.acknowledge} />}
     </>
   );
 }
 
-function AlertToast({ alert, handle, acknowledge }: { alert: Alert; handle: string; acknowledge: (id: string) => void }) {
+function AlertToast({ alert, acknowledge }: { alert: Alert; acknowledge: (id: string) => void }) {
   const [expanded, setExpanded] = useState(false);
   const [closing, setClosing] = useState(false);
   const [held, setHeld] = useState(false);
@@ -163,7 +175,8 @@ function AlertToast({ alert, handle, acknowledge }: { alert: Alert; handle: stri
         </button>
       </ScreenBand>
       {expanded && (
-        <div className="fixed inset-0 z-40 flex flex-col">
+        <div className="fixed inset-0 z-40">
+          <button type="button" aria-label="Close alert" onClick={() => setExpanded(false)} className="absolute inset-0 bg-scrim" />
           <ScreenBand
             ref={dialog}
             role="dialog"
@@ -172,15 +185,13 @@ function AlertToast({ alert, handle, acknowledge }: { alert: Alert; handle: stri
             tabIndex={-1}
             tone="crimson"
             round="bottom"
-            className="flex max-h-full animate-toast-in flex-col gap-gutter-md overflow-y-auto outline-none"
+            className="relative flex max-h-5/6 animate-toast-in flex-col gap-gutter-md overflow-y-auto outline-none"
           >
             {kind}
             <p className="text-display-md-mobile font-semibold leading-tight text-band-accent">{alert.titleEn}</p>
             <AlertDetail alert={alert} />
-            <p className="text-body-md opacity-80">@{handle}</p>
             <Button variant="secondary" onClick={dismiss}>Dismiss</Button>
           </ScreenBand>
-          <button type="button" aria-label="Close alert" onClick={() => setExpanded(false)} className="min-h-touch flex-1 bg-scrim" />
         </div>
       )}
     </>
@@ -195,13 +206,59 @@ function CloseIcon() {
   );
 }
 
+const LONG_POST_CHARS = 140;
+const LONG_POST_LINES = 4;
+
+function OriginalPost({ post, quote }: { post: XPost; quote: string }) {
+  const [open, setOpen] = useState(false);
+  const text = post.text;
+  const long = text.length > LONG_POST_CHARS || text.split("\n").length > LONG_POST_LINES;
+  const at = quote && quote !== text ? text.indexOf(quote) : -1;
+  return (
+    <div role="group" aria-label="Original post" className="flex flex-col gap-gutter-xs rounded-md border border-current/40 p-gutter-md">
+      <span className="text-body-sm font-medium opacity-80">@{post.handle}</span>
+      <p
+        lang="ko"
+        className={`font-ko text-body-md whitespace-pre-line [overflow-wrap:anywhere] ${long && !open ? "line-clamp-6" : ""}`}
+      >
+        {at < 0 ? (
+          text
+        ) : (
+          <>
+            {text.slice(0, at)}
+            <mark className="bg-transparent font-semibold text-inherit underline decoration-2 underline-offset-4">{quote}</mark>
+            {text.slice(at + quote.length)}
+          </>
+        )}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="min-h-touch w-fit text-body-md font-medium underline underline-offset-4"
+        >
+          {open ? "Show less" : "Show full post"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function AlertDetail({ alert }: { alert: Alert }) {
   return (
-    <div className="flex flex-col gap-gutter-xs">
+    <div className="flex flex-col gap-gutter-md">
       <p className="text-body-md font-medium">{alert.summaryEn}</p>
-      <blockquote lang="ko" className="border-l-2 border-current pl-gutter-sm font-ko text-body-md">{alert.quote}</blockquote>
+      <OriginalPost post={alert.post} quote={alert.quote} />
       {alert.stock && <StockList stock={alert.stock} />}
-      <a href={alert.post.url} target="_blank" rel="noreferrer" className="text-body-md font-medium underline underline-offset-4">Open on X</a>
+      <a
+        href={alert.post.url}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex min-h-touch w-fit items-center text-body-md font-medium underline underline-offset-4"
+      >
+        Open on X
+      </a>
     </div>
   );
 }
@@ -209,7 +266,7 @@ export function AlertDetail({ alert }: { alert: Alert }) {
 function StockList({ stock }: { stock: StockItem[] }) {
   return (
     <div className="flex flex-col gap-gutter-xs">
-      <p className="text-body-sm font-medium">MD stock</p>
+      <p className="text-body-md font-medium">MD stock</p>
       <ul className="flex flex-col gap-gutter-xs">
         {stock.map((s, i) => (
           <li key={i} className="flex flex-col">
@@ -217,12 +274,12 @@ function StockList({ stock }: { stock: StockItem[] }) {
               <span className="flex-1 text-body-md">{s.item}</span>
               <Badge tone={s.status === "sold_out" ? "neutral" : "brand"}>{STOCK_LABEL[s.status]}</Badge>
             </span>
-            <span lang="ko" className="font-ko text-body-sm opacity-80">{s.quote}</span>
+            <span lang="ko" className="font-ko text-body-md opacity-80">{s.quote}</span>
           </li>
         ))}
       </ul>
       {stock.some((s) => s.source === "image") && (
-        <p className="text-body-sm opacity-80">Read from the post image. Check the post.</p>
+        <p className="text-body-md opacity-80">Read from the post image. Check the post.</p>
       )}
     </div>
   );

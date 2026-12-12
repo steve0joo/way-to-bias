@@ -34,19 +34,45 @@ function busNames(steps: RouteStep[], index: number): string[] {
   return buses.map((bus) => bus.name);
 }
 
-export function routeLegs(route: Route): Leg[] {
-  const legs: Leg[] = [];
+type LegMeasure = { leg: Leg; walkMinutes?: number; stops?: number };
+
+function measureLegs(route: Route): LegMeasure[] {
+  const measures: LegMeasure[] = [];
   route.steps.forEach((step, index) => {
-    const last = legs.at(-1);
+    const last = measures.at(-1);
     if (step.kind === "walk" || step.kind === "transfer") {
-      if (last?.kind !== "walk") legs.push({ kind: "walk" });
-    } else if (step.kind === "ride" && step.line) {
-      legs.push({ kind: "subway", line: step.line });
-    } else if (step.kind === "bus_ride") {
-      legs.push({ kind: "bus", names: busNames(route.steps, index) });
+      const walk = last?.leg.kind === "walk" ? last : measures[measures.push({ leg: { kind: "walk" } }) - 1];
+      if (step.walkMinutes !== undefined) walk.walkMinutes = (walk.walkMinutes ?? 0) + step.walkMinutes;
+      return;
     }
+    const stops = step.stopsTotal !== undefined && known(step, "stopsTotal") ? step.stopsTotal : undefined;
+    if (step.kind === "ride" && step.line) measures.push({ leg: { kind: "subway", line: step.line }, stops });
+    else if (step.kind === "bus_ride") measures.push({ leg: { kind: "bus", names: busNames(route.steps, index) }, stops });
   });
-  return legs;
+  return measures;
+}
+
+export function routeLegs(route: Route): Leg[] {
+  return measureLegs(route).map((m) => m.leg);
+}
+
+export type LegShare = { leg: Leg; walkMinutes?: number; share: number };
+
+export function legShares(route: Route): LegShare[] {
+  const measures = measureLegs(route);
+  const total = route.summary.totalMinutes;
+  const rides = measures.filter((m) => m.leg.kind !== "walk");
+  const walked = measures.reduce((sum, m) => sum + (m.walkMinutes ?? 0), 0);
+  const rideBudget = Math.max(total - walked, rides.length);
+  const stopSum = rides.reduce((sum, m) => sum + (m.stops ?? 0), 0);
+  const byStops = rides.every((m) => (m.stops ?? 0) > 0);
+  const raw = measures.map((m) => {
+    if (m.leg.kind === "walk") return m.walkMinutes ?? 1;
+    return byStops ? (rideBudget * (m.stops ?? 0)) / stopSum : rideBudget / rides.length;
+  });
+  const rawSum = raw.reduce((sum, n) => sum + n, 0);
+  const scale = rawSum > 0 ? total / rawSum : 1;
+  return measures.map((m, i) => ({ leg: m.leg, walkMinutes: m.walkMinutes, share: raw[i] * scale }));
 }
 
 export type TimelineNode = {

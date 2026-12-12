@@ -77,4 +77,17 @@ describe("readTicketPage", () => {
     expect(r.status).toBe("unreadable");
     expect(r.evidenceEn).toBe("Couldn't find the venue on this page.");
   });
+
+  it("페이지의 포스터 이미지 주소를 모델을 거치지 않고 그대로 싣는다", async () => {
+    const posterImageUrl = "https://ticketimage.interpark.com/Play/image/large/26/26007138_p.gif";
+    const call = fakeCall({ venueText: "KSPO DOME" });
+    const r = await readTicketPage({ ...page, posterImageUrl }, venues, call);
+    expect(r.posterImageUrl).toBe(posterImageUrl);
+    expect(JSON.stringify(call.mock.calls[0][0].content)).not.toContain(posterImageUrl);
+  });
+
+  it("포스터 이미지가 없는 페이지면 필드를 두지 않는다", async () => {
+    const r = await readTicketPage(page, venues, fakeCall({ venueText: "KSPO DOME" }));
+    expect(r).not.toHaveProperty("posterImageUrl");
+  });
 });

@@ -173,6 +173,33 @@ describe("KakaoMap", () => {
     expect(points.map((content) => content.dataset.point)).toEqual(["step", "current", "step"]);
   });
 
+  it("numbers labelled pins so a list can point at them, and fills the chosen one", async () => {
+    render(<KakaoMap segments={[]} anchors={anchors} anchorLabels={["1", "2", "3"]} currentAnchor={1} me={null} />);
+    await waitFor(() => expect(FakeCustomOverlay.instances.length).toBe(3));
+    const points = FakeCustomOverlay.instances.map((overlay) => overlay.options.content as HTMLElement);
+    expect(points.map((content) => content.textContent)).toEqual(["1", "2", "3"]);
+    expect(points.map((content) => content.dataset.point)).toEqual(["step", "current", "step"]);
+  });
+
+  it("marks no pin when nothing is chosen", async () => {
+    render(<KakaoMap segments={[]} anchors={anchors} anchorLabels={["1", "2", "3"]} currentAnchor={-1} me={null} />);
+    await waitFor(() => expect(FakeCustomOverlay.instances.length).toBe(3));
+    const points = FakeCustomOverlay.instances.map((overlay) => overlay.options.content as HTMLElement);
+    expect(points.every((content) => content.dataset.point === "step")).toBe(true);
+  });
+
+  it("centers on the chosen pin instead of the fan when asked to", async () => {
+    const { rerender } = render(
+      <KakaoMap segments={[]} anchors={anchors} currentAnchor={-1} centerOn="anchor" me={me(37.571, 126.976, null)} />,
+    );
+    await waitFor(() => expect(FakeMap.instances[0]?.panTo).toHaveBeenCalled());
+    const map = FakeMap.instances[0];
+    expect([(map.panTo.mock.calls.at(-1)?.[0] as FakeLatLng).lat]).toEqual([37.571]);
+    rerender(<KakaoMap segments={[]} anchors={anchors} currentAnchor={2} centerOn="anchor" me={me(37.571, 126.976, null)} />);
+    const target = map.panTo.mock.calls.at(-1)?.[0] as FakeLatLng;
+    expect([target.lat, target.lng]).toEqual([anchors[2].lat, anchors[2].lng]);
+  });
+
   it("draws an accuracy circle of 120 m when accuracy is 120 m", async () => {
     render(<KakaoMap segments={segments} anchors={anchors} currentAnchor={0} me={me(37.571, 126.976, 120)} />);
     await waitFor(() => expect(FakeCircle.instances).toHaveLength(1));

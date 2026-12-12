@@ -252,7 +252,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
                 <span className="flex-1 text-body-md text-on-surface">{n.title}</span>
               </a>
             ))}
-          <Button variant="secondary" disabled={noticesLoading} onClick={refreshNotices}>
+          <Button variant="secondary" pending={noticesLoading} pendingText="Refreshing…" onClick={refreshNotices}>
             Refresh notices
           </Button>
         </div>
@@ -306,7 +306,7 @@ function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }:
     return (
       <div className="flex flex-col gap-gutter-sm">
         <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>
-        <RouteToPlace venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
+        <RouteToPlace key={answer.query} venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
       </div>
     );
   }

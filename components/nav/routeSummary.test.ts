@@ -4,7 +4,7 @@ import transferJson from "@/mocks/route.transfer.json";
 import busJson from "@/mocks/route.bus.json";
 import walkJson from "@/mocks/route.walk.json";
 import type { Route } from "@/types/contracts";
-import { fareLabel, routeLegs, routeTimeline, shortVenueName, transfersLabel } from "./routeSummary";
+import { fareLabel, legShares, routeLegs, routeTimeline, shortVenueName, transfersLabel } from "./routeSummary";
 
 const subway = routeJson as Route;
 const transfer = transferJson as Route;
@@ -48,6 +48,41 @@ describe("routeLegs", () => {
   });
   it("is a single walk for the walk-only route", () => {
     expect(routeLegs(walk)).toEqual([{ kind: "walk" }]);
+  });
+});
+
+describe("legShares", () => {
+  it("gives each walk its own minutes and the train the rest of the trip", () => {
+    const shares = legShares(subway);
+    expect(shares.map((s) => s.leg.kind)).toEqual(["walk", "subway", "walk"]);
+    expect(shares.map((s) => s.walkMinutes)).toEqual([3, undefined, 7]);
+    expect(shares.map((s) => s.share)).toEqual([3, 38, 7]);
+  });
+
+  it("adds the walking of a transfer to the walk between the two lines", () => {
+    const shares = legShares(transfer);
+    const walkSteps = transfer.steps.filter((step) => step.kind === "walk" || step.kind === "transfer");
+    const walked = walkSteps.reduce((sum, step) => sum + (step.walkMinutes ?? 0), 0);
+    expect(shares.filter((s) => s.leg.kind === "walk").reduce((sum, s) => sum + (s.walkMinutes ?? 0), 0)).toBe(walked);
+  });
+
+  it("splits the riding time between lines by their number of stops", () => {
+    const shares = legShares(transfer).filter((s) => s.leg.kind === "subway");
+    const stops = transfer.steps.filter((step) => step.kind === "ride").map((step) => step.stopsTotal ?? 0);
+    expect(shares[0].share / shares[1].share).toBeCloseTo(stops[0] / stops[1]);
+  });
+
+  it("adds up to the trip time", () => {
+    for (const route of [subway, transfer, bus, walk]) {
+      const total = legShares(route).reduce((sum, s) => sum + s.share, 0);
+      expect(total).toBeCloseTo(route.summary.totalMinutes);
+    }
+  });
+
+  it("shares the riding time evenly when a ride has no stop count", () => {
+    const noStops: Route = { ...transfer, steps: transfer.steps.map((step) => (step.kind === "ride" ? { ...step, stopsTotal: undefined } : step)) };
+    const [first, second] = legShares(noStops).filter((s) => s.leg.kind === "subway");
+    expect(first.share).toBeCloseTo(second.share);
   });
 });
 
