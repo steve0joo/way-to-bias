@@ -147,14 +147,25 @@ export function RoutePick({
   const name = useId();
   return (
     <div className="flex h-full flex-col">
-      <ScreenBand className="flex flex-col gap-gutter-lg">
-        <div className="flex items-center justify-between gap-gutter-md text-body-md font-medium">
-          <span className="min-w-0 line-clamp-2">{`${route.origin.label} to ${destinationEn}`}</span>
-          <button type="button" onClick={() => onChangeOrigin()} className="min-h-touch shrink-0 underline underline-offset-4">
+      <ScreenBand className="flex flex-col gap-gutter-sm">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <DisplayTitle>Pick your route</DisplayTitle>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => onChangeOrigin()}>
             Change start
-          </button>
+          </Button>
         </div>
-        <DisplayTitle>Pick your route</DisplayTitle>
+        <ol aria-label="Trip" className="flex flex-wrap items-center gap-x-gutter-sm gap-y-gutter-xs text-body-md font-semibold">
+          <li className="flex min-w-0 items-center gap-gutter-xs">
+            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full border-2 border-current" />
+            <span className="sr-only">From</span>
+            <span className="[overflow-wrap:break-word]">{route.origin.label}</span>
+          </li>
+          <li className="flex min-w-0 items-center gap-gutter-xs before:shrink-0 before:opacity-60 before:content-['→']">
+            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-current" />
+            <span className="sr-only">To</span>
+            <span className="[overflow-wrap:break-word]">{destinationEn}</span>
+          </li>
+        </ol>
       </ScreenBand>
       <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto p-gutter-md pb-section">
         <div role="radiogroup" aria-label="Routes" className="flex flex-col gap-gutter-md">

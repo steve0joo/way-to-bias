@@ -24,8 +24,16 @@ function renderPick(shown: Route = route) {
 describe("RoutePick", () => {
   it("names the trip and asks the fan to pick a route", () => {
     renderPick();
-    expect(screen.getByText(`${route.origin.label} to KSPO DOME`)).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Pick your route" })).toBeTruthy();
+    const heading = screen.getByRole("heading", { level: 1, name: "Pick your route" });
+    const trip = screen.getByRole("list", { name: "Trip" });
+    expect(heading.compareDocumentPosition(trip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const [from, to] = within(trip).getAllByRole("listitem");
+    expect(from.textContent).toBe(`From${route.origin.label}`);
+    expect(to.textContent).toBe("ToKSPO DOME");
+    expect(within(from).getByText("From").className).toContain("sr-only");
+    expect(within(from).getByText(route.origin.label).className).not.toContain("truncate");
+    const change = screen.getByRole("button", { name: "Change start" });
+    expect(change.getAttribute("data-variant")).toBe("outline");
   });
   it("shows the followed route first with its time, transfers, walk and fare", () => {
     renderPick();
