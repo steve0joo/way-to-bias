@@ -509,8 +509,11 @@ export type PosterReadResult = {
   evidenceEn: string;           // 판정 근거 한 줄
   ignoredInstructions: string[];// 포스터 속 지시문. 판정에 쓰지 않는다
   suggestedAccountQuery: string | null;  // 공식 계정 검색 기본값
+  posterImageUrl?: string;      // 티켓 링크로 읽었을 때만. 그 페이지의 og:image(https). 서버는 저장하지 않는다 (ADR-038)
 };
 ```
+
+`posterImageUrl`은 `lib/notice/extract`의 `extractPosterImageUrl`이 페이지 HTML에서 읽어 `NoticePage.posterImageUrl`로 넘기고, `readTicketPage`가 결과에 그대로 싣는다. 모델에는 보내지 않는다. 화면은 이 주소를 리퍼러 없이 불러오고, 실패하면 그림 없이 읽은 줄만 보인다. 목업 JSON에는 넣지 않는다.
 
 모델은 글자만 읽는다. 공연장 판정은 코드가 `venueText`를 `Venue.aliases`와 비교해서 한다(대소문자·공백·괄호 무시). 하나와 맞으면 `matched`, 둘 이상이거나 "올림픽공원"처럼 넓은 이름만 있으면 `needs_confirmation`, 장소 글자는 읽었는데 어느 것과도 맞지 않으면 `unsupported_venue`, 장소 글자를 못 읽으면 `unreadable`이다.
 

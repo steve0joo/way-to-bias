@@ -119,6 +119,7 @@ export type PosterReadResult = {
   evidenceEn: string;           // 판정 근거 한 줄
   ignoredInstructions: string[];// 포스터 속 지시문. 판정에 쓰지 않는다
   suggestedAccountQuery: string | null;  // 공식 계정 검색 기본값
+  posterImageUrl?: string;      // 티켓 링크로 읽었을 때만. 그 페이지의 og:image(https). 서버는 저장하지 않는다 (ADR-038)
 };
 
 // ── 공식 계정 검색과 구독 — `GET /api/x/accounts` (A) ──
