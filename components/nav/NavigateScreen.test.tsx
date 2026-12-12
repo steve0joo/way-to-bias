@@ -333,7 +333,8 @@ describe("NavigateScreen", () => {
   it("shows the walking fact as a label that is not shaped like a button", () => {
     setup(0);
     const fact = screen.getByText(/^About /);
-    expect(fact.className).toContain("bg-primary-container");
+    expect(fact.className).toContain("bg-band-papaya");
+    expect(fact.className).not.toContain("bg-primary-container");
     expect(fact.className).toContain("rounded-md");
     expect(fact.className).toContain("font-semibold");
   });
