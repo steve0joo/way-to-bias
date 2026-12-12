@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anton, Inter, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 
@@ -20,6 +20,10 @@ const notoSansKr = Noto_Sans_KR({
 export const metadata: Metadata = {
   title: "Road to Bias",
   description: "Find your way to your bias's concert",
+};
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

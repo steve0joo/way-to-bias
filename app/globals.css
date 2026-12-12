@@ -113,6 +113,7 @@
   --spacing-page-margin: 16px;
   --spacing-touch: 44px;
   --spacing-touch-lg: 56px;
+  --spacing-sheet-bottom: calc(var(--spacing-section) + env(safe-area-inset-bottom, 0px));
 
   --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
@@ -170,6 +171,7 @@ body {
   background: var(--color-background);
   color: var(--color-on-surface);
   font-family: var(--font-sans);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {
