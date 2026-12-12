@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldDescription, FieldError, FieldLegend, FieldSet } from "@/components/ui/Field";
 import { Separator } from "@/components/ui/Separator";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { StatusDot, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
 import { Avatar } from "@/components/ui/Avatar";
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/Item";
@@ -59,6 +60,11 @@ export default function DevUiPage() {
         </Tooltip>
         <CardFooter className="text-body-sm">Card footer</CardFooter>
       </Card>
+      <ButtonGroup aria-label="Is this the official account?">
+        <Button size="lg">Yes, subscribe</Button>
+        <Button variant="outline">Back to results</Button>
+        <Button variant="outline">Skip for now</Button>
+      </ButtonGroup>
       <Separator label="or" />
       <ItemGroup aria-label="Item list">
         <Item>

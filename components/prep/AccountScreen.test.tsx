@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ApiRequestError } from "@/lib/http/fetchApi";
 import accounts from "@/mocks/x.accounts.json";
 
@@ -156,5 +156,17 @@ describe("AccountScreen", () => {
     await screen.findByText("@NOVA9_official");
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(p.onSkip).toHaveBeenCalled();
+  });
+
+  it("puts the three answers on an account in one group led by a highlighted Yes", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    const group = screen.getByRole("group", { name: "Is this the official account?" });
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Yes, subscribe", "Back to results", "Skip for now"]);
+    expect(buttons.map((b) => b.getAttribute("data-variant"))).toEqual(["primary", "outline", "outline"]);
+    expect(buttons[0].getAttribute("data-size")).toBe("lg");
+    expect(screen.getAllByRole("button", { name: "Skip for now" })).toHaveLength(1);
   });
 });

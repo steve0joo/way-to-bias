@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { DisplayTitle } from "@/components/ui/DisplayTitle";
@@ -97,7 +98,7 @@ export function AccountScreen({ venueId, query, onSubscribed, onSkip }: AccountS
   return (
     <div className="flex flex-1 flex-col gap-gutter-md p-section">
       {picked ? (
-        <CandidateDetail candidate={picked} onBack={() => setPicked(null)} onSubscribe={() => subscribe(picked)} />
+        <CandidateDetail candidate={picked} onBack={() => setPicked(null)} onSubscribe={() => subscribe(picked)} onSkip={onSkip} />
       ) : (
         <>
           <DisplayTitle>Find the official account</DisplayTitle>
@@ -128,7 +129,7 @@ export function AccountScreen({ venueId, query, onSubscribed, onSkip }: AccountS
           )}
         </>
       )}
-      <Button variant="outline" className={picked ? "" : "mt-auto"} onClick={onSkip}>Skip for now</Button>
+      {!picked && <Button variant="outline" className="mt-auto" onClick={onSkip}>Skip for now</Button>}
     </div>
   );
 }
@@ -197,7 +198,18 @@ function CandidateItem({ candidate: c, onOpen }: { candidate: XAccountCandidate;
   );
 }
 
-function CandidateDetail({ candidate: c, onBack, onSubscribe }: { candidate: XAccountCandidate; onBack(): void; onSubscribe(): void }) {
+function CandidateDetail({
+  candidate: c,
+  onBack,
+  onSubscribe,
+  onSkip,
+}: {
+  candidate: XAccountCandidate;
+  onBack(): void;
+  onSubscribe(): void;
+  onSkip(): void;
+}) {
+  const questionId = useId();
   return (
     <>
       <ScreenBand tone="candy" round="all" className="flex flex-col gap-gutter-md">
@@ -247,10 +259,13 @@ function CandidateDetail({ candidate: c, onBack, onSubscribe }: { candidate: XAc
           </ItemGroup>
         )}
       </section>
-      <div className="mt-auto flex flex-col gap-gutter-xs pt-gutter-md">
-        <DisplayTitle>Is this the official account?</DisplayTitle>
-        <Button size="lg" onClick={onSubscribe}>Yes, subscribe</Button>
-        <Button variant="outline" onClick={onBack}>Back to results</Button>
+      <div className="mt-auto flex flex-col gap-gutter-sm pt-gutter-md">
+        <DisplayTitle id={questionId}>Is this the official account?</DisplayTitle>
+        <ButtonGroup aria-labelledby={questionId}>
+          <Button size="lg" onClick={onSubscribe}>Yes, subscribe</Button>
+          <Button variant="outline" onClick={onBack}>Back to results</Button>
+          <Button variant="outline" onClick={onSkip}>Skip for now</Button>
+        </ButtonGroup>
       </div>
     </>
   );
