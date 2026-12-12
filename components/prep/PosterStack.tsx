@@ -1,5 +1,6 @@
 import { useId, useState, type DragEvent } from "react";
 import { CameraIcon, PhotoIcon } from "@/components/ui/icons";
+import { posterFocusClass, type PosterFocusClass } from "./posterImage";
 
 type PosterStackProps = {
   previewSrc?: string;
@@ -27,6 +28,7 @@ export function PosterStack({
 }: PosterStackProps) {
   const inputId = useId();
   const [dragging, setDragging] = useState(false);
+  const [focus, setFocus] = useState<PosterFocusClass>("object-center");
   const busy = Boolean(status);
 
   const dragHandlers = busy
@@ -88,7 +90,8 @@ export function PosterStack({
             <img
               src={previewSrc}
               alt="Your poster"
-              className="size-full object-cover outline outline-1 -outline-offset-1 outline-outline-variant"
+              onLoad={(e) => setFocus(posterFocusClass(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))}
+              className={`size-full object-cover ${focus} outline outline-1 -outline-offset-1 outline-outline-variant`}
             />
           ) : (
             <span className="flex size-full flex-col items-center justify-center gap-gutter-sm px-gutter-md text-center">

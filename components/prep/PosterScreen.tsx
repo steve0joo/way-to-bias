@@ -18,7 +18,7 @@ import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
 import { getVenue, VENUES } from "@/lib/venues";
 import { concertFromPoster, concertKey } from "@/lib/venues/concert";
 import type { ApiError, FanProfile, ImageInput, PosterReadRequest, PosterReadResult, VenueId } from "@/types/contracts";
-import { preparePoster } from "./posterImage";
+import { posterFocusClass, preparePoster, type PosterFocusClass } from "./posterImage";
 import { PosterStack } from "./PosterStack";
 import { TicketInfo } from "./TicketInfo";
 import { checkTicketLink, SUPPORTED_TICKET_SITES } from "./ticketLink";
@@ -332,6 +332,7 @@ function PosterResult({
 
 function Extracted({ poster, posterImage }: { poster: PosterReadResult; posterImage?: PosterImage }) {
   const [failedSrc, setFailedSrc] = useState<string>();
+  const [focus, setFocus] = useState<PosterFocusClass>("object-center");
   const image = posterImage && posterImage.src !== failedSrc ? posterImage : undefined;
   const { artist, eventTitle, dates, venueText } = poster.extracted;
   const dateSummary = summarizePosterDates(dates);
@@ -347,7 +348,8 @@ function Extracted({ poster, posterImage }: { poster: PosterReadResult; posterIm
               alt={image.alt}
               referrerPolicy="no-referrer"
               onError={() => setFailedSrc(image.src)}
-              className="aspect-3/4 w-poster-thumb shrink-0 rounded-md border border-outline-variant object-cover"
+              onLoad={(e) => setFocus(posterFocusClass(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))}
+              className={`aspect-3/4 w-poster-thumb shrink-0 rounded-md border border-outline-variant object-cover ${focus}`}
             />
           )}
           <div className="flex min-w-0 flex-col gap-gutter-xs leading-snug">
