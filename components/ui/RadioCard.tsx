@@ -13,7 +13,7 @@ export function RadioCard({
   return (
     <div role="radiogroup" className="flex flex-col gap-gutter-sm">
       {options.map((o) => (
-        <label key={o.value} className={`flex min-h-touch cursor-pointer items-center gap-gutter-md rounded-lg border p-gutter-lg ${o.value === value ? "border-primary bg-surface-container" : "border-outline-variant bg-surface-low"}`}>
+        <label key={o.value} className={`flex min-h-touch cursor-pointer items-center gap-gutter-md rounded-lg border p-gutter-lg transition duration-120 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 ${o.value === value ? "border-primary bg-surface-container" : "border-outline-variant bg-surface-low"}`}>
           <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} className="accent-primary-container" />
           <span>
             <span className="block text-body-md font-medium text-on-surface">{o.label}</span>

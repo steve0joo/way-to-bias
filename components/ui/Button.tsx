@@ -28,7 +28,7 @@ export function Button({
       type={type}
       data-variant={variant}
       data-size={size}
-      className={`rounded-full font-semibold transition-opacity duration-120 ease-out active:opacity-80 disabled:opacity-40 ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`rounded-full font-semibold transition duration-120 ease-out enabled:active:scale-95 enabled:active:opacity-80 disabled:opacity-40 motion-reduce:transition-none motion-reduce:enabled:active:scale-100 ${sizes[size]} ${variants[variant]} ${className}`}
       {...props}
     />
   );

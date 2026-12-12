@@ -137,6 +137,10 @@
   --animate-scan-beam: scan-beam 2.4s ease-in-out infinite;
   --animate-poster-band: poster-band 900ms var(--ease-surface-enter) both;
   --animate-field-in: field-in 320ms var(--ease-surface-enter) both;
+  --animate-sheet-in: sheet-in 240ms var(--ease-surface-enter);
+  --animate-sheet-out: sheet-out 200ms var(--ease-surface-exit) forwards;
+  --animate-scrim-in: scrim-in 240ms var(--ease-surface-enter);
+  --animate-scrim-out: scrim-out 200ms var(--ease-surface-exit) forwards;
 
   @keyframes scan-beam {
     from {
@@ -152,6 +156,26 @@
     }
     to {
       height: 12%;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes sheet-out {
+    to {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes scrim-out {
+    to {
+      opacity: 0;
     }
   }
   @keyframes field-in {
