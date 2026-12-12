@@ -82,6 +82,7 @@ function PhaseScreen({
     <OriginScreen
       venueId={venueId}
       onRoute={(origin, nextRoute) => dispatch({ type: "routeReady", origin, route: nextRoute })}
+      onBack={() => dispatch({ type: "originBackRequested" })}
     />
   );
 }

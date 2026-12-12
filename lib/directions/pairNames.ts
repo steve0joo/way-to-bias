@@ -71,7 +71,7 @@ export function pairTransitNames(rawKo: unknown, rawEn: unknown): EnNames | null
       const nameEn = stopsEn[k];
       if (nameKo === null || nameEn === null) return;
       const stationKo = stripParens(nameKo);
-      addFirst(result.stations, normalizeName(stationKo), stationKo, stripParens(nameEn));
+      addFirst(result.stations, normalizeName(stationKo), stationKo, stripParens(nameEn).replace(/\s*\|\s*/g, " · "));
     });
     const vehiclesEn = names(en.vehicles);
     names(ko.vehicles).forEach((nameKo, k) => {

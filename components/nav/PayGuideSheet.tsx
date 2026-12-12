@@ -127,7 +127,7 @@ export function PayGuideSheet({
                     <span className="block text-label-md">this trip, by card</span>
                   </p>
                 )}
-                <ul className="flex flex-col gap-gutter-sm text-body-md font-medium leading-snug">
+                <ul className="flex flex-col gap-gutter-md text-body-md font-medium leading-relaxed">
                   {option.facts.map((fact) => (
                     <li key={fact.textEn}>{fact.textEn}</li>
                   ))}
