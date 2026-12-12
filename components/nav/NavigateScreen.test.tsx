@@ -312,6 +312,15 @@ describe("NavigateScreen", () => {
     expect(within(sheet).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
   });
 
+  it("shows More as a round three-dot icon button that keeps its name for screen readers", () => {
+    setup(0);
+    const more = screen.getByRole("button", { name: "More" });
+    expect(more.textContent).toBe("");
+    expect(more.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+    expect(more.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(more.className).toContain("min-w-touch");
+  });
+
   it("puts the walking fact in the same row as Ask staff and More", () => {
     setup(0);
     const fact = screen.getByText(/^About /);

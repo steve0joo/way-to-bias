@@ -35,6 +35,16 @@ export type NavigateScreenProps = {
 type SimState = { fromStep: number; frame: SimFrame };
 type Stage = "pick" | "overview" | "guide";
 
+function MoreIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="currentColor">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  );
+}
+
 export function NavigateScreen({
   route,
   stepIndex,
@@ -167,8 +177,14 @@ export function NavigateScreen({
           onCheckSign={openSignCheck}
           onHowToPay={() => setPayStep(stepIndex)}
           actions={
-            <Button variant="outline" aria-haspopup="dialog" onClick={() => setOptionsOpen(true)}>
-              More
+            <Button
+              variant="secondary"
+              aria-label="More"
+              aria-haspopup="dialog"
+              className="min-w-touch px-0"
+              onClick={() => setOptionsOpen(true)}
+            >
+              <MoreIcon />
             </Button>
           }
         />
