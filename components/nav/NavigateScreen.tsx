@@ -116,7 +116,7 @@ export function NavigateScreen({
     if (mode === "sim" && followed) onStep(stepIndex + 1);
   }
 
-  const destinationEn = shortVenueName(getVenue(route.venueId)?.name.en ?? "the venue");
+  const destinationEn = shortVenueName(route.destination?.label.en ?? getVenue(route.venueId)?.name.en ?? "the venue");
 
   if (stage === "pick") {
     return (

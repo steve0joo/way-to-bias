@@ -1,0 +1,8 @@
+{
+  "text": "The nearest restroom is on the left side of Olympic Park Station Exit 3.",
+  "grounded": true,
+  "citations": [{ "kind": "venue", "refId": "kspo-restroom-exit3", "quote": "Left side of Olympic Park Station Exit 3" }],
+  "fan": { "seat": "reserved", "goodsPreordered": null },
+  "foundNotices": [],
+  "toolsUsed": []
+}

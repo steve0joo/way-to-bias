@@ -26,12 +26,16 @@ import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { ArrivalGuideThread, type GuideStatus } from "./ArrivalGuideThread";
 import { Evidence } from "./Evidence";
+import { FollowUp } from "./FollowUp";
+import { NearbyAnswer, RouteToPlace } from "./AgentAction";
 import { VenueMapCard, type MapFocus } from "./VenueMapCard";
 import { NOTICE_CATEGORY_LABEL, pendingNotices, requestNotices, savedNotices } from "./officialNotices";
 import { loadState } from "@/lib/state/storage";
 import { getVenue } from "@/lib/venues";
 import { concertFromPoster, concertKey, matchingEventId, venueForEvent } from "@/lib/venues/concert";
-import type { ConcertContext, PosterReadResult, ApiError, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
+import type { ConcertContext, PosterReadResult, ApiError, KoText, OfficialNotice, Origin, Route, Subscription, Venue, VenueId, AgentMessage, AgentReply, AgentRequest } from "@/types/contracts";
+import { saveProfile } from "./fanProfile";
+import { VisitProfile, useVisit } from "./VisitProfile";
 
 export type ArrivalScreenProps = {
   venueId: VenueId;
@@ -39,6 +43,7 @@ export type ArrivalScreenProps = {
   subscription?: Subscription;
   noticeUrl?: string;
   onSubscribed(sub: Subscription): void;
+  onRoute?(origin: Origin, route: Route): void;
 };
 
 const ASK_TOPICS = ["Ticket pickup", "Restrooms and lockers", "Fan club booth", "MD: where to buy and what's sold"];
@@ -47,7 +52,7 @@ const HELP_PHRASE: KoText = { ko: "도움이 필요해요. 안내 데스크가 �
 
 type Reply =
   | { kind: "asking" }
-  | { kind: "answered"; answer: QaAnswer }
+  | { kind: "answered"; answer: AgentReply }
   | { kind: "error"; error: ApiError["error"] };
 
 type Turn = { id: number; question: string; reply: Reply };
@@ -63,14 +68,16 @@ export function ArrivalScreen(props: ArrivalScreenProps) {
   const [fallback] = useState(() => (props.poster ? undefined : savedPoster(props.venueId)));
   const poster = props.poster ?? fallback;
   const concert = concertFromPoster(props.venueId, poster, props.noticeUrl);
-  return <ConcertArrival key={concertKey(concert)} {...props} poster={poster} concert={concert} />;
+  const key = concertKey(concert);
+  return <VisitProfile key={key} visitKey={key} dates={concert.dates}><ConcertArrival {...props} poster={poster} concert={concert} /></VisitProfile>;
 }
 
-function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }: ArrivalScreenProps & { concert: ConcertContext }) {
+function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, onRoute }: ArrivalScreenProps & { concert: ConcertContext }) {
   const key = concertKey(concert);
   const data = getVenue(venueId);
   const eventId = data && matchingEventId(data, concert);
   const venue = data && venueForEvent(data, eventId);
+  const { fan, updateFan } = useVisit(key);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [nextTurnId, setNextTurnId] = useState(0);
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -116,14 +123,24 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   async function answerTurn(id: number, q: string) {
     const setReply = (reply: Reply) => setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, reply } : t)));
     setReply({ kind: "asking" });
-    const body: QaRequest = {
+    const history: AgentMessage[] = turns.flatMap(t => [
+      { role: "fan" as const, text: t.question },
+      ...(t.reply.kind === "answered" ? [{ role: "agent" as const, text: t.reply.answer.text }] : []),
+    ]);
+    const body: AgentRequest = {
       ...concert,
-      question: q,
+      messages: [...history, { role: "fan", text: q }],
+      fan,
+      phase: "arrived",
       officialPosts: alerts.map((a) => a.post).slice(0, 20),
       ...(notices.length > 0 && { officialNotices: notices }),
     };
     try {
-      setReply({ kind: "answered", answer: await fetchApi<QaAnswer>("/api/qa", { method: "POST", body }) });
+      const answer = await fetchApi<AgentReply>("/api/agent", { method: "POST", body });
+      updateFan(answer.fan);
+      saveProfile(key, answer.fan);
+      if (answer.foundNotices.length) setNotices(prev => [...answer.foundNotices, ...prev.filter(n => !answer.foundNotices.some(f => f.id === n.id))].slice(0,10));
+      setReply({ kind: "answered", answer });
     } catch (e) {
       const error = e instanceof ApiRequestError ? e.error : { code: "INTERNAL" as const, messageEn: "Something went wrong. Please try again.", retryable: true };
       setReply({ kind: "error", error });
@@ -186,7 +203,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
                         onRetry={() => void answerTurn(turn.id, turn.question)}
                       />
                     )}
-                    {turn.reply.kind === "answered" && <Answer answer={turn.reply.answer} venue={venue} onShowOnMap={showOnMap} />}
+                    {turn.reply.kind === "answered" && <AgentAnswer answer={turn.reply.answer} venue={venue} dates={concert.dates} onShowOnMap={showOnMap} onFollowUp={ask} onRoute={onRoute} />}
                   </ChatBubble>
                 </MessageScrollerItem>
               ))}
@@ -262,12 +279,34 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   );
 }
 
-function Answer({ answer, venue, onShowOnMap }: { answer: QaAnswer; venue?: Venue; onShowOnMap(facilityId: string): void }) {
+function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }: { answer: AgentReply; venue?: Venue; dates?: string[]; onShowOnMap(facilityId: string): void; onFollowUp(question: string): void; onRoute?(origin: Origin, route: Route): void }) {
+  if (answer.status === "capabilities") {
+    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+  }
+  if (answer.status === "scope") {
+    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+  }
+  if (answer.action === "nearby" && venue) {
+    return <NearbyAnswer venue={venue} kind={answer.query ?? "other"} onShowOnMap={onShowOnMap} />;
+  }
+  if (answer.action === "change_start" && venue) {
+    return (
+      <div className="flex flex-col gap-gutter-sm">
+        <p className="text-body-md text-on-surface">{answer.text}</p>
+        <RouteToPlace venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-gutter-sm">
-      {answer.grounded ? (
+      {answer.ask ? (
         <>
-          <p className="text-body-md text-on-surface">{answer.answerEn}</p>
+          <p className="text-body-md text-on-surface">{answer.text}</p>
+          <FollowUp ask={answer.ask} dates={dates} answer={(_change, label) => onFollowUp(label)} />
+        </>
+      ) : answer.grounded ? (
+        <>
+          <p className="text-body-md text-on-surface">{answer.text}</p>
           {answer.citations.map((c) => (
             <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} onShowOnMap={onShowOnMap} />
           ))}
@@ -278,7 +317,7 @@ function Answer({ answer, venue, onShowOnMap }: { answer: QaAnswer; venue?: Venu
           <StaffPhraseCard {...(answer.staffPhrase ?? HELP_PHRASE)} />
         </>
       )}
-      {answer.noticeStatus === "unavailable" && <p className="text-body-sm text-on-surface-variant">Couldn&apos;t read the ticket page.</p>}
+      {answer.status === "unavailable" && <p className="text-body-sm text-on-surface-variant">Some sources were unavailable.</p>}
     </div>
   );
 }

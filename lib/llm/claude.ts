@@ -1,6 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-// B와의 약속. 바꾸지 않는다
 export type ClaudeContent =
   | { type: "text"; text: string }
   | { type: "image"; base64: string; mediaType: "image/jpeg" | "image/png" | "image/webp" };
@@ -8,13 +7,12 @@ export type ClaudeContent =
 export type CallClaudeJsonArgs = {
   system: string;
   content: ClaudeContent[];
-  schema: Record<string, unknown>; // JSON Schema. output_config.format으로 강제
+  schema: Record<string, unknown>;
   effort: "low" | "medium" | "high";
-  maxTokens?: number; // 기본 4000
-  timeoutMs?: number; // 기본 25000
+  maxTokens?: number;
+  timeoutMs?: number;
 };
 
-/** route 핸들러가 ApiError로 바꾼다. code는 types/contracts.ts의 ApiError code와 같다. */
 export class LlmError extends Error {
   constructor(
     public code: "UPSTREAM_TIMEOUT" | "UPSTREAM_ERROR" | "RATE_LIMITED",
@@ -29,17 +27,14 @@ export class LlmError extends Error {
 const DEFAULT_MODEL = "claude-opus-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-/** 테스트에서 바꿔 끼우는 최소 모양. 실제로는 Anthropic 클라이언트. */
 export type ClaudeClient = {
   beta: { messages: { create: (body: unknown, options?: { timeout?: number; maxRetries?: number }) => Promise<unknown> } };
 };
 
-/** 응답에서 이 파일이 읽는 부분만 */
 type ClaudeResponse = { stop_reason?: string | null; content?: { type: string; text?: string }[] };
 
 let defaultClient: ClaudeClient | null = null;
 function getClient(): ClaudeClient {
-  // ANTHROPIC_API_KEY는 SDK가 환경변수에서 읽는다
   defaultClient ??= new Anthropic() as unknown as ClaudeClient;
   return defaultClient;
 }
@@ -55,11 +50,98 @@ export function toAnthropicContent(content: ClaudeContent[]) {
   );
 }
 
+export type AgentTool = {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  run: (input: unknown) => Promise<string>;
+};
+
+export type AgentTurn = { role: "user" | "assistant"; content: string };
+
+export type CallClaudeAgentArgs = {
+  system: string;
+  messages: AgentTurn[];
+  tools: AgentTool[];
+  schema: Record<string, unknown>;
+  effort: "low" | "medium" | "high";
+  maxToolCalls?: number;
+  maxTokens?: number;
+  timeoutMs?: number;
+};
+
+export type AgentResult<T> = { value: T; calls: { name: string; input: unknown }[] };
+
+type AgentBlock = { type: string; id?: string; name?: string; input?: unknown; text?: string };
+type ToolResult = { type: "tool_result"; tool_use_id: string; content: string; is_error?: true };
+
+const DEFAULT_MAX_TOOL_CALLS = 4;
+const TOOL_LIMIT_MESSAGE = "Tool limit reached. Answer now with what you already have.";
+
+export async function callClaudeAgent<T>(args: CallClaudeAgentArgs): Promise<AgentResult<T>> {
+  return callClaudeAgentWith<T>(getClient(), args);
+}
+
+export async function callClaudeAgentWith<T>(client: ClaudeClient, args: CallClaudeAgentArgs): Promise<AgentResult<T>> {
+  const maxCalls = args.maxToolCalls ?? DEFAULT_MAX_TOOL_CALLS;
+  const tools = new Map(args.tools.map((t) => [t.name, t]));
+  const messages: { role: "user" | "assistant"; content: unknown }[] = args.messages.map((m) => ({ role: m.role, content: m.content }));
+  const calls: AgentResult<T>["calls"] = [];
+
+  for (let round = 0; round < maxCalls + 2; round++) {
+    const response = (await sendAgent(client, args, messages)) as ClaudeResponse & { content?: AgentBlock[] };
+    if (response.stop_reason !== "tool_use") {
+      const result = readJson(response, args.schema);
+      if (!result.ok) throw new LlmError("UPSTREAM_ERROR", `Model output did not match schema: ${result.problem}`, true);
+      return { value: result.value as T, calls };
+    }
+    const content = response.content ?? [];
+    messages.push({ role: "assistant", content });
+    const results: ToolResult[] = [];
+    for (const block of content.filter((b) => b.type === "tool_use")) {
+      results.push(await runTool(block, tools, calls, maxCalls));
+    }
+    messages.push({ role: "user", content: results });
+  }
+  throw new LlmError("UPSTREAM_ERROR", "Agent did not finish within the tool limit", true);
+}
+
+async function runTool(
+  block: AgentBlock,
+  tools: Map<string, AgentTool>,
+  calls: { name: string; input: unknown }[],
+  maxCalls: number,
+): Promise<ToolResult> {
+  const id = block.id ?? "";
+  const tool = tools.get(block.name ?? "");
+  if (!tool) return { type: "tool_result", tool_use_id: id, content: `Unknown tool: ${block.name}`, is_error: true };
+  if (calls.length >= maxCalls) return { type: "tool_result", tool_use_id: id, content: TOOL_LIMIT_MESSAGE, is_error: true };
+  calls.push({ name: tool.name, input: block.input });
+  try {
+    return { type: "tool_result", tool_use_id: id, content: await tool.run(block.input) };
+  } catch {
+    return { type: "tool_result", tool_use_id: id, content: `The ${tool.name} tool failed. Try another way or answer without it.`, is_error: true };
+  }
+}
+
+async function sendAgent(client: ClaudeClient, args: CallClaudeAgentArgs, messages: unknown[]) {
+  const body = {
+    model: process.env.CLAUDE_MODEL || DEFAULT_MODEL,
+    max_tokens: args.maxTokens ?? 8000,
+    betas: [FALLBACK_BETA],
+    fallbacks: "default",
+    system: args.system,
+    tools: args.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema, strict: true })),
+    output_config: { effort: args.effort, format: { type: "json_schema", schema: args.schema } },
+    messages,
+  };
+  return createWithTransientRetry(client, body, args.timeoutMs ?? 25000);
+}
+
 export async function callClaudeJson<T>(args: CallClaudeJsonArgs): Promise<T> {
   return callClaudeJsonWith<T>(getClient(), args);
 }
 
-/** 스키마 불일치면 1회 재시도 후 throw */
 export async function callClaudeJsonWith<T>(client: ClaudeClient, args: CallClaudeJsonArgs): Promise<T> {
   let lastProblem = "";
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -84,11 +166,18 @@ async function send(client: ClaudeClient, args: CallClaudeJsonArgs) {
     },
     messages: [{ role: "user", content: toAnthropicContent(args.content) }],
   };
-  try {
-    // 재시도는 이 파일이 한다. SDK 자동 재시도는 끈다 (maxDuration 30초 안에 끝내야 한다)
-    return await client.beta.messages.create(body, { timeout: args.timeoutMs ?? 25000, maxRetries: 0 });
-  } catch (err) {
-    throw toLlmError(err);
+  return createWithTransientRetry(client, body, args.timeoutMs ?? 25000);
+}
+
+async function createWithTransientRetry(client: ClaudeClient, body: unknown, timeout: number): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await client.beta.messages.create(body, { timeout, maxRetries: 0 });
+    } catch (err) {
+      const transient = err instanceof Anthropic.APIError && (err.status ?? 0) >= 500;
+      if (attempt > 0 || !transient) throw toLlmError(err);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
   }
 }
 
@@ -126,7 +215,6 @@ function readJson(raw: unknown, schema: Record<string, unknown>): ReadResult {
   return problem ? { ok: false, problem } : { ok: true, value };
 }
 
-/** 구조화 출력이 이미 강제하므로 최소 검사만 한다: type, required, properties, items, enum. */
 type Schema = {
   type?: string | string[];
   enum?: unknown[];
