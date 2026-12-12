@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Inter, Noto_Sans_KR } from "next/font/google";
+import { DeviceFrame } from "@/components/ui/DeviceFrame";
 import "./globals.css";
 
 const anton = Anton({
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${anton.variable} ${inter.variable} ${notoSansKr.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full">
+        <DeviceFrame>{children}</DeviceFrame>
+      </body>
     </html>
   );
 }

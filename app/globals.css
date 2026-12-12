@@ -198,6 +198,43 @@ body {
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
+@layer base {
+  :root {
+    --frame-height: 100dvh;
+  }
+}
+
+@media (min-width: 640px) {
+  :root {
+    --frame-height: min(844px, calc(100dvh - 2 * var(--spacing-section)));
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    background: var(--color-surface-low);
+  }
+
+  .device-frame {
+    position: relative;
+    flex: none;
+    width: 390px;
+    height: var(--frame-height);
+    overflow: hidden;
+    contain: layout;
+    border: 8px solid var(--color-primary);
+    border-radius: var(--radius-screen);
+    background: var(--color-background);
+  }
+
+  .device-screen {
+    height: 100%;
+    overflow-y: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0ms !important;
