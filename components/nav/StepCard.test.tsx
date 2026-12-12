@@ -56,6 +56,12 @@ describe("StepBand", () => {
     expect(screen.getByTestId("line-5").style.backgroundColor).toBeTruthy();
     expect(screen.getByRole("heading").closest("[data-tone]")?.getAttribute("data-tone")).toBe("aubergine");
   });
+  it("keeps the band short so the drawing and step actions fit under it", () => {
+    render(<StepBand step={of(steps, "board")} total={10} />);
+    const band = screen.getByRole("heading").closest("[data-tone]") as HTMLElement;
+    expect(band.classList).toContain("py-gutter-lg");
+    expect(band.classList).toContain("gap-gutter-sm");
+  });
   it("says Bus on a bus step", () => {
     render(<StepBand step={of(busSteps, "bus_board")} total={7} />);
     expect(screen.getByText("Bus")).toBeTruthy();

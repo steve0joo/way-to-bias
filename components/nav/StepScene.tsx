@@ -206,7 +206,8 @@ export function SceneArt({ step }: { step: RouteStep }) {
       data-scene={kind}
       aria-hidden="true"
       viewBox={kind === "machine" ? MACHINE_VIEW_BOX : ART_VIEW_BOX[kind]}
-      className="mt-auto block h-auto w-full"
+      preserveAspectRatio="xMidYMax meet"
+      className="block min-h-0 w-full flex-1"
       style={style}
     >
       {kind === "machine" ? (
@@ -247,7 +248,7 @@ export function StepScene({
   return (
     <figure
       aria-label={drawing ? "What you'll see" : "Map"}
-      className={`relative m-0 flex flex-auto flex-col overflow-hidden rounded-xl ${
+      className={`relative m-0 flex flex-auto flex-col overflow-hidden ${
         drawing ? (OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy") : "bg-band-tint"
       }`}
     >
@@ -279,9 +280,9 @@ export function StepScene({
           />
         </div>
       )}
-      <div className="relative flex flex-auto flex-col">
+      <div className="relative flex min-h-0 flex-auto flex-col">
         {drawing && (
-          <div className={`relative flex flex-auto flex-col ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
+          <div className={`relative flex min-h-0 flex-auto flex-col ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
             <SceneArt step={step} />
           </div>
         )}

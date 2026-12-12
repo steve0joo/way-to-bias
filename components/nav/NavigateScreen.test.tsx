@@ -189,6 +189,18 @@ describe("NavigateScreen", () => {
     expect(screen.getByRole("button", { name: "Next" }).closest("nav")).toBe(controls);
   });
 
+  it("lets the drawing fill the width and the room between the band and the step actions", () => {
+    setup(3);
+    const figure = screen.getByRole("figure");
+    const sceneSlot = figure.parentElement as HTMLElement;
+    expect(sceneSlot.classList).not.toContain("px-gutter-md");
+    expect(sceneSlot.classList).toContain("flex-1");
+    expect(sceneSlot.classList).not.toContain("shrink-0");
+    const scroller = sceneSlot.parentElement as HTMLElement;
+    expect(scroller.classList).not.toContain("pt-gutter-md");
+    expect(scroller.classList).not.toContain("pb-gutter-md");
+  });
+
   it("returns to the whole route with Back on the first step", () => {
     const { onStep } = setup(0);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));

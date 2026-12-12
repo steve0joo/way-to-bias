@@ -60,7 +60,7 @@ export function stepFact(step: RouteStep): string | null {
 export function StepBand({ step, total }: { step: RouteStep; total: number }) {
   const walking = WALK_KINDS.has(step.kind);
   return (
-    <ScreenBand tone={walking ? "lime" : "aubergine"} className="flex flex-col gap-gutter-lg">
+    <ScreenBand tone={walking ? "lime" : "aubergine"} className="flex flex-col gap-gutter-sm py-gutter-lg">
       <StepProgress current={step.index + 1} total={total} label={modeLabel(step)} />
       <DisplayTitle className={`text-balance ${walking ? "" : "text-band-accent"}`}>{step.titleEn}</DisplayTitle>
     </ScreenBand>

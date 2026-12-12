@@ -20,6 +20,22 @@ function renderScene(step: RouteStep, view: "map" | "scene" = "scene") {
   return onView;
 }
 
+describe("StepScene fit", () => {
+  it("shrinks the drawing to the room left under the signs and keeps it on the floor", () => {
+    renderScene(of(steps, "board"));
+    const art = screen.getByTestId("scene-art");
+    expect(art.getAttribute("preserveAspectRatio")).toBe("xMidYMax meet");
+    expect(art.classList).toContain("min-h-0");
+    expect(art.classList).toContain("flex-1");
+    expect(art.classList).not.toContain("h-auto");
+  });
+
+  it("fills the width edge to edge instead of floating as a rounded card", () => {
+    renderScene(of(steps, "board"));
+    expect(screen.getByRole("figure").classList).not.toContain("rounded-xl");
+  });
+});
+
 describe("sceneKindOf", () => {
   it("picks one drawing per step kind and none for walking and arriving", () => {
     expect(steps.map(sceneKindOf)).toEqual([null, "entrance", "machine", "gate", "platform", "board", "ride", "exit", null, null]);
