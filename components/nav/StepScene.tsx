@@ -240,8 +240,10 @@ export function StepScene({
   const kind = sceneKindOf(step);
   const drawing = kind !== null && view === "scene";
   const signs = sceneSigns(step);
-  const [foldedStepId, setFoldedStepId] = useState<string | null>(null);
-  const folded = foldedStepId === step.id;
+  const [foldChoice, setFoldChoice] = useState<{ stepId: string; view: SceneView; folded: boolean } | null>(null);
+  const folded =
+    foldChoice?.stepId === step.id && foldChoice.view === view ? foldChoice.folded : kind !== null && view === "map";
+  const setFolded = (next: boolean) => setFoldChoice({ stepId: step.id, view, folded: next });
   return (
     <figure
       aria-label={drawing ? "What you'll see" : "Map"}
@@ -255,7 +257,7 @@ export function StepScene({
           type="button"
           aria-label="Show signs"
           aria-expanded={false}
-          onClick={() => setFoldedStepId(null)}
+          onClick={() => setFolded(false)}
           className="relative z-10 flex min-h-touch w-full items-center px-gutter-lg"
         >
           <span aria-hidden="true" className="h-gutter-sm w-full rounded-full bg-primary" />
@@ -272,7 +274,7 @@ export function StepScene({
             type="button"
             aria-label="Hide signs"
             aria-expanded={true}
-            onClick={() => setFoldedStepId(step.id)}
+            onClick={() => setFolded(true)}
             className="absolute inset-0 size-full"
           />
         </div>

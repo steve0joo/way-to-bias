@@ -159,7 +159,7 @@ describe("StepScene", () => {
   });
 
   it("folds the signs into a thick line when pressed and opens them again from the line", () => {
-    renderScene(of(steps, "platform_direction"), "map");
+    renderScene(of(steps, "platform_direction"));
     fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
     expect(screen.queryByRole("list", { name: "Signs to look for" })).toBeNull();
     const line = screen.getByRole("button", { name: "Show signs" });
@@ -171,7 +171,7 @@ describe("StepScene", () => {
 
   it("lays the map under the whole frame so the folded line floats over it", () => {
     renderScene(of(steps, "platform_direction"), "map");
-    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    expect(screen.getByRole("button", { name: "Show signs" })).toBeTruthy();
     const figure = screen.getByRole("figure", { name: "Map" });
     const mapLayer = screen.getByTestId("map").parentElement!;
     expect(mapLayer.parentElement).toBe(figure);
@@ -219,11 +219,28 @@ describe("StepScene", () => {
     expect(art.textContent).toBe("65");
     expect(art.style.getPropertyValue("--line-from")).toBe("#CD7C2F");
   });
-  it("shows the map instead of the drawing in map view and still shows the signs", () => {
+  it("shows the map instead of the drawing in map view with the signs folded into the line", () => {
     renderScene(of(steps, "fare_gate"), "map");
     expect(screen.queryByTestId("scene-art")).toBeNull();
     expect(screen.getByTestId("map")).toBeTruthy();
+    expect(screen.queryByText("Platforms")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show signs" }));
     expect(screen.getByText("Platforms")).toBeTruthy();
+  });
+  it("folds the signs when switching to Map and opens them again on You'll see", () => {
+    const onView = vi.fn();
+    const step = of(steps, "board");
+    const { rerender } = render(<StepScene step={step} view="scene" onView={onView} map={<div data-testid="map" />} />);
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+    rerender(<StepScene step={step} view="map" onView={onView} map={<div data-testid="map" />} />);
+    expect(screen.queryByRole("list", { name: "Signs to look for" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show signs" })).toBeTruthy();
+    rerender(<StepScene step={step} view="scene" onView={onView} map={<div data-testid="map" />} />);
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+  });
+  it("keeps the signs open on a walking step, which only has the map", () => {
+    renderScene(steps[0], "map");
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
   });
   it("switches between Map and You'll see", () => {
     const onView = renderScene(of(steps, "fare_gate"));
