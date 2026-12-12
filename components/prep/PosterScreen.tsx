@@ -43,11 +43,26 @@ const READING_STATUS: Record<From, string> = {
   photo: "Reading your poster…",
   link: "Opening the ticket page…",
 };
-const showDate = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const showDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const showWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+const DAY_MS = 86_400_000;
 
-function formatPosterDate(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? isoDate : showDate.format(date);
+type DateSummary = { days: string; weekdays: string | null };
+
+function summarizePosterDates(isoDates: string[]): DateSummary | null {
+  if (isoDates.length === 0) return null;
+  const dates = isoDates.map((iso) => new Date(`${iso}T00:00:00Z`));
+  if (dates.some((date) => Number.isNaN(date.getTime()))) return { days: isoDates.join(" · "), weekdays: null };
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const runsOn =
+    dates.length > 1 &&
+    first.getUTCMonth() === last.getUTCMonth() &&
+    dates.every((date, index) => index === 0 || date.getTime() - dates[index - 1].getTime() === DAY_MS);
+  if (runsOn) {
+    return { days: `${showDay.format(first)}–${last.getUTCDate()}`, weekdays: `${showWeekday.format(first)}–${showWeekday.format(last)}` };
+  }
+  return { days: dates.map((date) => showDay.format(date)).join(" · "), weekdays: dates.map((date) => showWeekday.format(date)).join(" · ") };
 }
 
 const SITES_SENTENCE = `Works with ${SUPPORTED_TICKET_SITES.slice(0, -1).join(", ")} and ${SUPPORTED_TICKET_SITES.at(-1)} pages.`;
@@ -246,11 +261,14 @@ function PosterResult({
           <CardContent>
             <Extracted poster={poster} posterImage={posterImage} />
           </CardContent>
-          <Separator />
-          <CardFooter className="items-start">
-            {poster.status === "matched" && <CheckCircleIcon className="size-5 shrink-0 text-mark-yes" />}
-            <p className="text-body-sm text-on-surface">{poster.evidenceEn}</p>
-          </CardFooter>
+          {poster.status !== "matched" && (
+            <>
+              <Separator />
+              <CardFooter className="items-start">
+                <p className="text-body-sm text-on-surface">{poster.evidenceEn}</p>
+              </CardFooter>
+            </>
+          )}
         </Card>
         {poster.status !== "unsupported_venue" && (
           <Card tone="outline" className="flex flex-col gap-section">
@@ -316,35 +334,48 @@ function Extracted({ poster, posterImage }: { poster: PosterReadResult; posterIm
   const [failedSrc, setFailedSrc] = useState<string>();
   const image = posterImage && posterImage.src !== failedSrc ? posterImage : undefined;
   const { artist, eventTitle, dates, venueText } = poster.extracted;
-  const lines = [
-    { text: artist, quiet: false },
-    { text: eventTitle, quiet: false },
-    { text: dates.map(formatPosterDate).join(" · ") || null, quiet: true },
-    { text: venueText, quiet: false },
-  ].filter((line): line is { text: string; quiet: boolean } => Boolean(line.text));
+  const dateSummary = summarizePosterDates(dates);
+  const matchedVenue = poster.status === "matched" && poster.venueId ? getVenue(poster.venueId) : undefined;
   return (
     <div className="flex flex-col gap-gutter-md">
-      <div className="flex items-start gap-gutter-lg">
-        {image && (
-          // eslint-disable-next-line @next/next/no-img-element -- a local blob or a ticket site's image, which next/image can't optimize without listing every host
-          <img
-            src={image.src}
-            alt={image.alt}
-            referrerPolicy="no-referrer"
-            onError={() => setFailedSrc(image.src)}
-            className="h-40 w-28 shrink-0 rounded-md border border-outline-variant object-cover"
-          />
+      <div role="group" aria-label="Read from the poster" className="flex flex-col gap-gutter-md [overflow-wrap:anywhere]">
+        <div className="flex items-center gap-gutter-md">
+          {image && (
+            // eslint-disable-next-line @next/next/no-img-element -- a local blob or a ticket site's image, which next/image can't optimize without listing every host
+            <img
+              src={image.src}
+              alt={image.alt}
+              referrerPolicy="no-referrer"
+              onError={() => setFailedSrc(image.src)}
+              className="aspect-3/4 w-poster-thumb shrink-0 rounded-md border border-outline-variant object-cover"
+            />
+          )}
+          <div className="flex min-w-0 flex-col gap-gutter-xs leading-snug">
+            {artist && <p data-read className="text-fluid-title font-semibold text-on-surface">{artist}</p>}
+            {eventTitle && <p data-read className="text-fluid-body text-on-surface-variant">{eventTitle}</p>}
+          </div>
+        </div>
+        {(dateSummary || venueText) && (
+          <dl className="grid grid-cols-2 gap-gutter-md border-t border-dashed border-outline-variant pt-gutter-md leading-snug">
+            {dateSummary && (
+              <div className="flex min-w-0 flex-col gap-gutter-xs">
+                <dt className="text-fluid-label text-on-surface-variant">Date</dt>
+                <dd data-read className="text-fluid-body font-semibold text-on-surface">{dateSummary.days}</dd>
+                {dateSummary.weekdays && <dd data-read className="text-fluid-label text-on-surface-variant">{dateSummary.weekdays}</dd>}
+              </div>
+            )}
+            {venueText && (
+              <div className="flex min-w-0 flex-col gap-gutter-xs">
+                <dt className="flex items-center gap-gutter-xs text-fluid-label text-on-surface-variant">
+                  Venue
+                  {matchedVenue && <CheckCircleIcon role="img" aria-label="Matches a registered venue" className="size-4 shrink-0 text-mark-yes" />}
+                </dt>
+                <dd data-read className="text-fluid-body font-semibold text-on-surface">{venueText}</dd>
+                {matchedVenue && <dd data-read lang="ko" className="font-ko text-fluid-label text-on-surface-variant">{matchedVenue.name.ko}</dd>}
+              </div>
+            )}
+          </dl>
         )}
-        <ul aria-label="Read from the poster" className="flex min-w-0 flex-col gap-gutter-sm text-body-md leading-snug [overflow-wrap:anywhere]">
-          {lines.map((line, index) => (
-            <li
-              key={line.text}
-              className={index === 0 ? "text-title-md font-semibold text-on-surface" : line.quiet ? "text-on-surface-variant" : "font-medium text-on-surface"}
-            >
-              {line.text}
-            </li>
-          ))}
-        </ul>
       </div>
       {poster.ignoredInstructions.map((text) => (
         <div key={text} className="flex items-center gap-gutter-sm text-body-sm">

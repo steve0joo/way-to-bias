@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiRequestError } from "@/lib/http/fetchApi";
 import { savedProfile } from "@/components/arrival/fanProfile";
 import { resetNotices } from "@/components/arrival/officialNotices";
@@ -41,7 +41,7 @@ describe("PosterScreen", () => {
     upload();
     await screen.findByText("Is this your venue?");
     expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: image });
-    expect(screen.getByText(matched.evidenceEn)).toBeTruthy();
+    expect(screen.queryByText(matched.evidenceEn)).toBeNull();
     expect(screen.getByText("NOVA9")).toBeTruthy();
     expect(screen.getByText(/424 Olympic-ro/)).toBeTruthy();
   });
@@ -222,13 +222,16 @@ describe("PosterScreen drop area", () => {
     render(<PosterScreen onConfirmed={vi.fn()} />);
     upload();
     await screen.findByText("Is this your venue?");
-    const read = screen.getByRole("list", { name: "Read from the poster" });
-    expect([...read.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+    const read = screen.getByRole("group", { name: "Read from the poster" });
+    expect([...read.querySelectorAll("[data-read]")].map((el) => el.textContent)).toEqual([
       "NOVA9",
       "NOVA9 WORLD TOUR [ORBIT] IN SEOUL",
-      "Sat, Dec 12 · Sun, Dec 13",
+      "Dec 12–13",
+      "Sat–Sun",
       "KSPO DOME",
+      "KSPO DOME (올림픽체조경기장)",
     ]);
+    expect(within(read).getByLabelText("Matches a registered venue")).toBeTruthy();
     expect(screen.getAllByText("NOVA9 WORLD TOUR [ORBIT] IN SEOUL")).toHaveLength(1);
     expect(read.innerHTML).not.toMatch(/truncate/);
     expect(screen.queryByText("Artist")).toBeNull();
@@ -250,8 +253,16 @@ describe("PosterScreen drop area", () => {
     await screen.findByText("Is this your venue?");
     const card = screen.getByText("From your poster").closest('[data-slot="card"]') as HTMLElement;
     expect(card).not.toBeNull();
-    expect(card.contains(screen.getByRole("list", { name: "Read from the poster" }))).toBe(true);
-    expect(card.querySelector('[data-slot="card-footer"]')?.textContent).toContain(matched.evidenceEn);
+    expect(card.contains(screen.getByRole("group", { name: "Read from the poster" }))).toBe(true);
+    expect(card.querySelector('[data-slot="card-footer"]')).toBeNull();
+    cleanup();
+
+    fetchApi.mockResolvedValue(needs);
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    const sentence = await screen.findByText(needs.evidenceEn);
+    expect(sentence.closest('[data-slot="card-footer"]')).not.toBeNull();
+    expect(screen.queryByLabelText("Matches a registered venue")).toBeNull();
   });
 
   it("puts the ticket questions in their own card", async () => {
@@ -346,7 +357,23 @@ describe("PosterScreen with a ticket link", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
     fireEvent.error(await screen.findByRole("img", { name: "Poster from the ticket page" }));
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByRole("list", { name: "Read from the poster" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Read from the poster" })).toBeTruthy();
+  });
+
+  it("shows dates that do not run on from each other one by one", async () => {
+    fetchApi.mockResolvedValue({ ...matched, extracted: { ...matched.extracted, dates: ["2026-12-12", "2026-12-19"] } });
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    await screen.findByText("Is this your venue?");
+    expect(screen.getByText("Dec 12 · Dec 19")).toBeTruthy();
+    expect(screen.getByText("Sat · Sat")).toBeTruthy();
+    cleanup();
+
+    fetchApi.mockResolvedValue({ ...matched, extracted: { ...matched.extracted, dates: [] } });
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    upload();
+    await screen.findByText("Is this your venue?");
+    expect(screen.queryByText("Date")).toBeNull();
   });
 
   it("retries the same link after an error", async () => {
