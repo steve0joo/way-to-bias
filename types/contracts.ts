@@ -334,11 +334,11 @@ export type PayGuide = {
 
 // ── 공식 공지 찾기 — `POST /api/notices` (A) ──
 
-export type NoticeCategory = "entry" | "ticket" | "md" | "schedule" | "other";
+export type NoticeCategory = "entry" | "ticket" | "md" | "schedule" | "facility" | "other";
 
 export type OfficialNotice = {
   id: string;                   // 주소에서 코드가 만든다. 예: "weverse:boynextdoor:35805", "nol:26007138"
-  url: string;                  // 공식 공지 주소 (위버스 공지, 위버스 샵 공지, NOL 공연 상세)
+  url: string;                  // 검증된 공식 공지 또는 공연장 시설 안내 주소
   title: string;                // 검색 결과 제목
   category: NoticeCategory;     // 제목·인용 글자로 코드가 정한다
   quotes: string[];             // 웹 검색 도구가 인용한 원문 그대로. 1개 이상

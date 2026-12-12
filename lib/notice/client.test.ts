@@ -106,6 +106,12 @@ describe("fetchOfficialNotice", () => {
     expect(f.mock.calls[0][1].redirect).toBe("manual");
   });
 
+  it("reads a whitelisted official venue facility page", async () => {
+    const url = "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20106010000";
+    const f = vi.fn().mockResolvedValue(page("<h1>공원 편의시설</h1><p>평화의광장 안내센터 물품보관함</p>"));
+    expect(await fetchOfficialNotice(url, { fetch: f })).toEqual({ url, text: "공원 편의시설 평화의광장 안내센터 물품보관함" });
+  });
+
   it("refuses pages that are not official notices, before and after a redirect", async () => {
     const f = vi.fn();
     await expect(fetchOfficialNotice("https://weverse.io/boynextdoor/fanpost/1", { fetch: f })).rejects.toMatchObject({ code: "BAD_INPUT" });

@@ -6,6 +6,11 @@ import { ASK_SEAT_EN, ASK_STANDING_EN, runAgent, type AgentDeps, type AgentDraft
 const venue = getVenue("kspo-dome")!;
 const facility = venue.facilities[0];
 const notice: OfficialNotice = { id: "n1", title: "DAY6 공지", url: "https://weverse.io/day6/notice/1", category: "ticket", quotes: ["티켓은 모바일로만 수령합니다"], foundAt: "2026-12-12T05:00:00Z" };
+const mobileOnlyQuote = "본 공연은 모바일티켓 서비스로만 이용 가능하며, 실물티켓이 제공되지 않으므로 배송 및 현장 수령은 진행하지 않습니다.";
+const mobileOnlyTicketNotice: OfficialNotice = {
+  id: "nol:26007138", title: "BOYNEXTDOOR ticket information", url: "https://nol.yanolja.com/ticket/products/26007138",
+  category: "ticket", quotes: [mobileOnlyQuote], foundAt: "2026-12-12T05:00:00Z",
+};
 
 const base: AgentRequest = { venueId: "kspo-dome", artist: "DAY6", dates: ["2026-12-20"], messages: [{ role: "fan", text: "Where is the restroom?" }], fan: { seat: "reserved", goodsPreordered: null } };
 
@@ -66,6 +71,52 @@ describe("runAgent", () => {
     const reply = await runAgent({ ...base, venue }, d);
     expect(reply.grounded).toBe(true);
     expect(reply.foundNotices.map((n) => n.id)).toEqual(["n1"]);
+  });
+
+  it("searches official goods notices before generating an MD answer", async () => {
+    const d = deps({});
+    await runAgent({ ...base, venue, fan: { seat: "reserved", goodsPreordered: null, visitDate: "2026-12-20" }, messages: [{ role: "fan", text: "Where can I buy MD and what is sold?" }] }, d);
+    expect(d.findNotices).toHaveBeenCalledWith(expect.objectContaining({
+      artist: "DAY6",
+      dates: ["2026-12-20"],
+      requestedTopic: "goods",
+    }), "2026-12-12T05:00:00Z");
+  });
+
+  it("uses the date the fan chose when resuming an MD question", async () => {
+    const d = deps({});
+    await runAgent({
+      ...base,
+      venue,
+      dates: ["2026-12-19", "2026-12-20"],
+      fan: { seat: "reserved", goodsPreordered: null, visitDate: "2026-12-20" },
+      messages: [
+        { role: "fan", text: "Where can I buy MD?" },
+        { role: "agent", text: "Which date are you attending?" },
+        { role: "fan", text: "2026-12-20" },
+      ],
+    }, d);
+    expect(d.findNotices).toHaveBeenCalledWith(expect.objectContaining({
+      dates: ["2026-12-20"],
+      requestedTopic: "goods",
+    }), "2026-12-12T05:00:00Z");
+  });
+
+  it("uses the ticket page's mobile-only rule instead of asking how the ticket is delivered", async () => {
+    const d = deps({ grounded: true, answerEn: "This event uses mobile tickets only; on-site pickup is not available.", citations: [
+      { kind: "official_notice", refId: mobileOnlyTicketNotice.id, quote: mobileOnlyQuote },
+    ] });
+    const reply = await runAgent({
+      ...base,
+      venue,
+      noticeUrl: mobileOnlyTicketNotice.url,
+      officialNotices: [mobileOnlyTicketNotice],
+      messages: [{ role: "fan", text: "Ticket pickup" }],
+    }, d);
+    expect(reply.ask).toBeUndefined();
+    expect(reply.grounded).toBe(true);
+    expect(reply.citations[0].refId).toBe(mobileOnlyTicketNotice.id);
+    expect(d.readPage).not.toHaveBeenCalled();
   });
 
   it("reads only allowed ticket pages", async () => {

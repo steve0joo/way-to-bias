@@ -88,12 +88,18 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(key));
   const [initialSearch] = useState(() => pendingNotices(key));
   const [noticesLoading, setNoticesLoading] = useState(Boolean(initialSearch));
+  const [noticesError, setNoticesError] = useState(false);
   useEffect(() => {
     if (!initialSearch) return;
     let active = true;
     initialSearch.then((found) => {
-      if (active) setNotices(found);
-    }, () => undefined).finally(() => {
+      if (active) {
+        setNotices(found);
+        setNoticesError(false);
+      }
+    }, () => {
+      if (active) setNoticesError(true);
+    }).finally(() => {
       if (active) setNoticesLoading(false);
     });
     return () => { active = false; };
@@ -106,8 +112,12 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
 
   function refreshNotices() {
     setNoticesLoading(true);
+    setNoticesError(false);
     requestNotices(concert)
-      .then(setNotices, () => undefined)
+      .then((found) => {
+        setNotices(found);
+        setNoticesError(false);
+      }, () => setNoticesError(true))
       .finally(() => setNoticesLoading(false));
   }
 
@@ -229,7 +239,10 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
       <BottomSheet open={sheet === "notices"} onClose={closeSheet} title="Official notices">
         <div className="flex flex-col gap-gutter-sm">
           {noticesLoading && <Skeleton lines={2} />}
-          {!noticesLoading && notices.length === 0 && (
+          {!noticesLoading && noticesError && (
+            <p role="alert" className="text-body-sm text-error">Couldn&apos;t retrieve the concert and venue information. Retry the search.</p>
+          )}
+          {!noticesLoading && !noticesError && notices.length === 0 && (
             <p className="text-body-sm text-on-surface-variant">Couldn&apos;t find official notices.</p>
           )}
           {!noticesLoading &&
@@ -281,10 +294,10 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
 
 function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }: { answer: AgentReply; venue?: Venue; dates?: string[]; onShowOnMap(facilityId: string): void; onFollowUp(question: string): void; onRoute?(origin: Origin, route: Route): void }) {
   if (answer.status === "capabilities") {
-    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+    return <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>;
   }
   if (answer.status === "scope") {
-    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+    return <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>;
   }
   if (answer.action === "nearby" && venue) {
     return <NearbyAnswer venue={venue} kind={answer.query ?? "other"} onShowOnMap={onShowOnMap} />;
@@ -292,7 +305,7 @@ function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }:
   if (answer.action === "change_start" && venue) {
     return (
       <div className="flex flex-col gap-gutter-sm">
-        <p className="text-body-md text-on-surface">{answer.text}</p>
+        <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>
         <RouteToPlace key={answer.query} venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
       </div>
     );
@@ -301,12 +314,12 @@ function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }:
     <div className="flex flex-col gap-gutter-sm">
       {answer.ask ? (
         <>
-          <p className="text-body-md text-on-surface">{answer.text}</p>
+          <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>
           <FollowUp ask={answer.ask} dates={dates} answer={(_change, label) => onFollowUp(label)} />
         </>
       ) : answer.grounded ? (
         <>
-          <p className="text-body-md text-on-surface">{answer.text}</p>
+          <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>
           {answer.citations.map((c) => (
             <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} onShowOnMap={onShowOnMap} />
           ))}
