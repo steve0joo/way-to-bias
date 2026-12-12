@@ -63,8 +63,17 @@ describe("appReducer", () => {
     expect(next).toEqual({ ...arrived, subscription });
   });
 
-  it("originBackRequested moves from origin back to account", () => {
+  it("originBackRequested moves from origin back to account when there is no route yet", () => {
     expect(appReducer({ ...initialState, phase: "origin", venueId: "kspo-dome" }, { type: "originBackRequested" }).phase).toBe("account");
+  });
+
+  it("originBackRequested after Change start returns to the route choice of the route the fan had", () => {
+    const changing = appReducer({ ...navigating, stepIndex: 2 }, { type: "originChangeRequested" });
+    const back = appReducer(changing, { type: "originBackRequested" });
+    expect(back.phase).toBe("navigate");
+    expect(back.route).toBe(navigating.route);
+    expect(back.origin).toBe(navigating.origin);
+    expect(back.stepIndex).toBe(0);
   });
 
   it("accountSkipped moves to origin", () => {
@@ -91,11 +100,11 @@ describe("appReducer", () => {
     expect(appReducer(navigating, { type: "modeChanged", mode: "gps" }).mode).toBe("gps");
   });
 
-  it("originChangeRequested goes back to origin and clears route and origin", () => {
+  it("originChangeRequested goes back to origin and keeps the route for Back", () => {
     const next = appReducer(navigating, { type: "originChangeRequested" });
     expect(next.phase).toBe("origin");
-    expect(next.route).toBeUndefined();
-    expect(next.origin).toBeUndefined();
+    expect(next.route).toBe(navigating.route);
+    expect(next.origin).toBe(navigating.origin);
     expect(next.stepIndex).toBe(0);
     expect(next.venueId).toBe("kspo-dome");
     expect(next.subscription).toBe(subscription);
