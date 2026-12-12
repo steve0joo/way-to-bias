@@ -341,6 +341,14 @@ describe("NavigateScreen", () => {
     expect(fact.className).toContain("text-label-eyebrow");
   });
 
+  it("insets the step actions by the same margin as Back and Next", () => {
+    setup(0);
+    const nav = screen.getByRole("navigation", { name: "Steps" });
+    const foot = screen.getByText(/^About /).parentElement?.parentElement as HTMLElement;
+    expect(nav.className).toContain("px-section");
+    expect(foot.className).toContain("px-section");
+  });
+
   it("puts the walking fact in the same row as Ask staff and More", () => {
     setup(0);
     const fact = screen.getByText(/^About /);

@@ -83,7 +83,7 @@ export function StepFoot({
   const gapLabels = dataGapLabels(step.dataGaps);
   const fact = stepFact(step);
   return (
-    <div className="flex flex-col gap-gutter-md px-gutter-md">
+    <div className="flex flex-col gap-gutter-md px-section">
       {gapLabels.length > 0 && (
         <>
           <p className="text-title-md font-medium text-on-surface">{gapLabels.join(", ")} not available. Ask staff:</p>
