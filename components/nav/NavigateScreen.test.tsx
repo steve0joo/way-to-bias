@@ -167,10 +167,12 @@ describe("NavigateScreen", () => {
     expect(screen.getByText("4 / 10")).toBeTruthy();
   });
 
-  it("does not follow GPS or walk the simulation before the guide starts", () => {
+  it("waits for the route overview before asking for GPS", () => {
     const geolocation = installGeolocation();
     setup(0, "gps", route, "pick");
     expect(geolocation.watchPosition).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    expect(geolocation.watchPosition).toHaveBeenCalledOnce();
   });
 
   it("pins Back and Next at the bottom outside any scrolling area", () => {
@@ -321,6 +323,15 @@ describe("NavigateScreen", () => {
     setup(0);
     fireEvent.click(screen.getByRole("button", { name: "Enable compass" }));
     expect(requestPermission).toHaveBeenCalledOnce();
+  });
+
+  it("shows the GPS position on the route overview map before the walk starts", () => {
+    setup(0, "gps", route, "pick");
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    expect(mapProps.last?.me).toBeNull();
+    sendFix(37.5, 127.0, 12);
+    expect(mapProps.last?.fit).toBe("route");
+    expect(mapProps.last?.me).toEqual({ position: { lat: 37.5, lng: 127.0 }, accuracyM: 12, headingDeg: null });
   });
 
   it("passes the step anchors, the current step and the GPS fix to the map", () => {
