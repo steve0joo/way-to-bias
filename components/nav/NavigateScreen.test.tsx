@@ -136,6 +136,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const openMore = () => fireEvent.click(screen.getByRole("button", { name: "More" }));
+
 describe("NavigateScreen", () => {
   it("fills the height its parent gives it instead of the whole viewport", () => {
     const { root } = setup(0);
@@ -271,6 +273,7 @@ describe("NavigateScreen", () => {
 
   it("returns to the route choice from Routes on any step and switches to the picked route", () => {
     const { onSwitchRoute } = setup(3);
+    openMore();
     fireEvent.click(screen.getByRole("button", { name: "Routes" }));
     const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
     fireEvent.click(radios[1]);
@@ -292,20 +295,43 @@ describe("NavigateScreen", () => {
 
   it("switches to sim mode with the Simulated walk toggle", () => {
     const { onMode } = setup(0);
+    openMore();
     fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
     expect(onMode).toHaveBeenCalledExactlyOnceWith("sim");
   });
 
-  it("puts the Simulated walk toggle in the same row as Ask staff", () => {
+  it("keeps the step actions to Ask staff and More, and tucks the trip tools into More", () => {
     setup(0);
-    const row = screen.getByRole("button", { name: "Ask staff" }).parentElement;
-    expect(within(row as HTMLElement).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask staff" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Routes" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Simulated walk" })).toBeNull();
+    openMore();
+    const sheet = screen.getByRole("dialog", { name: "Trip options" });
+    expect(within(sheet).getByRole("button", { name: "Routes" })).toBeTruthy();
+    expect(within(sheet).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
+  });
+
+  it("closes the options once Routes is chosen", () => {
+    setup(0);
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+  });
+
+  it("closes the options and shows the map when Simulated walk is turned on", () => {
+    setup(4);
+    openMore();
+    fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+    expect(screen.getByRole("figure", { name: "Map" })).toBeTruthy();
   });
 
   it("switches the step view to the map when Simulated walk is turned on", () => {
     setup(4);
     fireEvent.click(screen.getByRole("button", { name: "You'll see" }));
     expect(screen.getByRole("figure", { name: "What you'll see" })).toBeTruthy();
+    openMore();
     fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
     expect(screen.getByRole("figure", { name: "Map" })).toBeTruthy();
   });
@@ -319,8 +345,11 @@ describe("NavigateScreen", () => {
     const requestPermission = vi.fn().mockResolvedValue("granted");
     vi.stubGlobal("DeviceOrientationEvent", { requestPermission });
     setup(0);
+    expect(screen.queryByRole("button", { name: "Enable compass" })).toBeNull();
+    openMore();
     fireEvent.click(screen.getByRole("button", { name: "Enable compass" }));
     expect(requestPermission).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
   });
 
   it("passes the step anchors, the current step and the GPS fix to the map", () => {
@@ -396,6 +425,7 @@ describe("NavigateScreen", () => {
 
     it("calls onMode gps from the toggle and keeps the step", () => {
       const { onMode, onStep } = setupWalk(2, "sim");
+      openMore();
       fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
       expect(onMode).toHaveBeenCalledExactlyOnceWith("gps");
       expect(onStep).not.toHaveBeenCalled();

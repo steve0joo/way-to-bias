@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KakaoMap } from "@/components/map/KakaoMap";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { advanceByFix } from "@/lib/geo/advance";
@@ -56,6 +57,7 @@ export function NavigateScreen({
   const [sim, setSim] = useState<SimState | null>(null);
   const [sheetStep, setSheetStep] = useState<number | null>(null);
   const [payStep, setPayStep] = useState<number | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [viewChoice, setViewChoice] = useState<{ step: number; view: SceneView } | null>(null);
   const lastSignResultRef = useRef<SignCheckResult | null>(null);
   const onStepRef = useRef(onStep);
@@ -165,26 +167,50 @@ export function NavigateScreen({
           onCheckSign={openSignCheck}
           onHowToPay={() => setPayStep(stepIndex)}
           actions={
-            <div className="shrink-0">
-              <Toggle label="Simulated walk" checked={mode === "sim"} onChange={changeMode} />
-            </div>
-          }
-        >
-          <Button variant="outline" onClick={() => setStage("pick")}>
-            Routes
-          </Button>
-          {needsPermission && (
-            <Button variant="outline" onClick={() => void requestPermission()}>
-              Enable compass
+            <Button variant="outline" aria-haspopup="dialog" onClick={() => setOptionsOpen(true)}>
+              More
             </Button>
-          )}
-        </StepFoot>
+          }
+        />
       </div>
       <StepNav
         nextDisabled={isLastStep}
         onBack={() => (stepIndex === 0 ? setStage("overview") : onStep(stepIndex - 1))}
         onNext={() => onStep(stepIndex + 1)}
       />
+      <BottomSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="Trip options">
+        <div className="flex flex-col gap-gutter-md">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setOptionsOpen(false);
+              setStage("pick");
+            }}
+          >
+            Routes
+          </Button>
+          <Toggle
+            label="Simulated walk"
+            description="Practice the route without moving"
+            checked={mode === "sim"}
+            onChange={(on) => {
+              setOptionsOpen(false);
+              changeMode(on);
+            }}
+          />
+          {needsPermission && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setOptionsOpen(false);
+                void requestPermission();
+              }}
+            >
+              Enable compass
+            </Button>
+          )}
+        </div>
+      </BottomSheet>
       {payStep === stepIndex && (
         <PayGuideSheet
           open
