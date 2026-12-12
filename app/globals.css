@@ -215,7 +215,8 @@ body {
 
 @media (min-width: 640px) {
   :root {
-    --frame-height: min(844px, calc(100dvh - 2 * var(--spacing-section)));
+    --frame-bezel: 8px;
+    --frame-height: min(844px, calc(100dvh - 2 * var(--spacing-section) - 2 * var(--frame-bezel)));
   }
 
   body {
@@ -231,9 +232,10 @@ body {
     flex: none;
     width: 390px;
     height: var(--frame-height);
+    box-sizing: content-box;
     overflow: hidden;
     contain: layout;
-    border: 8px solid var(--color-primary);
+    border: var(--frame-bezel) solid var(--color-primary);
     border-radius: var(--radius-screen);
     background: var(--color-background);
   }
@@ -241,6 +243,12 @@ body {
   .device-screen {
     height: 100%;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .device-screen::-webkit-scrollbar {
+    display: none;
   }
 }
 
