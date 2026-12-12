@@ -48,7 +48,7 @@
 
 | 부품 | 용도 | 쓰지 말아야 할 때 |
 |---|---|---|
-| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본. 라임 띠 위에서는 `inverse`, 화면의 주 버튼은 `size="lg"`, 한 줄에 여러 개를 나눠 놓는 버튼은 `size="sm"` | 링크 이동은 `<a>` |
+| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본. 라임 띠 위에서는 `inverse`, 보조는 `secondary`(옅은 면+테두리), 건너뛰기·다시 하기·뒤로 같은 낮은 동작은 `outline`(테두리만). 테두리 없는 버튼은 두지 않는다. 화면의 주 버튼은 `size="lg"`, 한 줄에 여러 개를 나눠 놓는 버튼은 `size="sm"`. 기다리는 동안은 `pending`(돌아가는 표시, `aria-busy`, 누를 수 없음)과 필요하면 `pendingText`("Searching…"). 모든 변형에 호버·누름(살짝 줄어듦)·키보드 초점 테두리가 있다 (ADR-039) | 링크 이동은 `<a>` |
 | `Card` | 내용 묶음. shadcn 슬롯 `CardHeader`·`CardTitle`(`as`로 `p`도 가능)·`CardDescription`·`CardContent`·`CardFooter`. 흰 바탕 화면에서 영역을 나눌 때는 `tone="outline"` (ADR-039) | 클릭 대상 전체 카드는 아직 없다 (필요하면 요청) |
 | `Field` | 질문 묶음 `FieldSet`+`FieldLegend`(라디오 묶음은 `role="radiogroup"`), 입력칸 아래 도움말 `FieldDescription`, 오류 `FieldError`(비면 그리지 않음) (ADR-039) | 입력칸 자체 (→ `Input`) |
 | `Separator` | 카드 안 영역 사이 가는 선, `label`을 주면 "or" 같은 짧은 말을 가운데 둔다. 기본은 장식(`aria-hidden`) (ADR-039) | 큰 영역 구분 (→ `Card`, `ScreenBand`) |

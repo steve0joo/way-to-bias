@@ -305,7 +305,7 @@ function PosterResult({
             </div>
             <div className="mt-auto flex flex-col gap-gutter-xs">
               <Button variant="inverse" size="lg" onClick={() => onConfirm(venue.id, poster)} disabled={Boolean(noticeProblem)}>Confirm</Button>
-              <Button variant="ghost" onClick={onRestart}>{restartLabel}</Button>
+              <Button variant="outline" onClick={onRestart}>{restartLabel}</Button>
             </div>
           </>
         )}
@@ -321,7 +321,7 @@ function PosterResult({
                   </Button>
                 );
               })}
-              <Button variant="ghost" onClick={onRestart}>None of these</Button>
+              <Button variant="outline" onClick={onRestart}>None of these</Button>
             </div>
           </>
         )}
@@ -330,7 +330,7 @@ function PosterResult({
             <DisplayTitle>This venue isn&apos;t supported yet.</DisplayTitle>
             <p className="text-body-md">Supported venues: {VENUES.map((v) => v.name.en).join(", ")}</p>
             <div className="mt-auto flex flex-col">
-              <Button variant="ghost" onClick={onRestart}>{restartLabel}</Button>
+              <Button variant="outline" onClick={onRestart}>{restartLabel}</Button>
             </div>
           </>
         )}

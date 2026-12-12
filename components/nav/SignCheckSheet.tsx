@@ -71,7 +71,7 @@ function SignCheckResultView({
       )}
       <p className="text-body-md font-medium text-on-surface">{result.nextActionEn}</p>
       <StaffPhraseCard ko={phrase.ko} en={phrase.en} />
-      <Button variant="ghost" onClick={onRetake}>Retake photo</Button>
+      <Button variant="outline" onClick={onRetake}>Retake photo</Button>
     </div>
   );
 }

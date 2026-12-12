@@ -98,6 +98,14 @@ describe("AccountScreen", () => {
     expect(posts.textContent).not.toContain("2026-12-09T18:00");
   });
 
+  it("keeps the Search button busy until X answers", () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
+    renderScreen();
+    const button = screen.getByRole("button", { name: /Searching/ });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("does not search until there is a query", () => {
     renderScreen({ query: null });
     expect(fetchApi).not.toHaveBeenCalled();

@@ -72,7 +72,8 @@ export default function DevUiPage() {
       <Card className="flex flex-col gap-gutter-md">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
+        <Button variant="outline">Outline</Button>
+        <Button pending pendingText="Searching…">Search</Button>
         <Button variant="secondary" size="sm">Small</Button>
       </Card>
       <Card className="flex flex-wrap gap-gutter-sm">

@@ -109,7 +109,7 @@ export function AccountScreen({ venueId, query, onSubscribed, onSkip }: AccountS
             }}
           >
             <Input label="Artist or @handle" value={text} onChange={setText} />
-            <Button type="submit" disabled={!text.trim()}>Search</Button>
+            <Button type="submit" disabled={!text.trim()} pending={view.kind === "searching"} pendingText="Searching…">Search</Button>
           </form>
           {view.kind === "searching" && <Searching q={view.q} />}
           {view.kind === "error" && <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase} onRetry={() => search(text)} />}
@@ -128,7 +128,7 @@ export function AccountScreen({ venueId, query, onSubscribed, onSkip }: AccountS
           )}
         </>
       )}
-      <Button variant="ghost" className={picked ? "" : "mt-auto"} onClick={onSkip}>Skip for now</Button>
+      <Button variant="outline" className={picked ? "" : "mt-auto"} onClick={onSkip}>Skip for now</Button>
     </div>
   );
 }
@@ -250,7 +250,7 @@ function CandidateDetail({ candidate: c, onBack, onSubscribe }: { candidate: XAc
       <div className="mt-auto flex flex-col gap-gutter-xs pt-gutter-md">
         <DisplayTitle>Is this the official account?</DisplayTitle>
         <Button size="lg" onClick={onSubscribe}>Yes, subscribe</Button>
-        <Button variant="ghost" onClick={onBack}>Back to results</Button>
+        <Button variant="outline" onClick={onBack}>Back to results</Button>
       </div>
     </>
   );

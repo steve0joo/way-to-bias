@@ -169,12 +169,12 @@ export function NavigateScreen({
             <div className="min-w-0 flex-1">
               <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
             </div>
-            <Button variant="ghost" onClick={() => setStage("pick")}>
+            <Button variant="outline" onClick={() => setStage("pick")}>
               Routes
             </Button>
           </div>
           {needsPermission && (
-            <Button variant="ghost" onClick={() => void requestPermission()}>
+            <Button variant="outline" onClick={() => void requestPermission()}>
               Enable compass
             </Button>
           )}
