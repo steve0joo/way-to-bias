@@ -13,6 +13,7 @@ import { UploadDropzone } from "./UploadDropzone";
 import { AppHeader } from "./AppHeader";
 import { ChatBubble } from "./ChatBubble";
 import { Marker, MarkerContent } from "./Marker";
+import { Item, ItemMedia } from "./Item";
 import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "./MessageScroller";
 import { ChatComposer } from "./ChatComposer";
 import { QuickReplies } from "./QuickReplies";
@@ -112,6 +113,19 @@ describe("범위 밖 부품 (사용자 요청)", () => {
   it("ChatBubble holds block content such as evidence cards", () => {
     render(<ChatBubble role="assistant"><div>evidence card</div></ChatBubble>);
     expect(screen.getByText("evidence card").parentElement?.getAttribute("data-slot")).toBe("bubble-content");
+  });
+  it("Item tells a chosen row from the others", () => {
+    render(
+      <>
+        <Item><ItemMedia>1</ItemMedia></Item>
+        <Item selected><ItemMedia>2</ItemMedia></Item>
+      </>,
+    );
+    const [idle, chosen] = screen.getAllByText(/^[12]$/).map((n) => n.closest("[data-slot=item]") as HTMLElement);
+    expect(idle.getAttribute("data-state")).toBe("idle");
+    expect(chosen.getAttribute("data-state")).toBe("selected");
+    expect(chosen.className).toContain("border-primary");
+    expect(idle.className).not.toContain("border-primary");
   });
   it("Marker draws a labelled separator", () => {
     render(

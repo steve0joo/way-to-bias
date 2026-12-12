@@ -112,6 +112,7 @@ describe("ArrivalScreen", () => {
   });
 
   it("keeps the venue map out of the chat until the fan opens it", () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
     renderScreen();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Venue map" })).toBeNull();
