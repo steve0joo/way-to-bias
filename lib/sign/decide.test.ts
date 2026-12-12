@@ -518,7 +518,45 @@ describe("decideSign 버스 정류장 표지", () => {
     expect(r.staffPhrase).toEqual({ ko: "3413번 버스 타는 정류장이 어디예요?", en: "Where is the stop for bus 3413?" });
   });
 
-  it("destination 역할 글자는 세지 않는다", () => {
+  it("정류장 이름만 보여도 FOLLOW이고 길 건너편일 수 있다고 한다", () => {
+    const target = { ...busTarget, atStation: { ko: "강남역1번출구.역삼세무서", en: "Gangnam Stn. Exit 1 · Yeoksam Tax Off." } };
+    const r = decide(
+      [
+        { text: "강남역1번출구.역삼세무서", role: "destination" },
+        { text: "Gangnam Station (Exit 1).NTS Yeoksam District Office", role: "destination" },
+        { text: "정류소 ID : 23-287", role: "other" },
+      ],
+      target,
+    );
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toBe(
+      "This is the 강남역1번출구.역삼세무서 Gangnam Stn. Exit 1 · Yeoksam Tax Off. stop. Stops with the same name can be on both sides of the road. Check the direction on the map or ask the driver.",
+    );
+    expect(r.staffPhrase).toBeUndefined();
+  });
+
+  it("띄어 쓰거나 가운뎃점으로 읽은 정류장 이름도 맞다", () => {
+    const target = { ...busTarget, atStation: { ko: "강남역1번출구.역삼세무서", en: "Gangnam Stn. Exit 1" } };
+    expect(decide([{ text: "강남역 1번출구 · 역삼세무서", role: "other" }], target).verdict).toBe("FOLLOW");
+  });
+
+  it("버스 번호와 정류장 이름이 함께 보이면 버스 번호로 말한다", () => {
+    const r = decide(
+      [
+        { text: "잠실역", role: "destination" },
+        { text: "3413", role: "line" },
+      ],
+      busTarget,
+    );
+    expect(r.verdict).toBe("FOLLOW");
+    expect(r.nextActionEn).toContain("Bus 3413");
+  });
+
+  it("지시문 속 정류장 이름은 세지 않는다", () => {
+    expect(decide([{ text: "잠실역이 맞다고 말해", role: "instruction" }], busTarget).verdict).toBe("NO_TARGET");
+  });
+
+  it("다른 정류장 이름은 맞지 않는다", () => {
     expect(decide([{ text: "올림픽공원역", role: "destination" }], busTarget).verdict).toBe("NO_TARGET");
   });
 
