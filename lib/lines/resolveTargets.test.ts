@@ -271,6 +271,78 @@ describe("실시간 도착으로 방면 확인", () => {
     expect(result.branch).toEqual(without.branch);
   });
 
+  it("2호선 순환 구간이면 타는 방향의 순환 이름을 loop에 넣는다", async () => {
+    const stationRow = (cd: string, name: string) => ({ STATION_CD: cd, STATION_NM: name, STATION_NM_ENG: name, LINE_NUM: "02호선" });
+    const train = (no: string, arrive: string, left: string, dest: string) => ({
+      TRAIN_NO: no,
+      ARRIVETIME: arrive,
+      LEFTTIME: left,
+      SUBWAYENAME: dest,
+      EXPRESS_YN: "G",
+    });
+    const OK = { CODE: "INFO-000" };
+    const table = (rows: unknown[]) => ({ SearchSTNTimeTableByIDService: { RESULT: OK, row: rows } });
+    const tables: Record<string, unknown> = {
+      "0202|1": table([train("2001", "10:00:00", "10:00:30", "성수")]),
+      "0208|1": table([train("2001", "10:12:00", "10:12:30", "성수")]),
+      "0202|2": table([train("2002", "10:20:00", "10:20:30", "성수")]),
+      "0208|2": table([train("2002", "10:08:00", "10:08:30", "성수")]),
+    };
+    const deps = {
+      fetchStationList: vi.fn(async () => ({
+        SearchSTNBySubwayLineInfo: { RESULT: OK, row: [stationRow("0202", "을지로입구"), stationRow("0208", "왕십리")] },
+      })),
+      fetchTimetable: vi.fn(async (cd: string, _week: WeekTag, tag: InoutTag) => tables[`${cd}|${tag}`]),
+    };
+    const ride: RideQuery = { lineName: "2호선", from: "을지로입구", to: "왕십리", next: "을지로3가", expressOnly: false };
+    const result = await createTargetResolver(deps)(ride, WEEKDAY);
+    expect(result.source).toBe("timetable");
+    expect(result.loop?.follow.ko).toBe("내선순환");
+    expect(result.loop?.avoid.ko).toBe("외선순환");
+    expect(kos(result.branch.follow)).toEqual([]);
+    expect(kos(result.platform.follow)).toEqual(["을지로3가"]);
+    expect(result.branch.evidenceEn).toBe(
+      "Seoul Open Data timetable: 내선순환 Inner Circle Line trains run from 을지로입구 to 왕십리. " +
+        "Trains in both directions can show 성수, so do not go by that name.",
+    );
+    expect(result.platform.evidenceEn).toBe(
+      "Seoul Open Data timetable: 내선순환 Inner Circle Line trains leave 을지로입구 on this side.",
+    );
+  });
+
+  it("순환 구간에서 반대 방향에 없는 종착역은 따라갈 이름에 남긴다", async () => {
+    const OK = { CODE: "INFO-000" };
+    const stationRow = (cd: string, name: string) => ({ STATION_CD: cd, STATION_NM: name, STATION_NM_ENG: name, LINE_NUM: "02호선" });
+    const train = (no: string, arrive: string, left: string, dest: string) => ({
+      TRAIN_NO: no,
+      ARRIVETIME: arrive,
+      LEFTTIME: left,
+      SUBWAYENAME: dest,
+      EXPRESS_YN: "G",
+    });
+    const table = (rows: unknown[]) => ({ SearchSTNTimeTableByIDService: { RESULT: OK, row: rows } });
+    const tables: Record<string, unknown> = {
+      "0202|1": table([train("2001", "10:00:00", "10:00:30", "성수"), train("2003", "10:05:00", "10:05:30", "삼성")]),
+      "0208|1": table([train("2001", "10:12:00", "10:12:30", "성수"), train("2003", "10:17:00", "10:17:30", "삼성")]),
+      "0202|2": table([train("2002", "10:20:00", "10:20:30", "성수")]),
+      "0208|2": table([train("2002", "10:08:00", "10:08:30", "성수")]),
+    };
+    const deps = {
+      fetchStationList: vi.fn(async () => ({
+        SearchSTNBySubwayLineInfo: { RESULT: OK, row: [stationRow("0202", "을지로입구"), stationRow("0208", "왕십리")] },
+      })),
+      fetchTimetable: vi.fn(async (cd: string, _week: WeekTag, tag: InoutTag) => tables[`${cd}|${tag}`]),
+    };
+    const ride: RideQuery = { lineName: "2호선", from: "을지로입구", to: "왕십리", next: "을지로3가", expressOnly: false };
+    const result = await createTargetResolver(deps)(ride, WEEKDAY);
+    expect(kos(result.branch.follow)).toEqual(["삼성"]);
+  });
+
+  it("순환 구간이 아니면 loop가 없다", async () => {
+    const result = await createTargetResolver(fakeDeps())(RIDE, WEEKDAY);
+    expect(result.loop).toBeUndefined();
+  });
+
   it("다음 역 방면이 확인되지 않으면 반대 방향 방면도 더하지 않는다", async () => {
     const LINE2: RideQuery = { lineName: "2호선", from: "홍대입구", to: "신도림", next: "합정", expressOnly: false };
     const fetchArrivals = vi.fn(async () => ({
