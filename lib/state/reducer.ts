@@ -35,7 +35,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case "posterConfirmed":
       return {
-        ...state,
+        ...initialState,
+        mode: state.mode,
         phase: "account",
         venueId: action.venueId,
         poster: action.poster,

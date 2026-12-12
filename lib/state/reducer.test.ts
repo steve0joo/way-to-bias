@@ -50,6 +50,11 @@ describe("appReducer", () => {
     expect(next.noticeUrl).toBeUndefined();
   });
 
+  it("posterConfirmed for a new concert drops the earlier concert's subscription, origin and route but keeps the move mode", () => {
+    const next = appReducer(navigating, { type: "posterConfirmed", venueId: "kspo-dome", poster });
+    expect(next).toEqual({ phase: "account", venueId: "kspo-dome", poster, noticeUrl: undefined, stepIndex: 0, mode: "sim" });
+  });
+
   it("subscribed in account moves to origin with the subscription", () => {
     const account: AppState = { ...initialState, phase: "account", venueId: "kspo-dome" };
     const next = appReducer(account, { type: "subscribed", subscription });
