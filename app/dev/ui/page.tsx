@@ -14,7 +14,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
 import { ScreenBand } from "@/components/ui/ScreenBand";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
-import { ChatBubble } from "@/components/ui/ChatBubble";
+import { ChatBubble, ChatBubbleAside } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
 import { Marker, MarkerContent } from "@/components/ui/Marker";
 import { ChoiceItem, ChoiceItemContent, ChoiceItemDescription, ChoiceItemGroup, ChoiceItemMedia, ChoiceItemTitle } from "@/components/ui/ChoiceItem";
@@ -102,7 +102,9 @@ export default function DevUiPage() {
           <MarkerContent>Arrived</MarkerContent>
         </Marker>
         <ChatBubble role="assistant">Is your ticket standing or a reserved seat?</ChatBubble>
-        <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
+        <ChatBubbleAside>
+          <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
+        </ChatBubbleAside>
         <ChatBubble role="user">Standing</ChatBubble>
         <ChatBubble role="assistant">
           <TypingIndicator />

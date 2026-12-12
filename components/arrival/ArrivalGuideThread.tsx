@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { ChatBubble } from "@/components/ui/ChatBubble";
+import { ChatBubble, ChatBubbleAside } from "@/components/ui/ChatBubble";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { QuickReplies } from "@/components/ui/QuickReplies";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
@@ -132,7 +132,9 @@ export function ArrivalGuideThread({ venueId, poster, notices, posts = NO_POSTS,
       {followUp && (
         <>
           <ChatBubble role="assistant">{followUp.question}</ChatBubble>
-          <QuickReplies options={followUp.choices.map((choice) => ({ label: choice.label, onSelect: () => answer(followUp.question, choice) }))} />
+          <ChatBubbleAside>
+            <QuickReplies options={followUp.choices.map((choice) => ({ label: choice.label, onSelect: () => answer(followUp.question, choice) }))} />
+          </ChatBubbleAside>
         </>
       )}
       {view.kind === "ready" && view.guide.followUp === null && <WayIn guide={view.guide} venue={venue} onShowOnMap={onShowOnMap} />}
