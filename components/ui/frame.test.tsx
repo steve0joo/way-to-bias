@@ -50,6 +50,11 @@ describe("StepProgress", () => {
 });
 
 describe("Button on a coloured band", () => {
+  it("offers a small size for rows of buttons on a phone", () => {
+    render(<Button size="sm">Map</Button>);
+    expect(screen.getByRole("button", { name: "Map" }).getAttribute("data-size")).toBe("sm");
+  });
+
   it("offers an inverse variant and a large size", () => {
     render(<Button variant="inverse" size="lg">Confirm</Button>);
     const button = screen.getByRole("button", { name: "Confirm" });

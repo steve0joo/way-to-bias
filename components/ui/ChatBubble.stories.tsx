@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ChatBubble } from "./ChatBubble";
 
-const meta = { title: "범위 밖 (요청으로 추가)/ChatBubble", component: ChatBubble } satisfies Meta<typeof ChatBubble>;
+const meta = { title: "범위 안 (카탈로그)/ChatBubble", component: ChatBubble } satisfies Meta<typeof ChatBubble>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

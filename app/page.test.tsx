@@ -130,12 +130,10 @@ describe("Home app shell", () => {
     expect(screen.getByRole("heading", { name: "Arrival" })).toBeTruthy();
   });
 
-  it("tops the arrival screen with the finished step count and the venue name", async () => {
+  it("leaves the arrival greeting to the chat instead of a band on top", async () => {
     await goTo("confirm", "skip", "route", "arrived");
-    const title = screen.getByRole("heading", { name: `You're at ${getVenue("kspo-dome")?.name.en}` });
-    expect(screen.getByText(`${route.steps.length} / ${route.steps.length}`)).toBeTruthy();
-    expect(screen.getByText("Arrived")).toBeTruthy();
-    expect(isBefore(title, screen.getByRole("heading", { name: "Arrival" }))).toBe(true);
+    expect(screen.queryByRole("heading", { name: `You're at ${getVenue("kspo-dome")?.name.en}` })).toBeNull();
+    expect(screen.queryByText("Arrived")).toBeNull();
   });
 
   it("passes the notice link from the poster screen and the subscription to the arrival screen", async () => {

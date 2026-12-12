@@ -7,6 +7,10 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
 import { ScreenBand } from "@/components/ui/ScreenBand";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
+import { ChatBubble } from "@/components/ui/ChatBubble";
+import { ChatComposer } from "@/components/ui/ChatComposer";
+import { QuickReplies } from "@/components/ui/QuickReplies";
+import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { StepProgress } from "@/components/ui/StepProgress";
 import { VerdictBanner } from "@/components/ui/VerdictBanner";
 import type { SignVerdict } from "@/types/contracts";
@@ -29,11 +33,21 @@ export default function DevUiPage() {
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="ghost">Ghost</Button>
+        <Button variant="secondary" size="sm">Small</Button>
       </Card>
       <Card className="flex flex-wrap gap-gutter-sm">
         <KoSignChip kind="follow" ko="마천행" en="Macheon" />
         <KoSignChip kind="avoid" ko="하남검단산행" en="Hanam Geomdansan" />
         <KoSignChip kind="avoid" ko="방화 방면" />
+      </Card>
+      <Card className="flex flex-col gap-gutter-sm">
+        <ChatBubble role="assistant">Is your ticket standing or a reserved seat?</ChatBubble>
+        <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
+        <ChatBubble role="user">Standing</ChatBubble>
+        <ChatBubble role="assistant">
+          <TypingIndicator />
+        </ChatBubble>
+        <ChatComposer onSend={() => {}} />
       </Card>
       <StaffPhraseCard ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
       <StaffPhraseCard trigger="button" ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />

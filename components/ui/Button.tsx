@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "inverse";
-type Size = "md" | "lg";
+type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary-container text-on-primary-container",
@@ -11,6 +11,7 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
+  sm: "min-h-touch px-gutter-md text-body-sm",
   md: "min-h-touch px-gutter-xl text-body-md",
   lg: "min-h-touch-lg px-section text-title-md",
 };

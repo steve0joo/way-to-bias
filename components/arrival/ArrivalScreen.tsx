@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { AlertDetail, CATEGORY_LABEL, hhmm } from "@/components/alerts/AlertBanner";
 import { savedAlerts } from "@/components/alerts/useAlertPolling";
 import { AccountScreen } from "@/components/prep/AccountScreen";
@@ -8,12 +8,15 @@ import { Badge } from "@/components/ui/Badge";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ChatBubble } from "@/components/ui/ChatBubble";
+import { ChatComposer } from "@/components/ui/ChatComposer";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { QuickReplies } from "@/components/ui/QuickReplies";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
+import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
-import { ArrivalGuideCard } from "./ArrivalGuideCard";
+import { ArrivalGuideThread, type GuideStatus } from "./ArrivalGuideThread";
 import { Evidence } from "./Evidence";
 import { VenueMapCard, type MapFocus } from "./VenueMapCard";
 import { NOTICE_CATEGORY_LABEL, pendingNotices, requestNotices, savedNotices } from "./officialNotices";
@@ -41,11 +44,14 @@ export const SUGGESTED_QUESTIONS = [
 
 const HELP_PHRASE: KoText = { ko: "도움이 필요해요. 안내 데스크가 어디예요?", en: "I need help. Where is the information desk?" };
 
-type View =
-  | { kind: "idle" }
+type Reply =
   | { kind: "asking" }
   | { kind: "answered"; answer: QaAnswer }
-  | { kind: "error"; error: ApiError["error"]; question: string };
+  | { kind: "error"; error: ApiError["error"] };
+
+type Turn = { id: number; question: string; reply: Reply };
+
+type Sheet = "map" | "notices" | "alerts" | "account";
 
 function savedPoster(venueId: VenueId): PosterReadResult | undefined {
   const state = loadState(localStorage);
@@ -64,9 +70,12 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   const data = getVenue(venueId);
   const eventId = data && matchingEventId(data, concert);
   const venue = data && venueForEvent(data, eventId);
-  const [text, setText] = useState("");
-  const [view, setView] = useState<View>({ kind: "idle" });
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [nextTurnId, setNextTurnId] = useState(0);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const closeSheet = () => setSheet(null);
+  const [guideStatus, setGuideStatus] = useState<GuideStatus>("loading");
+  const endRef = useRef<HTMLDivElement>(null);
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
   const [alertPosts] = useState(() => alerts.map((a) => a.post));
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(key));
@@ -83,7 +92,14 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
     return () => { active = false; };
   }, [initialSearch]);
   const [mapFocus, setMapFocus] = useState<MapFocus | undefined>(undefined);
-  const showOnMap = (facilityId: string) => setMapFocus({ facilityId, at: Date.now() });
+  const showOnMap = (facilityId: string) => {
+    setMapFocus({ facilityId, at: Date.now() });
+    setSheet("map");
+  };
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "end" });
+  }, [turns, guideStatus]);
 
   function refreshNotices() {
     setNoticesLoading(true);
@@ -92,10 +108,18 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
       .finally(() => setNoticesLoading(false));
   }
 
-  async function ask(question: string) {
+  function ask(question: string) {
     const q = question.trim();
     if (!q) return;
-    setView({ kind: "asking" });
+    const id = nextTurnId;
+    setNextTurnId(id + 1);
+    setTurns((prev) => [...prev, { id, question: q, reply: { kind: "asking" } }]);
+    void answerTurn(id, q);
+  }
+
+  async function answerTurn(id: number, q: string) {
+    const setReply = (reply: Reply) => setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, reply } : t)));
+    setReply({ kind: "asking" });
     const body: QaRequest = {
       ...concert,
       question: q,
@@ -103,95 +127,115 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
       ...(notices.length > 0 && { officialNotices: notices }),
     };
     try {
-      setView({ kind: "answered", answer: await fetchApi<QaAnswer>("/api/qa", { method: "POST", body }) });
+      setReply({ kind: "answered", answer: await fetchApi<QaAnswer>("/api/qa", { method: "POST", body }) });
     } catch (e) {
       const error = e instanceof ApiRequestError ? e.error : { code: "INTERNAL" as const, messageEn: "Something went wrong. Please try again.", retryable: true };
-      setView({ kind: "error", error, question: q });
+      setReply({ kind: "error", error });
     }
   }
 
   return (
-    <div className="flex flex-col gap-gutter-md p-page-margin">
-      {(concert.artist || concert.eventTitle) && (
-        <div>
-          <p className="text-title-md">{concert.eventTitle || concert.artist}</p>
-          <p className="text-body-sm text-on-surface-variant">
-            {[concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-      )}
-      <ArrivalGuideCard venueId={venueId} poster={poster} notices={notices} posts={alertPosts} noticeUrl={concert.noticeUrl} onShowOnMap={showOnMap} />
-      <Card className="flex flex-col gap-gutter-md">
-        <form
-          className="flex flex-col gap-gutter-sm"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void ask(text);
-          }}
-        >
-          <Input label="Ask about the venue" value={text} onChange={setText} />
-          <Button type="submit" disabled={!text.trim()}>Ask</Button>
-        </form>
-        <div className="flex flex-wrap gap-gutter-sm">
-          {SUGGESTED_QUESTIONS.map((q) => (
-            <Button key={q} variant="secondary" onClick={() => void ask(q)}>
-              {q}
-            </Button>
-          ))}
-        </div>
-        {view.kind === "asking" && <Skeleton lines={3} />}
-        {view.kind === "error" && (
-          <ErrorState message={view.error.messageEn} staffPhrase={view.error.staffPhrase ?? HELP_PHRASE} onRetry={() => void ask(view.question)} />
-        )}
-        {view.kind === "answered" && <Answer answer={view.answer} venue={venue} onShowOnMap={showOnMap} />}
-      </Card>
-
-      <VenueMapCard venueId={venueId} eventId={eventId} focus={mapFocus} />
-      <Card className="flex flex-col gap-gutter-sm">
-        <h2 className="text-title-md">Official notices</h2>
-        {noticesLoading && <Skeleton lines={2} />}
-        {!noticesLoading && notices.length === 0 && (
-          <p className="text-body-sm text-on-surface-variant">Couldn&apos;t find official notices.</p>
-        )}
-        {!noticesLoading &&
-          notices.map((n) => (
-            <a key={n.id} href={n.url} target="_blank" rel="noreferrer" className="flex items-center gap-gutter-sm">
-              <Badge tone="brand">{NOTICE_CATEGORY_LABEL[n.category]}</Badge>
-              <span className="flex-1 text-body-md text-on-surface">{n.title}</span>
-            </a>
-          ))}
-        <Button variant="secondary" disabled={noticesLoading} onClick={refreshNotices}>
-          Refresh notices
-        </Button>
-      </Card>
-
-      <Card className="flex flex-col gap-gutter-sm">
-        <h2 className="text-title-md">Alerts</h2>
-        {!subscription && <Button onClick={() => setSheetOpen(true)}>Subscribe to the official account</Button>}
-        {subscription && alerts.length === 0 && (
-          <p className="text-body-sm text-on-surface-variant">No alerts from @{subscription.handle} yet.</p>
-        )}
-        {alerts.map((a) => (
-          <Card key={a.id} className="flex flex-col gap-gutter-xs bg-surface-high">
-            <div className="flex items-center gap-gutter-sm">
-              <Badge tone="brand">{CATEGORY_LABEL[a.category]}</Badge>
-              <span className="flex-1 text-body-md font-medium">{a.titleEn}</span>
-              <span className="text-body-sm text-on-surface-variant">{hhmm(a.post.createdAt)}</span>
-            </div>
-            <AlertDetail alert={a} />
-          </Card>
+    <div className="flex min-h-full flex-col">
+      <div role="log" aria-label="Arrival chat" className="flex flex-1 flex-col gap-gutter-sm px-page-margin py-gutter-md">
+        <ChatBubble role="assistant">
+          <p className="font-medium">You&apos;re at {venue ? venue.name.en : "the venue"}</p>
+          {(concert.artist || concert.eventTitle) && (
+            <p className="text-body-sm text-on-surface-variant">
+              {[concert.eventTitle || concert.artist, concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
+            </p>
+          )}
+        </ChatBubble>
+        <ArrivalGuideThread
+          venueId={venueId}
+          poster={poster}
+          notices={notices}
+          posts={alertPosts}
+          noticeUrl={concert.noticeUrl}
+          onShowOnMap={showOnMap}
+          onStatus={setGuideStatus}
+        />
+        {turns.map((turn) => (
+          <Fragment key={turn.id}>
+            <ChatBubble role="user">{turn.question}</ChatBubble>
+            <ChatBubble role="assistant">
+              {turn.reply.kind === "asking" && <TypingIndicator />}
+              {turn.reply.kind === "error" && (
+                <ErrorState
+                  message={turn.reply.error.messageEn}
+                  staffPhrase={turn.reply.error.staffPhrase ?? HELP_PHRASE}
+                  onRetry={() => void answerTurn(turn.id, turn.question)}
+                />
+              )}
+              {turn.reply.kind === "answered" && <Answer answer={turn.reply.answer} venue={venue} onShowOnMap={showOnMap} />}
+            </ChatBubble>
+          </Fragment>
         ))}
-      </Card>
+        {guideStatus === "done" && (
+          <QuickReplies label="Suggested questions" options={SUGGESTED_QUESTIONS.map((q) => ({ label: q, onSelect: () => ask(q) }))} />
+        )}
+      </div>
 
-      <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Official account">
+      <div className="sticky bottom-0 flex flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
+        <div className="grid grid-cols-3 gap-gutter-xs">
+          <Button variant="secondary" size="sm" onClick={() => setSheet("map")}>Map</Button>
+          <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}>Notices</Button>
+          <Button variant="secondary" size="sm" onClick={() => setSheet("alerts")}>Alerts</Button>
+        </div>
+        <ChatComposer onSend={ask} />
+      </div>
+      <div ref={endRef} />
+
+      <BottomSheet open={sheet === "map"} onClose={closeSheet} title="Venue map">
+        <VenueMapCard venueId={venueId} eventId={eventId} focus={mapFocus} />
+      </BottomSheet>
+
+      <BottomSheet open={sheet === "notices"} onClose={closeSheet} title="Official notices">
+        <div className="flex flex-col gap-gutter-sm">
+          {noticesLoading && <Skeleton lines={2} />}
+          {!noticesLoading && notices.length === 0 && (
+            <p className="text-body-sm text-on-surface-variant">Couldn&apos;t find official notices.</p>
+          )}
+          {!noticesLoading &&
+            notices.map((n) => (
+              <a key={n.id} href={n.url} target="_blank" rel="noreferrer" className="flex items-center gap-gutter-sm">
+                <Badge tone="brand">{NOTICE_CATEGORY_LABEL[n.category]}</Badge>
+                <span className="flex-1 text-body-md text-on-surface">{n.title}</span>
+              </a>
+            ))}
+          <Button variant="secondary" disabled={noticesLoading} onClick={refreshNotices}>
+            Refresh notices
+          </Button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === "alerts"} onClose={closeSheet} title="Alerts">
+        <div className="flex flex-col gap-gutter-sm">
+          {!subscription && <Button onClick={() => setSheet("account")}>Subscribe to the official account</Button>}
+          {subscription && alerts.length === 0 && (
+            <p className="text-body-sm text-on-surface-variant">No alerts from @{subscription.handle} yet.</p>
+          )}
+          {alerts.map((a) => (
+            <Card key={a.id} className="flex flex-col gap-gutter-xs bg-surface-high">
+              <div className="flex items-center gap-gutter-sm">
+                <Badge tone="brand">{CATEGORY_LABEL[a.category]}</Badge>
+                <span className="flex-1 text-body-md font-semibold">{a.titleEn}</span>
+                <span className="text-body-sm text-on-surface-variant">{hhmm(a.post.createdAt)}</span>
+              </div>
+              <AlertDetail alert={a} />
+            </Card>
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === "account"} onClose={closeSheet} title="Official account">
         <AccountScreen
           venueId={venueId}
           query={concert.artist ?? poster?.suggestedAccountQuery ?? null}
           onSubscribed={(s) => {
-            setSheetOpen(false);
+            closeSheet();
             onSubscribed(s);
           }}
-          onSkip={() => setSheetOpen(false)}
+          onSkip={closeSheet}
         />
       </BottomSheet>
     </div>
