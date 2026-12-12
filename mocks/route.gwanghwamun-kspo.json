@@ -29,7 +29,7 @@
   "steps": [
     {
       "id": "s00", "index": 0, "kind": "walk",
-      "titleEn": "Walk to Gwanghwamun Station, Exit 2",
+      "titleEn": "Walk to Exit 2",
       "instructionEn": "Walk about 200 m to Exit 2 of Gwanghwamun Station (Line 5).",
       "lookFor": [{ "ko": "광화문역", "en": "Gwanghwamun Station" }, { "ko": "2번 출구", "en": "Exit 2" }],
       "avoid": [],
@@ -52,7 +52,7 @@
     },
     {
       "id": "s02", "index": 2, "kind": "transit_card",
-      "titleEn": "Get your transit card ready",
+      "titleEn": "Get your card ready",
       "instructionEn": "Tap your card at the gate. No card? A single-journey ticket works on the subway only. See How to pay.",
       "lookFor": [{ "ko": "승차권 발매기", "en": "Ticket machine" }, { "ko": "교통카드 충전", "en": "Card top-up" }],
       "avoid": [],
@@ -63,7 +63,7 @@
     },
     {
       "id": "s03", "index": 3, "kind": "fare_gate",
-      "titleEn": "Pass the fare gate",
+      "titleEn": "Tap in at the gate",
       "instructionEn": "Tap your card on the gate reader and walk through.",
       "lookFor": [{ "ko": "타는 곳", "en": "Platforms" }, { "ko": "5호선", "en": "Line 5" }],
       "avoid": [],
@@ -75,7 +75,7 @@
     },
     {
       "id": "s04", "index": 4, "kind": "platform_direction",
-      "titleEn": "Find the platform toward Macheon",
+      "titleEn": "Platform to Macheon",
       "instructionEn": "Follow signs for 마천 (Macheon). Do not go to the 방화 (Banghwa) side.",
       "lookFor": [{ "ko": "마천 방면", "en": "Toward Macheon" }, { "ko": "종로3가 방면", "en": "Toward Jongno 3-ga" }],
       "avoid": [{ "ko": "방화 방면", "en": "Toward Banghwa" }],
@@ -101,7 +101,7 @@
     },
     {
       "id": "s05", "index": 5, "kind": "board",
-      "titleEn": "Board a train bound for 마천 Macheon",
+      "titleEn": "Board the Macheon train",
       "instructionEn": "Only board trains marked 마천 (Macheon). Trains marked 하남검단산 (Hanam Geomdansan) split off at Gangdong and do not stop at Olympic Park.",
       "lookFor": [{ "ko": "마천행", "en": "Bound for Macheon" }],
       "avoid": [{ "ko": "하남검단산행", "en": "Bound for Hanam Geomdansan" }],
@@ -124,7 +124,7 @@
     },
     {
       "id": "s06", "index": 6, "kind": "ride",
-      "titleEn": "Ride 17 stops to 올림픽공원 Olympic Park",
+      "titleEn": "Ride 17 stops to Olympic Park",
       "instructionEn": "Stay on until 올림픽공원 Olympic Park. Do not get off at 강동 Gangdong.",
       "lookFor": [{ "ko": "올림픽공원", "en": "Olympic Park" }],
       "avoid": [],
@@ -138,7 +138,7 @@
     },
     {
       "id": "s07", "index": 7, "kind": "exit",
-      "titleEn": "Leave by Exit 3",
+      "titleEn": "Take Exit 3",
       "instructionEn": "Tap your card at the gate again and follow signs to Exit 3.",
       "lookFor": [{ "ko": "나가는 곳", "en": "Way out" }, { "ko": "3번 출구", "en": "Exit 3" }],
       "avoid": [],
@@ -196,7 +196,7 @@
       "steps": [
         {
           "id": "s00", "index": 0, "kind": "walk",
-          "titleEn": "Walk to the Sejong Center bus stop",
+          "titleEn": "Walk to Sejong Center stop",
           "instructionEn": "Walk about 100 m to the Sejong Center bus stop.",
           "lookFor": [{ "ko": "세종문화회관", "en": "Sejong Center" }],
           "avoid": [],
@@ -208,7 +208,7 @@
         },
         {
           "id": "s01", "index": 1, "kind": "bus_stop",
-          "titleEn": "Go to the Sejong Center bus stop",
+          "titleEn": "Go to Sejong Center stop",
           "instructionEn": "Wait at the stop named 세종문화회관 Sejong Center.",
           "lookFor": [{ "ko": "세종문화회관", "en": "Sejong Center" }],
           "avoid": [],
@@ -219,7 +219,7 @@
         },
         {
           "id": "s02", "index": 2, "kind": "transit_card",
-          "titleEn": "Get your transit card ready",
+          "titleEn": "Get your card ready",
           "instructionEn": "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
           "lookFor": [{ "ko": "교통카드", "en": "Transit card" }],
           "avoid": [],

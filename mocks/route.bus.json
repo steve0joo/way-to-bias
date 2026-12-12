@@ -23,7 +23,7 @@
   "steps": [
     {
       "id": "s00", "index": 0, "kind": "walk",
-      "titleEn": "Walk to the Sejong Center bus stop",
+      "titleEn": "Walk to Sejong Center stop",
       "instructionEn": "Walk about 100 m to the Sejong Center bus stop.",
       "lookFor": [{ "ko": "세종문화회관", "en": "Sejong Center" }],
       "avoid": [],
@@ -35,7 +35,7 @@
     },
     {
       "id": "s01", "index": 1, "kind": "bus_stop",
-      "titleEn": "Go to the Sejong Center bus stop",
+      "titleEn": "Go to Sejong Center stop",
       "instructionEn": "Wait at the stop named 세종문화회관 Sejong Center.",
       "lookFor": [{ "ko": "세종문화회관", "en": "Sejong Center" }],
       "avoid": [],
@@ -46,7 +46,7 @@
     },
     {
       "id": "s02", "index": 2, "kind": "transit_card",
-      "titleEn": "Get your transit card ready",
+      "titleEn": "Get your card ready",
       "instructionEn": "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
       "lookFor": [{ "ko": "교통카드", "en": "Transit card" }],
       "avoid": [],

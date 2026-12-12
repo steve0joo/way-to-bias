@@ -81,7 +81,7 @@
       "id": "s00",
       "index": 0,
       "kind": "walk",
-      "titleEn": "Walk to Itaewon Station, Exit 1",
+      "titleEn": "Walk to Exit 1",
       "instructionEn": "Walk about 50 m to Exit 1 of Itaewon Station (Line 6).",
       "lookFor": [
         {
@@ -148,7 +148,7 @@
       "id": "s02",
       "index": 2,
       "kind": "transit_card",
-      "titleEn": "Get your transit card ready",
+      "titleEn": "Get your card ready",
       "instructionEn": "Tap your card at the gate. No card? A single-journey ticket works on the subway only. See How to pay.",
       "lookFor": [
         {
@@ -181,7 +181,7 @@
       "id": "s03",
       "index": 3,
       "kind": "fare_gate",
-      "titleEn": "Pass the fare gate",
+      "titleEn": "Tap in at the gate",
       "instructionEn": "Tap your card on the gate reader and walk through.",
       "lookFor": [
         {
@@ -246,7 +246,7 @@
       "id": "s04",
       "index": 4,
       "kind": "platform_direction",
-      "titleEn": "Find the platform toward Sinnae",
+      "titleEn": "Platform to Sinnae",
       "instructionEn": "Follow signs for 신내 (Sinnae). Do not go to the 응암 (Eungam) side.",
       "lookFor": [
         {
@@ -337,7 +337,7 @@
       "id": "s05",
       "index": 5,
       "kind": "board",
-      "titleEn": "Board a train bound for 신내 Sinnae",
+      "titleEn": "Board the Sinnae train",
       "instructionEn": "Board trains marked 신내 (Sinnae). 봉화산 (Bonghwasan) trains also stop at 청구 Cheonggu.",
       "lookFor": [
         {
@@ -416,7 +416,7 @@
       "id": "s06",
       "index": 6,
       "kind": "ride",
-      "titleEn": "Ride 4 stops to 청구 Cheonggu",
+      "titleEn": "Ride 4 stops to Cheonggu",
       "instructionEn": "Stay on until 청구 Cheonggu.",
       "lookFor": [
         {
@@ -462,7 +462,7 @@
       "id": "s07",
       "index": 7,
       "kind": "transfer",
-      "titleEn": "Transfer to Line 5 at 청구",
+      "titleEn": "Transfer to Line 5",
       "instructionEn": "Get off at 청구 Cheonggu and follow the Line 5 signs, about 2 min (80 m) on foot. Then take Line 5 toward 신금호 Singeumho (마천 Macheon trains).",
       "lookFor": [
         {
@@ -550,7 +550,7 @@
       "id": "s08",
       "index": 8,
       "kind": "platform_direction",
-      "titleEn": "Find the platform toward Macheon",
+      "titleEn": "Platform to Macheon",
       "instructionEn": "Follow signs for 마천 (Macheon). Do not go to the 방화 (Banghwa) side.",
       "lookFor": [
         {
@@ -641,7 +641,7 @@
       "id": "s09",
       "index": 9,
       "kind": "board",
-      "titleEn": "Board a train bound for 마천 Macheon",
+      "titleEn": "Board the Macheon train",
       "instructionEn": "Only board trains marked 마천 (Macheon). Trains marked 하남검단산 (Hanam Geomdansan) split off at Gangdong and do not stop at Olympic Park.",
       "lookFor": [
         {
@@ -724,7 +724,7 @@
       "id": "s10",
       "index": 10,
       "kind": "ride",
-      "titleEn": "Ride 13 stops to 올림픽공원 Olympic Park",
+      "titleEn": "Ride 13 stops to Olympic Park",
       "instructionEn": "Stay on until 올림픽공원 Olympic Park.",
       "lookFor": [
         {
@@ -770,7 +770,7 @@
       "id": "s11",
       "index": 11,
       "kind": "exit",
-      "titleEn": "Leave by Exit 3",
+      "titleEn": "Take Exit 3",
       "instructionEn": "Tap your card at the gate again and follow signs to Exit 3.",
       "lookFor": [
         {
@@ -937,7 +937,7 @@
           "id": "s00",
           "index": 0,
           "kind": "walk",
-          "titleEn": "Walk to the Itaewon Station bus stop",
+          "titleEn": "Walk to Itaewon Station stop",
           "instructionEn": "Walk about 100 m to the Itaewon Station bus stop.",
           "lookFor": [
             {
@@ -969,7 +969,7 @@
           "id": "s01",
           "index": 1,
           "kind": "bus_stop",
-          "titleEn": "Go to the Itaewon Station bus stop",
+          "titleEn": "Go to Itaewon Station stop",
           "instructionEn": "Wait at the stop named 이태원역 Itaewon Station.",
           "lookFor": [
             {
@@ -1004,7 +1004,7 @@
           "id": "s02",
           "index": 2,
           "kind": "transit_card",
-          "titleEn": "Get your transit card ready",
+          "titleEn": "Get your card ready",
           "instructionEn": "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
           "lookFor": [
             {

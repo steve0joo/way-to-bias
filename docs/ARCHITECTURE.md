@@ -830,7 +830,7 @@ export type Route = {
 
 - 공연장 이름은 제목에서만 `name.en` 끝의 괄호 설명을 뗀다 (`KSPO DOME (Olympic Gymnastics Arena)` → `Walk to KSPO DOME`). 공연장 데이터(A)와 `lookFor`, 직원용 문장은 그대로다.
 - 위의 셋 이상 행선지, 정류장 이름의 `|`, `(심야)`, 공연장 괄호는 2026-12-12 실제 호출(광화문·이태원·올림픽공원역 → KSPO DOME, 홍대입구 → 고척스카이돔)에서 제목이 길거나 한국어가 섞여 나온 것을 보고 정했다 (사용자 결정, 2026-12-12).
-- 목업의 `titleEn`은 옛 문구 그대로다(예: "Board a train bound for 마천 Macheon"). `components/nav/StepCard.test.tsx`가 그 문구를 단언하고 있어 B가 바꾸지 못했다. 실제 응답은 위 규칙을 따른다.
+- 목업의 `titleEn`도 위 규칙을 따른다(예: "Board the Macheon train"). `components/nav/StepCard.test.tsx`가 목업의 제목을 문구가 아니라 값으로 읽게 된 뒤에 B가 경로 목업 4개(`route.walk`는 바꿀 제목이 없다)의 제목을 바꿨다.
 - 안내 문장(`instructionEn`)과 직원용 문장은 그대로다.
 
 **화면이 할 일 (C, A에게 요청).** B는 화면, 토큰, `components/ui`, `DESIGN.md`를 고치지 않는다. 화면의 생김새와 결정의 이유는 PRD v16.0 `유저 플로우 4·5·6`·`디자인`과 ADR-029~032에 있다. 시안 파일은 출처를 확인하지 못한 이미지 3장이 들어 있어 저장소에 없다. 색·글꼴 값은 작업 기록의 `시안의 색과 글꼴`에 옮겨 두었다.
@@ -844,7 +844,7 @@ export type Route = {
 | 경로 추천 화면과 전체 경로 화면 (ADR-031) | C | 경로 기준은 이동 화면의 Other routes 시트로 고른다 | 안내를 시작하기 전에 경로 카드(기준 이름표, 시간, 탈것 띠, 환승 수, 걷는 거리, 요금)에서 경로를 고르고, 전체 경로(지도, 요약, 줄 목록)를 본 뒤 Start로 단계 0에 들어간다. 앱 상태(`AppPhase`)를 늘릴지 화면 안의 상태로 둘지는 C가 정한다. `Route`와 `alternatives`의 모양은 그대로다 |
 | 결제 안내 (ADR-032) | C | 없다 | `transit_card`와 `bus_board` 단계의 `How to pay`가 `PayGuide`의 다섯 장을 연다. 문장은 데이터 그대로 보이고 아래에 출처 이름과 확인 날짜를 붙인다. 이번 경로의 요금은 `summary.fareWon`이다. 1회권 금액은 계산하지 않는다 |
 | 요금 표시 | C | 요금을 보이지 않는다 | 경로 카드와 전체 경로에 `summary.fareWon`을 보인다. 규칙은 위 `요금` 행과 같다 |
-| 목업의 단계 제목 | C | `StepCard.test.tsx`가 목업의 옛 제목 한 줄을 단언한다 | 그 단언을 고칠 때 B에게 알리면 B가 목업 5개의 `titleEn`을 새 규칙으로 바꾼다 |
+| 목업의 단계 제목 | B | 끝났다. 목업의 `titleEn`이 제목 규칙을 따른다 | 없다. 목업의 제목을 문구로 단언하는 테스트를 새로 쓰면 제목 규칙의 문구를 쓴다 |
 | P1·P2·AL·A1 화면 | A | 어두운 테마 토큰과 한국어 우선 크기를 쓴다 | 새 토큰이 main에 오면 화면이 그대로 밝아지는지 확인하고, 글자 크기 순서를 맞춘다. 시안이 그리지 않은 "Watching @handle" 줄, P1의 좌석·굿즈 선택, A1의 알림·공지 목록은 PRD대로 둔다 |
 | 열린 PR #94와 어긋나는 곳 | C | PR #94(C, 2026-12-12 04:55 기준 merge 전)는 ADR-026~028과 PRD v15~18 번호를 쓰고, 어두운 테마를 두고 라이트 모드를 시연 뒤로 미루며, N2를 경로 요약·안내 두 보기로 나누고, 요금과 표지 그림을 넣지 않는다고 적는다 | 번호가 겹치지 않게 이 변경은 ADR-029부터, PRD는 v16.0을 썼다. 내용이 어긋나는 곳(테마, 요금, 그림, 경로를 고르는 화면의 모양)은 ADR-029~031 기준으로 맞춘다 (사용자 결정, 2026-12-12). 그 PR을 main에 넣기 전에 이 기준으로 고친다. B는 그 PR의 문서를 고치지 않았다 |
 
@@ -1137,7 +1137,7 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 - 목업의 아티스트는 가상 아티스트 `NOVA9`(핸들 `NOVA9_official`)다. 좌표·출구·시설 값은 목업 값이고 `source.label`이 "목업"이다.
 - 버스 단계와 경로 대안의 목업: 기본 목업 `route.gwanghwamun-kspo`의 `alternatives`에 버스 경로 하나가 들어 있다. 변형 목업은 `route.bus`(버스만 가는 경로, 7단계)와 `route.walk`(도보만 가는 경로, 2단계)이고 `?mock=bus`, `?mock=walk`로 고른다. 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
 - 판정 확대·환승 상세·경로 기준의 목업(계약 커밋에서 더했다. 기존 목업 파일은 고치지 않았다. `/api/directions?mock=transfer|criteria`, `/api/sign-check?mock=exit|transfer`로 고른다): `route.transfer`(`?mock=transfer`. 이태원역 → KSPO DOME, 6호선 → 청구 → 5호선. 환승 단계에 `walkMeters`·`walkMinutes`·`toward`·`trainDestination`과 `signCheck`(`transfer`), `exit` 단계에 `signCheck`(`exit`), `fare_gate`에 `signCheck`(`line`), `criteria: ["fastest", "least_walking"]`, `alternatives`에 `fewest_transfers` 버스 경로 하나), `route.criteria`(`?mock=criteria`. 세 기준이 서로 다른 경로: 기본 `fastest` 지하철, `alternatives`에 `fewest_transfers` 버스 직행과 `least_walking` 버스. `bus_stop`에 `signCheck`(`bus_stop`)), `sign-check.exit`(`?mock=exit`. 출구 표지 `FOLLOW`, "Go right for Exit 3."), `sign-check.transfer`(`?mock=transfer`. 환승 표지 `FOLLOW`). 버스 번호와 정류장은 모양을 보이려고 지어낸 값이다.
-- 화면 시안 반영의 목업(계약 커밋에서 더했다): 경로 목업 5개(`route.gwanghwamun-kspo`, `route.bus`, `route.walk`, `route.transfer`, `route.criteria`)와 그 안의 `alternatives`에서 `walk` 단계에 `walkMeters`·`walkMinutes`, `ride` 단계에 `station`·`trainDestination`, `transfer` 단계에 `fromLine`을 넣었다. 걷는 값은 안내 문장에 있던 숫자이고, 문장에 없던 쪽은 `summary.walkMeters`와 합이 맞게 채운 목업 값이다. `titleEn`은 옛 문구 그대로다(`화면 시안 반영`의 제목 규칙). 결제 안내는 API가 아니라 목업이 없다.
+- 화면 시안 반영의 목업(계약 커밋에서 더했다): 경로 목업 5개(`route.gwanghwamun-kspo`, `route.bus`, `route.walk`, `route.transfer`, `route.criteria`)와 그 안의 `alternatives`에서 `walk` 단계에 `walkMeters`·`walkMinutes`, `ride` 단계에 `station`·`trainDestination`, `transfer` 단계에 `fromLine`을 넣었다. 걷는 값은 안내 문장에 있던 숫자이고, 문장에 없던 쪽은 `summary.walkMeters`와 합이 맞게 채운 목업 값이다. `titleEn`은 `화면 시안 반영`의 제목 규칙을 따른다. 결제 안내는 API가 아니라 목업이 없다.
 - 아래 표의 파일 14개는 `mocks/`에 이미 있다. `poster.needs_confirmation`과 `poster.unreadable`만 없고, A가 같은 모양으로 만든다.
 
 | API | 목업 파일 | 담아야 할 내용 |
