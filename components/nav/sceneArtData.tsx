@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { fitFontSize } from "./fitText";
 
 export type ArtKind = "entrance" | "gate" | "platform" | "board" | "ride" | "exit" | "transfer" | "busStop" | "busBoard" | "busRide";
 
@@ -45,8 +46,8 @@ export const ART: Record<ArtKind, (s: ArtSlots) => ReactNode> = {
   <path d="M174 214l9 8 9-8M174 225l9 8 9-8" fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary"/>
   <rect x="326" y="150" width="5" height="112" className="fill-primary"/>
   <rect x="308" y="104" width="41" height="54" rx="10" className="fill-primary"/>
-{s.lineId && (<><circle cx="328.5" cy="121" r="9.5" className="fill-(--line)"/><text x="328.5" y="125" textAnchor="middle" fontSize="11" fontWeight="700" className="fill-surface">{s.lineId}</text></>)}
-{s.exitNo && (<><rect x="318" y="135" width="21" height="16" rx="4" className="fill-band-accent"/><text x="328.5" y="147.5" textAnchor="middle" fontSize="12" fontWeight="800" className="fill-primary">{s.exitNo}</text></>)}
+{s.lineId && (<><circle cx="328.5" cy="121" r="9.5" className="fill-(--line)"/><text x="328.5" y="125" textAnchor="middle" fontSize={fitFontSize(s.lineId, 11, 16)} fontWeight="700" className="fill-surface">{s.lineId}</text></>)}
+{s.exitNo && (<><rect x="318" y="135" width="21" height="16" rx="4" className="fill-band-accent"/><text x="328.5" y="147.5" textAnchor="middle" fontSize={fitFontSize(s.exitNo, 12, 19)} fontWeight="800" className="fill-primary">{s.exitNo}</text></>)}
   <g transform="translate(64 330) scale(0.95)">
     <rect x="-14" y="-44" width="12" height="42" rx="6" className="fill-band-papaya"/>
     <rect x="2" y="-44" width="12" height="42" rx="6" className="fill-band-papaya"/>
@@ -223,7 +224,7 @@ export const ART: Record<ArtKind, (s: ArtSlots) => ReactNode> = {
   <path d="M183 292V92" strokeWidth="4" strokeLinecap="round" className="stroke-primary"/>
   <path d="M50 252L121 72M316 252L245 72" strokeWidth="5" strokeLinecap="round" className="stroke-primary"/>
   <path d="M50 252v24M316 252v24M86 161l-10-4M280 161l10-4" strokeWidth="4" strokeLinecap="round" className="stroke-primary"/>
-{s.exitNo && (<><circle cx="308" cy="170" r="18" className="fill-band-accent"/><text x="308" y="178" textAnchor="middle" fontSize="22" fontWeight="800" className="fill-primary">{s.exitNo}</text></>)}
+{s.exitNo && (<><circle cx="308" cy="170" r="18" className="fill-band-accent"/><text x="308" y="178" textAnchor="middle" fontSize={fitFontSize(s.exitNo, 22, 32)} fontWeight="800" className="fill-primary">{s.exitNo}</text></>)}
   <circle cx="238" cy="222" r="19" className="fill-primary"/>
   <path d="M229 219l9-8 9 8M229 230l9-8 9 8" fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="stroke-surface"/>
   <rect y="300" width="366" height="45" className="fill-primary"/>
@@ -254,9 +255,9 @@ export const ART: Record<ArtKind, (s: ArtSlots) => ReactNode> = {
   <path d="M366 150L262 122V132L366 166Z" className="fill-(--line)"/>
   <rect x="104" y="122" width="158" height="10" className="fill-(--line)"/>
   <rect x="124" y="72" width="118" height="38" rx="12" className="fill-primary"/>
-{s.fromLineId && (<><circle cx="148" cy="91" r="12" className="fill-(--line-from)"/><text x="148" y="95.6" textAnchor="middle" fontSize="13.8" fontWeight="700" className="fill-surface">{s.fromLineId}</text></>)}
+{s.fromLineId && (<><circle cx="148" cy="91" r="12" className="fill-(--line-from)"/><text x="148" y="95.6" textAnchor="middle" fontSize={fitFontSize(s.fromLineId, 13.8, 20)} fontWeight="700" className="fill-surface">{s.fromLineId}</text></>)}
   <path d="M168 91h26M186 83l8 8-8 8" fill="none" strokeWidth="3.500" strokeLinecap="round" strokeLinejoin="round" className="stroke-surface"/>
-{s.lineId && (<><circle cx="218" cy="91" r="12" className="fill-(--line)"/><text x="218" y="95.6" textAnchor="middle" fontSize="13.8" fontWeight="700" className="fill-surface">{s.lineId}</text></>)}
+{s.lineId && (<><circle cx="218" cy="91" r="12" className="fill-(--line)"/><text x="218" y="95.6" textAnchor="middle" fontSize={fitFontSize(s.lineId, 13.8, 20)} fontWeight="700" className="fill-surface">{s.lineId}</text></>)}
   <rect x="150" y="146" width="66" height="54" rx="6" className="fill-art-candy-deeper"/>
   <path d="M0 300L104 200H262L366 300V345H0Z" className="fill-primary"/>
   <path d="M0 300L104 200M366 300L262 200" strokeWidth="4" className="stroke-band-accent"/>
@@ -299,7 +300,7 @@ export const ART: Record<ArtKind, (s: ArtSlots) => ReactNode> = {
   <rect x="279" y="70" width="32" height="20" rx="6" className="fill-surface"/>
   <rect x="283" y="74" width="24" height="7" rx="2" className="fill-primary"/>
   <circle cx="286" cy="91" r="3" className="fill-surface"/><circle cx="304" cy="91" r="3" className="fill-surface"/>
-{s.buses.slice(0, 2).map((bus, i) => (<g key={bus} transform={`translate(0 ${i * 24})`}><rect x="270" y="102" width="50" height="19" rx="6" className="fill-band-accent"/><text x="295" y="116" textAnchor="middle" fontSize="13" fontWeight="800" className="fill-primary">{bus}</text></g>))}
+{s.buses.slice(0, 2).map((bus, i) => (<g key={bus} transform={`translate(0 ${i * 24})`}><rect x="270" y="102" width="50" height="19" rx="6" className="fill-band-accent"/><text x="295" y="116" textAnchor="middle" fontSize={fitFontSize(bus, 13, 46)} fontWeight="800" className="fill-primary">{bus}</text></g>))}
   <g transform="translate(118 330) scale(0.95)">
     <rect x="-14" y="-44" width="12" height="42" rx="6" className="fill-band-papaya"/>
     <rect x="2" y="-44" width="12" height="42" rx="6" className="fill-band-papaya"/>
@@ -331,7 +332,7 @@ export const ART: Record<ArtKind, (s: ArtSlots) => ReactNode> = {
   <circle cx="213" cy="113" r="14" className="fill-mark-no"/>
   <text x="213" y="116" textAnchor="middle" fontSize="7.500" fontWeight="800" className="fill-surface">STOP</text>
   <rect x="186" y="146" width="54" height="22" rx="6" className="fill-band-accent"/>
-{s.buses[0] && (<><text x="213" y="162.500" textAnchor="middle" fontSize="15" fontWeight="800" className="fill-primary">{s.buses[0]}</text></>)}
+{s.buses[0] && (<><text x="213" y="162.500" textAnchor="middle" fontSize={fitFontSize(s.buses[0], 15, 50)} fontWeight="800" className="fill-primary">{s.buses[0]}</text></>)}
   <rect x="136" y="84" width="40" height="120" rx="6" strokeWidth="4" className="fill-art-accent-pale stroke-band-accent"/><path d="M156 86V202" strokeWidth="2" className="stroke-art-accent-deep"/><circle cx="156" cy="128" r="16" fill="none" strokeWidth="3" opacity="0.3" className="stroke-primary"/><circle cx="156" cy="128" r="9" className="fill-primary"/><circle cx="156" cy="128" r="3.500" className="fill-band-accent"/><rect x="250" y="84" width="40" height="120" rx="6" strokeWidth="4" className="fill-art-accent-pale stroke-band-accent"/><path d="M270 86V202" strokeWidth="2" className="stroke-art-accent-deep"/><circle cx="270" cy="128" r="16" fill="none" strokeWidth="3" opacity="0.3" className="stroke-primary"/><circle cx="270" cy="128" r="9" className="fill-primary"/><circle cx="270" cy="128" r="3.500" className="fill-band-accent"/>
   <rect x="338" y="180" width="10" height="14" rx="4" className="fill-band-accent"/>
   <g className="fill-art-aubergine-deep"><circle cx="84" cy="208" r="23"/><circle cx="296" cy="208" r="23"/></g>

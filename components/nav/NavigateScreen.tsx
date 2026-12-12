@@ -57,9 +57,10 @@ export function NavigateScreen({
   onSwitchRoute,
 }: NavigateScreenProps) {
   const [stage, setStage] = useState<Stage>(stepIndex === 0 ? "pick" : "guide");
+  const [pickFromGuide, setPickFromGuide] = useState(false);
   const [routeOrder] = useState(() => [route.id, ...(route.alternatives ?? []).map((r) => r.id)]);
   const guiding = stage === "guide";
-  const { fix } = useGeolocation(guiding && mode === "gps");
+  const { fix } = useGeolocation(stage !== "pick" && mode === "gps");
   const { headingDeg, needsPermission, requestPermission } = useHeading();
   const segments = useMemo(() => routeSegments(route), [route]);
   const anchors = useMemo(() => route.steps.map((s) => s.anchor), [route]);
@@ -143,7 +144,11 @@ export function NavigateScreen({
         destinationEn={destinationEn}
         onSee={() => setStage("overview")}
         onChangeOrigin={onChangeOrigin}
-        onSwitchRoute={onSwitchRoute}
+        onSwitchRoute={(index) => {
+          setPickFromGuide(false);
+          onSwitchRoute(index);
+        }}
+        onBack={pickFromGuide ? () => setStage("guide") : undefined}
       />
     );
   }
@@ -153,8 +158,11 @@ export function NavigateScreen({
       <RouteOverview
         route={route}
         destinationEn={destinationEn}
-        map={<KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={null} fit="route" />}
-        onStart={() => setStage("guide")}
+        map={<KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={me} fit="route" />}
+        onStart={() => {
+          setPickFromGuide(false);
+          setStage("guide");
+        }}
         onBack={() => setStage("pick")}
       />
     );
@@ -164,7 +172,7 @@ export function NavigateScreen({
     <div className="flex h-full flex-col">
       <StepBand step={step} total={route.steps.length} />
       <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto pb-gutter-md pt-gutter-md">
-        <div className="flex min-h-80 flex-1 shrink-0 flex-col px-gutter-md">
+        <div className="flex min-h-80 flex-auto shrink-0 flex-col px-gutter-md">
           <StepScene
             step={step}
             view={viewChoice?.step === stepIndex ? viewChoice.view : mode === "sim" ? "map" : "scene"}
@@ -200,6 +208,7 @@ export function NavigateScreen({
             variant="outline"
             onClick={() => {
               setOptionsOpen(false);
+              setPickFromGuide(true);
               setStage("pick");
             }}
           >

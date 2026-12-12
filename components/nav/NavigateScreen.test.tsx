@@ -169,10 +169,12 @@ describe("NavigateScreen", () => {
     expect(screen.getByText("4 / 10")).toBeTruthy();
   });
 
-  it("does not follow GPS or walk the simulation before the guide starts", () => {
+  it("waits for the route overview before asking for GPS", () => {
     const geolocation = installGeolocation();
     setup(0, "gps", route, "pick");
     expect(geolocation.watchPosition).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    expect(geolocation.watchPosition).toHaveBeenCalledOnce();
   });
 
   it("pins Back and Next at the bottom outside any scrolling area", () => {
@@ -278,6 +280,39 @@ describe("NavigateScreen", () => {
     const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
     fireEvent.click(radios[1]);
     expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
+  });
+
+  it("returns from the route choice opened by Routes to the same step with Back", () => {
+    const { onStep } = setup(3);
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
+  it("drops Back once another route is picked so the new route is seen before it starts", () => {
+    const { onSwitchRoute } = setup(3);
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
+    fireEvent.click(radios[1]);
+    expect(onSwitchRoute).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("opens the signs again after coming back from the route choice", () => {
+    setup(3);
+    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+  });
+
+  it("has no Back on the route choice before the guide starts", () => {
+    setup(0, "gps", route, "pick");
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
   it("keeps the first route order on the route choice after switching", () => {
@@ -395,6 +430,15 @@ describe("NavigateScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enable compass" }));
     expect(requestPermission).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+  });
+
+  it("shows the GPS position on the route overview map before the walk starts", () => {
+    setup(0, "gps", route, "pick");
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    expect(mapProps.last?.me).toBeNull();
+    sendFix(37.5, 127.0, 12);
+    expect(mapProps.last?.fit).toBe("route");
+    expect(mapProps.last?.me).toEqual({ position: { lat: 37.5, lng: 127.0 }, accuracyM: 12, headingDeg: null });
   });
 
   it("passes the step anchors, the current step and the GPS fix to the map", () => {
