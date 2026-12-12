@@ -117,7 +117,7 @@ export function OriginScreen({ venueId, onRoute }: OriginScreenProps) {
         <Button
           size="lg"
           variant="secondary"
-          className="flex w-full items-center justify-center gap-gutter-sm"
+          className="w-full"
           onClick={() => void startFromMyLocation()}
           disabled={busy}
         >
@@ -151,7 +151,7 @@ export function OriginScreen({ venueId, onRoute }: OriginScreenProps) {
             onChange={(e) => setQuery(e.target.value)}
             className="min-w-0 flex-1 bg-transparent text-title-md text-on-surface outline-none placeholder:text-on-surface-variant"
           />
-          <Button type="submit" variant="inverse" className="shrink-0" disabled={search.status === "loading"}>
+          <Button type="submit" variant="inverse" className="shrink-0" pending={search.status === "loading"}>
             Search
           </Button>
         </form>

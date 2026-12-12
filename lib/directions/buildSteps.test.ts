@@ -397,6 +397,16 @@ describe("buildRoute: enNames", () => {
     expect(board.line?.color).toBe("#888888");
   });
 
+  it("영어 이름이 마침표로 끝나도 문장에 마침표가 겹치지 않는다", () => {
+    const route = gwanghwamun({
+      enNames: { stations: { [normalizeName("올림픽공원")]: "Olympic Pk. Stn." }, lines: {} },
+    });
+    const sentences = route.steps.flatMap((s) => [s.instructionEn, s.staffPhrase.en, s.signCheck?.evidenceEn ?? ""]);
+    for (const text of sentences) expect(text).not.toContain("..");
+    expect(one(route, "exit").signCheck!.evidenceEn).toContain("Olympic Pk. Stn.");
+    expect(one(route, "ride").instructionEn).toBe("Stay on until 올림픽공원 Olympic Pk. Stn.");
+  });
+
   it("enNames가 null이거나 없으면 결과가 같다", () => {
     expect(gwanghwamun({ enNames: null })).toEqual(gwanghwamun());
   });
@@ -659,6 +669,15 @@ describe("buildRoute: 버스가 낀 경로", () => {
     expect(ofKind(route, "exit")[1].exitNo).toBe("3");
     expect(ofKind(route, "station_entrance")[1].exitNo).toBeUndefined();
     expectWellFormed(route);
+  });
+
+  it("정류장 영어 이름이 마침표로 끝나도 문장에 마침표가 겹치지 않는다", () => {
+    const bus = busOf(routes[14]);
+    const stops = Object.fromEntries(bus.stops.map((name) => [normalizeName(name), "Tax Off."]));
+    const route = build(routes[14], { enNames: { stations: stops, lines: {} } });
+    const sentences = route.steps.flatMap((s) => [s.instructionEn, s.staffPhrase.en, s.signCheck?.evidenceEn ?? ""]);
+    for (const text of sentences) expect(text).not.toContain("..");
+    expect(one(route, "bus_stop").instructionEn).toContain("Tax Off.");
   });
 
   it("정류장 영어 이름은 enNames에 있으면 그 값, 없으면 한국어 그대로", () => {

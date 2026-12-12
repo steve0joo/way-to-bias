@@ -20,6 +20,26 @@ export function extractText(html: string): string {
   return decode(stripped).replace(/\s+/g, " ").trim().slice(0, MAX_NOTICE_CHARS);
 }
 
+const META_TAG = /<meta\b[^>]*>/gi;
+const OG_IMAGE_PROPERTY = /\bproperty\s*=\s*["']og:image["']/i;
+const CONTENT_ATTR = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+
+export function extractPosterImageUrl(html: string, pageUrl: string): string | null {
+  for (const [tag] of html.matchAll(META_TAG)) {
+    if (!OG_IMAGE_PROPERTY.test(tag)) continue;
+    const content = tag.match(CONTENT_ATTR);
+    const raw = decode(content?.[1] ?? content?.[2] ?? "").trim();
+    if (!raw) return null;
+    try {
+      const url = new URL(raw, pageUrl);
+      return url.protocol === "https:" ? url.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export const NOTICE_HEADINGS = ["필수 확인 사항"];
 
 export function pickNoticeSection(text: string): string {

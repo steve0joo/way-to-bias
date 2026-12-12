@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ApiRequestError } from "@/lib/http/fetchApi";
 import accounts from "@/mocks/x.accounts.json";
 
@@ -36,6 +36,74 @@ describe("AccountScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await screen.findByText("@NOVA9_official");
     expect(fetchApi).toHaveBeenCalledWith("/api/x/accounts?handle=NOVA9_official&venueId=kspo-dome");
+  });
+
+  it("says it is searching X and holds the place of the list while it waits", () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
+    renderScreen();
+    expect(screen.getByRole("status").textContent).toContain("Searching X for “NOVA9”");
+    const placeholder = screen.getByTestId("account-skeleton");
+    expect(placeholder.getAttribute("aria-hidden")).toBe("true");
+    expect(placeholder.querySelectorAll('[data-slot="skeleton-row"]')).toHaveLength(3);
+  });
+
+  it("lists the accounts as rows of one list and says how many were found", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    const list = await screen.findByRole("list", { name: "Accounts on X" });
+    expect(list.querySelectorAll(":scope > li")).toHaveLength(accounts.candidates.length);
+    expect(screen.getByText("2 accounts found for “NOVA9”")).toBeTruthy();
+    expect(screen.getAllByText("N").length).toBeGreaterThan(0);
+  });
+
+  it("opens an account from anywhere on its row and keeps Open on X as its own link", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    const list = await screen.findByRole("list", { name: "Accounts on X" });
+    const row = list.querySelector(":scope > li") as HTMLElement;
+    expect(row.getAttribute("data-interactive")).toBe("true");
+    const open = screen.getByRole("button", { name: /NOVA9 \(노바나인\)/ });
+    expect(row.contains(open)).toBe(true);
+    expect(open.className).toContain("after:absolute");
+    const x = screen.getAllByRole("link", { name: "Open on X" })[0];
+    expect(row.contains(x)).toBe(true);
+    expect(x.className).toContain("z-10");
+  });
+
+  it("opens a post from anywhere on its row", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    const posts = screen.getByRole("list", { name: "Recent posts" });
+    const row = posts.querySelector(":scope > li") as HTMLElement;
+    expect(row.getAttribute("data-interactive")).toBe("true");
+    const link = screen.getByRole("link", { name: "Open post on X, Dec 9, 18:00 KST" });
+    expect(link.getAttribute("href")).toBe(accounts.candidates[0].recentPosts[0].url);
+    expect(link.className).toContain("after:absolute");
+  });
+
+  it("makes Open on X on the account page a full-size target", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    expect(screen.getByRole("link", { name: "Open on X" }).className).toContain("min-h-touch");
+  });
+
+  it("shows when each recent post was written in Seoul time", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    const posts = screen.getByRole("list", { name: "Recent posts" });
+    expect(posts.textContent).toContain("Dec 9, 18:00 KST");
+    expect(posts.textContent).not.toContain("2026-12-09T18:00");
+  });
+
+  it("keeps the Search button busy until X answers", () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
+    renderScreen();
+    const button = screen.getByRole("button", { name: /Searching/ });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("does not search until there is a query", () => {
@@ -88,5 +156,17 @@ describe("AccountScreen", () => {
     await screen.findByText("@NOVA9_official");
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(p.onSkip).toHaveBeenCalled();
+  });
+
+  it("puts the three answers on an account in one group led by a highlighted Yes", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    const group = screen.getByRole("group", { name: "Is this the official account?" });
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Yes, subscribe", "Back to results", "Skip for now"]);
+    expect(buttons.map((b) => b.getAttribute("data-variant"))).toEqual(["primary", "outline", "outline"]);
+    expect(buttons[0].getAttribute("data-size")).toBe("lg");
+    expect(screen.getAllByRole("button", { name: "Skip for now" })).toHaveLength(1);
   });
 });

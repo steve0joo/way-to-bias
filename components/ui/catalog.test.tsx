@@ -13,7 +13,7 @@ import { UploadDropzone } from "./UploadDropzone";
 import { AppHeader } from "./AppHeader";
 import { ChatBubble } from "./ChatBubble";
 import { Marker, MarkerContent } from "./Marker";
-import { Item, ItemMedia } from "./Item";
+import { ChoiceItem, ChoiceItemMedia } from "./ChoiceItem";
 import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "./MessageScroller";
 import { ChatComposer } from "./ChatComposer";
 import { QuickReplies } from "./QuickReplies";
@@ -117,8 +117,8 @@ describe("범위 밖 부품 (사용자 요청)", () => {
   it("Item tells a chosen row from the others", () => {
     render(
       <>
-        <Item><ItemMedia>1</ItemMedia></Item>
-        <Item selected><ItemMedia>2</ItemMedia></Item>
+        <ChoiceItem><ChoiceItemMedia>1</ChoiceItemMedia></ChoiceItem>
+        <ChoiceItem selected><ChoiceItemMedia>2</ChoiceItemMedia></ChoiceItem>
       </>,
     );
     const [idle, chosen] = screen.getAllByText(/^[12]$/).map((n) => n.closest("[data-slot=item]") as HTMLElement);

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { KakaoMap } from "@/components/map/KakaoMap";
 import { Button } from "@/components/ui/Button";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/Item";
+import { ChoiceItem, ChoiceItemActions, ChoiceItemContent, ChoiceItemDescription, ChoiceItemGroup, ChoiceItemMedia, ChoiceItemTitle } from "@/components/ui/ChoiceItem";
 import { Separator } from "@/components/ui/Separator";
 import { fetchApi } from "@/lib/http/fetchApi";
 import { useGeolocation } from "@/lib/geo/position";
@@ -179,7 +179,7 @@ function ReadyMap({
 
       <section className="flex flex-col gap-gutter-sm">
         <h3 className="text-label-md font-semibold text-on-surface-variant">Places · {groups.length}</h3>
-        <ItemGroup role="group" aria-label="Places">
+        <ChoiceItemGroup role="group" aria-label="Places">
           {groups.map((pins, i) => {
             const pin = pins[0];
             const chosen = i === index;
@@ -188,16 +188,16 @@ function ReadyMap({
               return query && venue?.aliases.includes(query);
             });
             return (
-              <Item key={pin.facilityId} selected={chosen}>
+              <ChoiceItem key={pin.facilityId} selected={chosen}>
                 <button
                   type="button"
                   aria-pressed={chosen}
                   onClick={() => onSelect(chosen ? null : pin.facilityId)}
                   className="flex min-h-touch w-full items-start gap-gutter-md p-gutter-md text-left"
                 >
-                  <ItemMedia>{i + 1}</ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>
+                  <ChoiceItemMedia>{i + 1}</ChoiceItemMedia>
+                  <ChoiceItemContent>
+                    <ChoiceItemTitle>
                       <span>{names(pins)}</span>
                       {chosen && (
                         <span className="inline-flex items-center gap-gutter-xs rounded-full bg-primary-container px-gutter-sm text-label-md font-semibold text-on-primary-container">
@@ -205,31 +205,31 @@ function ReadyMap({
                           On map
                         </span>
                       )}
-                    </ItemTitle>
+                    </ChoiceItemTitle>
                     {pins.map((p) => (
-                      <ItemDescription key={p.facilityId}>
+                      <ChoiceItemDescription key={p.facilityId}>
                         {pins.length > 1 && <span className="font-medium text-on-surface">{p.name.en}: </span>}
                         {facility(p.facilityId)?.where.en ?? KIND_LABEL[p.kind]}
-                      </ItemDescription>
+                      </ChoiceItemDescription>
                     ))}
                     <p className="flex flex-wrap gap-x-gutter-sm text-label-md text-on-surface-variant">
                       {me && <span className="font-semibold text-on-surface">{fromHere(me, pin.location)}</span>}
                       <span>{buildingOnly ? "Pin: building only" : "Pin: nearby landmark"}</span>
                       <span lang="ko">{pin.placeName}</span>
                     </p>
-                  </ItemContent>
+                  </ChoiceItemContent>
                 </button>
                 {pin.placeUrl && (
-                  <ItemActions>
+                  <ChoiceItemActions>
                     <a href={pin.placeUrl} target="_blank" rel="noreferrer" className="flex min-h-touch items-center text-body-sm font-medium text-primary underline">
                       Open in Kakao Map
                     </a>
-                  </ItemActions>
+                  </ChoiceItemActions>
                 )}
-              </Item>
+              </ChoiceItem>
             );
           })}
-        </ItemGroup>
+        </ChoiceItemGroup>
         <p className="text-body-sm text-on-surface-variant">
           {groups.length
             ? "Distances are to the map pins. For indoor spots, see the official maps below."
