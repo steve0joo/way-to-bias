@@ -18,7 +18,16 @@ vi.mock("@/components/prep/AccountScreen", () => ({
   ),
 }));
 
-vi.mock("./ArrivalGuideCard", () => ({ ArrivalGuideCard: () => <p>guide card</p> }));
+const guideState = vi.hoisted(() => ({ status: "done" as "loading" | "asking" | "done" }));
+vi.mock("./ArrivalGuideThread", async () => {
+  const { useEffect } = await import("react");
+  return {
+    ArrivalGuideThread: ({ onStatus }: { onStatus?(s: string): void }) => {
+      useEffect(() => onStatus?.(guideState.status), [onStatus]);
+      return <p>guide card</p>;
+    },
+  };
+});
 
 import { ArrivalScreen } from "./ArrivalScreen";
 
@@ -43,6 +52,7 @@ const grounded: QaAnswer = {
 
 afterEach(() => {
   cleanup();
+  guideState.status = "done";
   fetchApi.mockReset();
   savedAlerts.mockReset();
 });
@@ -55,17 +65,26 @@ const renderScreen = (over: Partial<Parameters<typeof ArrivalScreen>[0]> = {}) =
 };
 
 describe("ArrivalScreen", () => {
-  it("puts the arrival guide first", () => {
+  it("opens the chat by saying the fan has arrived, then the arrival guide", () => {
     renderScreen();
-    expect(screen.getByText("guide card")).toBeTruthy();
+    const chat = screen.getByRole("log", { name: "Arrival chat" });
+    expect(chat.textContent).toMatch(/You're at KSPO DOME.*guide card/s);
+    expect(screen.getAllByTestId("chat-turn")[0].getAttribute("data-role")).toBe("assistant");
   });
 
-  it("leaves the screen title to the band above it and puts the questions before the venue map", () => {
+  it("holds back the suggested questions while the guide waits for an answer", () => {
+    guideState.status = "asking";
+    renderScreen();
+    expect(screen.queryByRole("button", { name: "Is there a locker?" })).toBeNull();
+    expect(screen.getByLabelText("Message")).toBeTruthy();
+  });
+
+  it("keeps the venue map out of the chat until the fan opens it", () => {
     renderScreen();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    const ask = screen.getByLabelText("Ask about the venue");
-    const map = screen.getByRole("heading", { name: "Venue map" });
-    expect(Boolean(ask.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(screen.queryByRole("dialog", { name: "Venue map" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Map" }));
+    expect(screen.getByRole("dialog", { name: "Venue map" })).toBeTruthy();
   });
 
   it("asks a suggested question with the posts and notice URL", async () => {
@@ -87,8 +106,8 @@ describe("ArrivalScreen", () => {
   it("shows evidence cards for each citation kind", async () => {
     fetchApi.mockResolvedValue(grounded);
     renderScreen();
-    fireEvent.change(screen.getByLabelText("Ask about the venue"), { target: { value: "restroom?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "restroom?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByText(grounded.answerEn);
     expect(screen.getByText("Restroom")).toBeTruthy();
     expect(screen.getByText("올림픽공원역 3번 출구 왼편")).toBeTruthy();
@@ -105,6 +124,7 @@ describe("ArrivalScreen", () => {
     await screen.findByText(grounded.answerEn);
     expect(screen.getAllByRole("button", { name: "Show on map" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Show on map" }));
+    expect(screen.getByRole("dialog", { name: "Venue map" })).toBeTruthy();
     expect(fetchApi).toHaveBeenLastCalledWith("/api/venue-map?venueId=kspo-dome");
     expect(await screen.findByText("That place isn't on the map. Use the directions in the answer.")).toBeTruthy();
   });
@@ -135,14 +155,54 @@ describe("ArrivalScreen", () => {
     await screen.findByText(grounded.answerEn);
   });
 
-  it("lists received alerts", () => {
+  it("keeps each question and its answer in the chat thread in order", async () => {
+    fetchApi.mockResolvedValueOnce(grounded).mockResolvedValueOnce(ungrounded);
     renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    await screen.findByText(grounded.answerEn);
+    fireEvent.click(screen.getByRole("button", { name: "Is there a locker?" }));
+    await screen.findByText("I don't have that in the venue info. Show this to staff:");
+    const bubbles = screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"));
+    expect(bubbles).toEqual(["assistant", "user", "assistant", "user", "assistant"]);
+    const thread = screen.getByRole("log", { name: "Arrival chat" });
+    expect(thread.textContent).toMatch(/Where's the nearest restroom\?.*restroom on the left of Exit 3.*Is there a locker\?.*Show this to staff/s);
+  });
+
+  it("puts a typed question in the thread and clears the field", async () => {
+    fetchApi.mockResolvedValue(grounded);
+    renderScreen();
+    const field = screen.getByLabelText("Message") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Where is the toilet?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(field.value).toBe("");
+    const thread = screen.getByRole("log", { name: "Arrival chat" });
+    expect(thread.textContent).toContain("Where is the toilet?");
+    await screen.findByText(grounded.answerEn);
+  });
+
+  it("retries in the same turn without repeating the question", async () => {
+    fetchApi.mockRejectedValueOnce(new ApiRequestError({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't answer right now.", retryable: true }, 504));
+    fetchApi.mockResolvedValueOnce(grounded);
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Where's the fan club booth?" }));
+    await screen.findByText("Couldn't answer right now.");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByText(grounded.answerEn);
+    expect(screen.queryByText("Couldn't answer right now.")).toBeNull();
+    expect(screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"))).toEqual(["assistant", "user", "assistant"]);
+  });
+
+  it("lists received alerts in the Alerts sheet", () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
+    expect(screen.getByRole("dialog", { name: "Alerts" })).toBeTruthy();
     expect(screen.getByText(alert.titleEn)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open on X" }).getAttribute("href")).toBe(alert.post.url);
   });
 
   it("offers to subscribe when there is no subscription", () => {
     const p = renderScreen({ subscription: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
     fireEvent.click(screen.getByRole("button", { name: "Subscribe to the official account" }));
     fireEvent.click(screen.getByRole("button", { name: "fake subscribe" }));
     expect(p.onSubscribed).toHaveBeenCalledWith(subscription);
@@ -170,8 +230,10 @@ describe("ArrivalScreen official notices", () => {
       citations: [{ kind: "official_notice", refId: saved[0].id, quote: "본인 확인", url: saved[0].url }],
     });
     renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Notices" }));
     expect(screen.getByRole("link", { name: /NOVA9 Entry Guide/ }).getAttribute("href")).toBe(saved[0].url);
     expect(screen.getByText("Entry")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
     await screen.findByText("They check ID.");
     expect(fetchApi.mock.calls[0][1].body.officialNotices).toEqual(saved);
@@ -182,6 +244,7 @@ describe("ArrivalScreen official notices", () => {
   it("says when there are none and finds them again on Refresh notices", async () => {
     fetchApi.mockResolvedValue({ notices: saved });
     renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Notices" }));
     expect(screen.getByText("Couldn't find official notices.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
     await screen.findByText("NOVA9 Entry Guide");
@@ -208,6 +271,7 @@ describe("ArrivalScreen without a poster prop", () => {
     saveAppState("kspo-dome");
     fetchApi.mockResolvedValue({ notices: [] });
     renderScreen({ poster: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "Notices" }));
     fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
     await vi.waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/notices", expect.anything()));
     const body = fetchApi.mock.calls.find((c) => c[0] === "/api/notices")![1].body;
@@ -219,6 +283,7 @@ describe("ArrivalScreen without a poster prop", () => {
     saveAppState("gocheok-sky-dome");
     fetchApi.mockResolvedValue({ notices: [] });
     renderScreen({ poster: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "Notices" }));
     fireEvent.click(screen.getByRole("button", { name: "Refresh notices" }));
     await vi.waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/notices", expect.anything()));
     const body = fetchApi.mock.calls.find((c) => c[0] === "/api/notices")![1].body;

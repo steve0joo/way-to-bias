@@ -93,5 +93,5 @@ npx eslint . && npx vitest run && npm run build
 - 판정 색은 `verdict-*` 4가지(follow, not-this-way, both, neutral)로 고정한다. `FOLLOW`는 시안의 라임 바탕, ✓는 초록(`#008026`), ✕는 빨강(`#cf2929`)이다. 시안에 없는 나머지 값은 C가 시안의 색 안에서 정한다.
 - `DEMO` 뱃지, 샘플 공지, 시계 뱃지 같은 데모 표시 요소는 만들지 않는다 (ADR-006).
 - 공용 부품은 `components/ui/`에만 둔다. A와 B는 가져다 쓰고, 새 부품이나 토큰이 필요하면 소유자(C)에게 요청한다.
-- 채팅 UI, 캐러셀, 회차 선택, 3D Map 토글, 공유 카드는 PRD 범위 밖이지만 부품은 만들어 두었다 (ADR-014). 화면에서 쓰려면 PRD를 먼저 바꾼다.
+- A1은 메신저 DM 같은 대화로 진행한다(`ChatBubble`, `QuickReplies`, ADR-035). 그 밖의 채팅 UI, 캐러셀, 회차 선택, 3D Map 토글, 공유 카드는 PRD 범위 밖이지만 부품은 만들어 두었다 (ADR-014). 화면에서 쓰려면 PRD를 먼저 바꾼다.
 - 토큰이나 `components/ui`의 props를 바꾸면 `app/dev/ui/page.tsx`(`/dev/ui`)와 해당 `*.stories.tsx`도 함께 고친다.

@@ -9,3 +9,4 @@ export const Default: Story = { args: { children: "Next" } };
 export const Secondary: Story = { args: { children: "Myeongdong", variant: "secondary" } };
 export const Ghost: Story = { args: { children: "Skip for now", variant: "ghost" } };
 export const InverseLarge: Story = { args: { children: "Confirm", variant: "inverse", size: "lg" } };
+export const Small: Story = { args: { children: "Map", variant: "secondary", size: "sm" } };

@@ -13,6 +13,8 @@ import { UploadDropzone } from "./UploadDropzone";
 import { AppHeader } from "./AppHeader";
 import { ChatBubble } from "./ChatBubble";
 import { ChatComposer } from "./ChatComposer";
+import { QuickReplies } from "./QuickReplies";
+import { TypingIndicator } from "./TypingIndicator";
 import { Carousel } from "./Carousel";
 import { RadioCard } from "./RadioCard";
 import { Select } from "./Select";
@@ -92,6 +94,25 @@ describe("범위 밖 부품 (사용자 요청)", () => {
   it("ChatBubble roles", () => {
     render(<ChatBubble role="user">hi</ChatBubble>);
     expect(screen.getByText("hi").closest("[data-role]")?.getAttribute("data-role")).toBe("user");
+  });
+  it("ChatBubble holds block content such as evidence cards", () => {
+    render(<ChatBubble role="assistant"><div>evidence card</div></ChatBubble>);
+    expect(screen.getByText("evidence card").parentElement?.tagName).toBe("DIV");
+  });
+  it("QuickReplies calls the chosen option", () => {
+    const onYes = vi.fn();
+    render(<QuickReplies options={[{ label: "Yes", onSelect: onYes }, { label: "No", onSelect: vi.fn() }]} />);
+    expect(screen.getByRole("group", { name: "Quick replies" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect(onYes).toHaveBeenCalled();
+  });
+  it("QuickReplies wrap so every option stays on screen", () => {
+    render(<QuickReplies options={[{ label: "Yes", onSelect: vi.fn() }]} />);
+    expect(screen.getByRole("group", { name: "Quick replies" }).className).toContain("flex-wrap");
+  });
+  it("TypingIndicator is announced", () => {
+    render(<TypingIndicator />);
+    expect(screen.getByRole("status", { name: "Typing" })).toBeTruthy();
   });
   it("ChatComposer submits", () => {
     const onSend = vi.fn();
