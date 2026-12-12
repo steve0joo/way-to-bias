@@ -321,10 +321,12 @@ describe("NavigateScreen", () => {
     expect(more.className).toContain("min-w-touch");
   });
 
-  it("draws Ask staff and More without an outline", () => {
+  it("draws Ask staff and More as quiet ghost buttons with no fill or outline", () => {
     setup(0);
     for (const name of ["Ask staff", "More"]) {
-      expect(screen.getByRole("button", { name }).className).toContain("border-transparent");
+      const cls = screen.getByRole("button", { name }).className;
+      expect(cls).toContain("bg-transparent");
+      expect(cls.split(" ")).not.toContain("border");
     }
   });
 
