@@ -17,7 +17,7 @@
 2. 예외는 **노선 색**뿐이다. 노선 데이터의 값을 `style={{ backgroundColor }}`로 쓴다.
 3. 밝은 테마 하나만 쓴다. 어두운 테마와 테마 전환을 두지 않는다. 예외는 직원용 문장 전체 화면(`staff-bg`, `staff-text`)이다. 그라데이션, 그림자, 글로우를 쓰지 않는다.
 4. 판정 색은 4가지로 고정이다: `verdict-follow`(라임 바탕), `verdict-not-this-way`(분홍 바탕에 빨간 글자), `verdict-both`(노랑 바탕), `verdict-neutral`(옅은 면). 각각 `-bg`와 `-text`가 짝이다.
-5. 영어 제목이 가장 크다. 화면 제목은 `DisplayTitle`(`font-billboard`, `text-billboard` 44px, 대문자)로 쓴다. 한국어 표지 글자는 `text-sign`으로 그 아래 크기다. 직원용 문장 전체 화면만 한국어(`text-staff`)가 가장 크다 (ADR-030).
+5. 영어 제목이 가장 크다. 화면 제목은 `DisplayTitle`(`font-billboard`, `text-billboard` 32px, 대문자)로 쓴다. 한국어 표지 글자는 `text-sign`으로 그 아래 크기다. 직원용 문장 전체 화면만 한국어(`text-staff`)가 가장 크다 (ADR-030).
    - 글자 크기는 폰에서 걸으며 읽는다는 전제로 정했다. 본문, 버튼, 입력칸은 `text-body-md`(16px)다. iOS Safari는 입력칸 글자가 16px보다 작으면 초점이 갈 때 화면을 확대하므로, 입력칸에는 이보다 작은 크기를 쓰지 않는다. 보조 문장은 `text-body-sm`(14px), 라벨은 `text-label-md`(13px)이고, 가장 작은 글자는 `text-label-eyebrow`(12px)다. 크기 토큰은 `rem`이라 사용자가 브라우저 글자 크기를 키우면 함께 커진다.
 6. 터치할 수 있는 요소는 `min-h-touch`(44px) 이상이다.
 7. 공용 부품은 `components/ui/`에만 둔다. 화면에서 같은 모양을 또 만들지 않는다. 새 부품·토큰이 필요하면 소유자(C)에게 요청한다.
@@ -38,7 +38,7 @@
 | 그림 | `art-{accent,aubergine,papaya,candy,steel,ink}-*` | 단계 그림(`components/nav/StepScene`)과 결제 안내 그림의 음영 색. 시안 SVG에서 옮긴 값이다. 그림 밖에서는 쓰지 않는다 |
 | 그 밖 | `scrim` `staff-bg` `staff-text` `location` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 |
 | 글꼴 | `font-billboard` `font-display` `font-sans` `font-ko` | Anton(OFL, 화면 제목 전용) / Inter / Inter / Noto Sans KR |
-| 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-billboard`(44px), `text-billboard-lg`(72px, 전체 경로의 총 시간), `text-billboard-xl`(96px, 고른 경로의 분 수), `text-sign`(24px), `text-staff`(32px) | 화면 제목이 가장 크다 |
+| 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-billboard`(32px), `text-billboard-lg`(44px, 전체 경로의 총 시간), `text-billboard-xl`(56px, 고른 경로의 분 수), `text-sign`(20px), `text-staff`(28px) | 화면 제목이 가장 크다 |
 | 모서리 | `rounded-sm/md/lg/xl/screen` | 6 / 12 / 24 / 36 / 44px. 카드 `lg`, 그림 영역 `xl`, 화면을 덮는 띠 `screen`, 버튼과 입력칸은 `rounded-full` |
 | 간격 | `gutter-xs…xl` `section` `page-margin` `touch` `touch-lg` | 4~20px, 24px, 16px, 44px, 56px |
 

@@ -44,7 +44,7 @@ export function AlertBanner({ subscription, pollSeconds = 60 }: AlertBannerProps
   if (polling.status === "paused") {
     return (
       <div role="status" className="flex items-center justify-between gap-gutter-sm px-section py-gutter-sm">
-        <p className="text-body-sm font-semibold">Alerts paused</p>
+        <p className="text-body-sm font-medium">Alerts paused</p>
         <Button variant="secondary" onClick={polling.retry}>Retry</Button>
       </div>
     );
@@ -110,7 +110,7 @@ function AlertToast({ alert, handle, acknowledge }: { alert: Alert; handle: stri
   };
   const kind = (
     <p className="flex items-center gap-gutter-md">
-      <span className="rounded-full bg-band-accent px-gutter-lg py-gutter-xs text-body-md font-semibold text-on-band-accent">
+      <span className="rounded-full bg-band-accent px-gutter-lg py-gutter-xs text-body-md font-medium text-on-band-accent">
         {CATEGORY_LABEL[alert.category]}
       </span>
       <span className="text-body-md">{hhmm(alert.post.createdAt)}</span>
@@ -156,7 +156,7 @@ function AlertToast({ alert, handle, acknowledge }: { alert: Alert; handle: stri
           className="flex flex-1 flex-col gap-gutter-sm text-left"
         >
           {kind}
-          <span className="text-title-lg font-bold text-band-accent">{alert.titleEn}</span>
+          <span className="text-title-lg font-semibold text-band-accent">{alert.titleEn}</span>
         </button>
         <button type="button" aria-label="Dismiss" onClick={dismiss} className="flex min-h-touch min-w-touch items-center justify-center rounded-full">
           <CloseIcon />
@@ -175,7 +175,7 @@ function AlertToast({ alert, handle, acknowledge }: { alert: Alert; handle: stri
             className="flex max-h-full animate-toast-in flex-col gap-gutter-md overflow-y-auto outline-none"
           >
             {kind}
-            <p className="text-display-md-mobile font-bold leading-tight text-band-accent">{alert.titleEn}</p>
+            <p className="text-display-md-mobile font-semibold leading-tight text-band-accent">{alert.titleEn}</p>
             <AlertDetail alert={alert} />
             <p className="text-body-md opacity-80">@{handle}</p>
             <Button variant="secondary" onClick={dismiss}>Dismiss</Button>
@@ -198,10 +198,10 @@ function CloseIcon() {
 export function AlertDetail({ alert }: { alert: Alert }) {
   return (
     <div className="flex flex-col gap-gutter-xs">
-      <p className="text-body-md font-semibold">{alert.summaryEn}</p>
+      <p className="text-body-md font-medium">{alert.summaryEn}</p>
       <blockquote lang="ko" className="border-l-2 border-current pl-gutter-sm font-ko text-body-md">{alert.quote}</blockquote>
       {alert.stock && <StockList stock={alert.stock} />}
-      <a href={alert.post.url} target="_blank" rel="noreferrer" className="text-body-md font-semibold underline underline-offset-4">Open on X</a>
+      <a href={alert.post.url} target="_blank" rel="noreferrer" className="text-body-md font-medium underline underline-offset-4">Open on X</a>
     </div>
   );
 }
@@ -209,7 +209,7 @@ export function AlertDetail({ alert }: { alert: Alert }) {
 function StockList({ stock }: { stock: StockItem[] }) {
   return (
     <div className="flex flex-col gap-gutter-xs">
-      <p className="text-body-sm font-semibold">MD stock</p>
+      <p className="text-body-sm font-medium">MD stock</p>
       <ul className="flex flex-col gap-gutter-xs">
         {stock.map((s, i) => (
           <li key={i} className="flex flex-col">

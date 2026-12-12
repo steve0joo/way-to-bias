@@ -89,7 +89,7 @@ export function ArrivalGuideCard({ venueId, poster, notices, posts = NO_POSTS, n
       )}
       {view.kind === "ready" && view.guide.followUp === "seat" && (
         <div className="flex flex-col gap-gutter-sm">
-          <p className="text-body-md font-semibold">Is your ticket standing or a reserved seat?</p>
+          <p className="text-body-md font-medium">Is your ticket standing or a reserved seat?</p>
           <div className="flex gap-gutter-sm">
             {SEAT_CHOICES.map(([seat, label]) => (
               <Button key={seat} variant="secondary" onClick={() => answer({ seat })}>
@@ -101,7 +101,7 @@ export function ArrivalGuideCard({ venueId, poster, notices, posts = NO_POSTS, n
       )}
       {view.kind === "ready" && view.guide.followUp === "wants_goods" && (
         <div className="flex flex-col gap-gutter-sm">
-          <p className="text-body-md font-semibold">You didn&apos;t pre-order MD. Do you want to buy some on site?</p>
+          <p className="text-body-md font-medium">You didn&apos;t pre-order MD. Do you want to buy some on site?</p>
           <div className="flex gap-gutter-sm">
             <Button variant="secondary" onClick={() => answer({ wantsGoods: true })}>
               Yes
@@ -119,7 +119,7 @@ export function ArrivalGuideCard({ venueId, poster, notices, posts = NO_POSTS, n
               <li key={`${i}:${s.titleEn}`} className="flex flex-col gap-gutter-xs">
                 <div className="flex items-center gap-gutter-sm">
                   <Badge tone="brand">{String(i + 1)}</Badge>
-                  <span className="text-body-md font-semibold">{s.titleEn}</span>
+                  <span className="text-body-md font-medium">{s.titleEn}</span>
                 </div>
                 {s.detailEn && <p className="text-body-md text-on-surface">{s.detailEn}</p>}
                 {s.citations.map((c) => (

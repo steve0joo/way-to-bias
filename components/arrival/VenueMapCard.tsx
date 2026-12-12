@@ -135,7 +135,7 @@ function ReadyMap({
                 {me && <span className="text-body-sm text-on-surface-variant">{fromHere(me, pin.location)}</span>}
                 {pins.map((p) => (
                   <span key={p.facilityId} className="flex flex-col">
-                    <span className={`text-body-md font-semibold ${p.facilityId === selected ? "text-primary" : ""}`}>{p.name.en}</span>
+                    <span className={`text-body-md font-medium ${p.facilityId === selected ? "text-primary" : ""}`}>{p.name.en}</span>
                     <span className="text-body-sm text-on-surface-variant">
                       {venue?.facilities.find((f) => f.id === p.facilityId)?.where.en}
                     </span>
@@ -143,7 +143,7 @@ function ReadyMap({
                 ))}
               </button>
               {pin.placeUrl && (
-                <a href={pin.placeUrl} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">
+                <a href={pin.placeUrl} target="_blank" rel="noreferrer" className="text-body-sm font-medium text-primary">
                   Open in Kakao Map
                 </a>
               )}
@@ -163,7 +163,7 @@ function OfficialMaps({ venueId }: { venueId: VenueId }) {
     <ul className="flex flex-col gap-gutter-xs">
       {maps.map((m) => (
         <li key={m.url ?? m.label}>
-          <a href={m.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">
+          <a href={m.url} target="_blank" rel="noreferrer" className="text-body-sm font-medium text-primary">
             {m.label}
           </a>
         </li>

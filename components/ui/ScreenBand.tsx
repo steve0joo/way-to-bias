@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 type Tone = "lime" | "tint" | "candy" | "papaya" | "crimson" | "aubergine";
 type Round = "none" | "top" | "bottom" | "all";
@@ -24,6 +24,6 @@ export function ScreenBand({
   round = "none",
   className = "",
   ...props
-}: HTMLAttributes<HTMLDivElement> & { tone?: Tone; round?: Round }) {
+}: ComponentProps<"div"> & { tone?: Tone; round?: Round }) {
   return <div data-tone={tone} className={`p-section ${tones[tone]} ${rounds[round]} ${className}`} {...props} />;
 }

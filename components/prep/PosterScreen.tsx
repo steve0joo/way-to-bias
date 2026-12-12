@@ -193,8 +193,8 @@ function PosterResult({
           <>
             <DisplayTitle>Is this your venue?</DisplayTitle>
             <div>
-              <p className="text-display-md-mobile font-bold leading-tight">{venue.name.en}</p>
-              <p lang="ko" className="font-ko text-title-lg font-bold">{venue.name.ko}</p>
+              <p className="text-display-md-mobile font-semibold leading-tight">{venue.name.en}</p>
+              <p lang="ko" className="font-ko text-title-lg font-semibold">{venue.name.ko}</p>
               <p className="text-body-md">{venue.address.en}</p>
             </div>
             <div className="mt-auto flex flex-col gap-gutter-xs">
@@ -248,7 +248,7 @@ function Extracted({ poster }: { poster: PosterReadResult }) {
         .map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-on-surface-variant">{k}</dt>
-            <dd className="text-body-md font-semibold text-on-surface">{v}</dd>
+            <dd className="text-body-md font-medium text-on-surface">{v}</dd>
           </div>
         ))}
       {poster.ignoredInstructions.map((text) => (

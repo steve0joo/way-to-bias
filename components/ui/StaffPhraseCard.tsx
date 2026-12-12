@@ -17,10 +17,10 @@ export function StaffPhraseCard({ ko, en, trigger = "card" }: { ko: string; en: 
           onClick={() => setOpen(true)}
           className="min-h-touch w-full rounded-lg border border-outline-variant bg-surface-container px-gutter-lg py-gutter-md text-left"
         >
-          <span className="block text-label-eyebrow font-bold uppercase tracking-wider text-on-surface-variant">
+          <span className="block text-label-eyebrow font-semibold uppercase tracking-wider text-on-surface-variant">
             Show to staff
           </span>
-          <span lang="ko" className="block font-ko text-title-lg font-bold text-on-surface">{ko}</span>
+          <span lang="ko" className="block font-ko text-title-lg font-semibold text-on-surface">{ko}</span>
           <span className="block text-body-sm text-on-surface-variant">{en}</span>
         </button>
       )}

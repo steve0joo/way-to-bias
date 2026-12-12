@@ -4,7 +4,7 @@ export function UploadDropzone({ label, onFile }: { label: string; onFile: (file
   const id = useId();
   return (
     <label htmlFor={id} className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-gutter-sm rounded-lg border-2 border-dashed border-outline-variant bg-surface-low p-section text-center">
-      <span className="text-body-md font-semibold text-on-surface">{label}</span>
+      <span className="text-body-md font-medium text-on-surface">{label}</span>
       <span className="text-body-sm text-on-surface-variant">JPG or PNG</span>
       <input
         id={id}

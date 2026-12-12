@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export function StepProgress({ current, total, label }: { current: number; total: number; label?: ReactNode }) {
   return (
     <div className="flex flex-col gap-gutter-md">
-      <div className="flex items-center justify-between text-body-md font-semibold">
+      <div className="flex items-center justify-between text-body-md font-medium">
         <span>
           {current} / {total}
         </span>

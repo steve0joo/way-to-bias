@@ -5,7 +5,7 @@ export function AppHeader({ title, subtitle, action }: { title: string; subtitle
   return (
     <header className="flex items-center justify-between gap-gutter-md bg-surface px-page-margin py-gutter-sm">
       <div>
-        <p className="font-display text-title-md font-bold text-on-surface">{title}</p>
+        <p className="font-display text-title-md font-semibold text-on-surface">{title}</p>
         {subtitle && <p className="text-label-md text-on-surface-variant">{subtitle}</p>}
       </div>
       {action}

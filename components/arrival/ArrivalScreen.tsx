@@ -175,7 +175,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
           <Card key={a.id} className="flex flex-col gap-gutter-xs bg-surface-high">
             <div className="flex items-center gap-gutter-sm">
               <Badge tone="brand">{CATEGORY_LABEL[a.category]}</Badge>
-              <span className="flex-1 text-body-md font-semibold">{a.titleEn}</span>
+              <span className="flex-1 text-body-md font-medium">{a.titleEn}</span>
               <span className="text-body-sm text-on-surface-variant">{hhmm(a.post.createdAt)}</span>
             </div>
             <AlertDetail alert={a} />

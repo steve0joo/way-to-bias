@@ -111,7 +111,7 @@ function CandidateCard({ candidate: c, onOpen }: { candidate: XAccountCandidate;
         {/* eslint-disable-next-line @next/next/no-img-element -- X 프로필 이미지는 외부 주소라 next/image 설정 없이 그대로 보인다 */}
         {c.avatarUrl && <img src={c.avatarUrl} alt="" className="size-10 rounded-full" />}
         <span className="flex flex-col">
-          <span className="text-title-lg font-semibold">{c.displayName}</span>
+          <span className="text-title-lg font-medium">{c.displayName}</span>
           <span className="text-body-md">@{c.handle}</span>
         </span>
       </button>
@@ -123,7 +123,7 @@ function CandidateCard({ candidate: c, onOpen }: { candidate: XAccountCandidate;
           ))}
         </ul>
       )}
-      <a href={c.profileUrl} target="_blank" rel="noreferrer" className="text-body-md font-semibold underline underline-offset-4">Open on X</a>
+      <a href={c.profileUrl} target="_blank" rel="noreferrer" className="text-body-md font-medium underline underline-offset-4">Open on X</a>
     </ScreenBand>
   );
 }
@@ -134,7 +134,7 @@ function CandidateDetail({ candidate: c, onBack, onSubscribe }: { candidate: XAc
       <ScreenBand tone="candy" round="all" className="flex flex-col gap-gutter-md">
         <div className="flex items-baseline justify-between gap-gutter-sm">
           <p className="text-headline-md font-semibold">{c.displayName}</p>
-          <a href={c.profileUrl} target="_blank" rel="noreferrer" className="shrink-0 text-body-md font-semibold underline underline-offset-4">Open on X</a>
+          <a href={c.profileUrl} target="_blank" rel="noreferrer" className="shrink-0 text-body-md font-medium underline underline-offset-4">Open on X</a>
         </div>
         <p className="text-body-md">@{c.handle}</p>
         {c.recentPosts.length === 0 ? (
@@ -144,7 +144,7 @@ function CandidateDetail({ candidate: c, onBack, onSubscribe }: { candidate: XAc
             <Card key={p.id} className="flex flex-col gap-gutter-xs bg-surface-high">
               <p className="text-body-md text-on-surface">{p.text}</p>
               <p className="text-body-sm text-on-surface-variant">{p.createdAt}</p>
-              <a href={p.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold underline underline-offset-4">Open post</a>
+              <a href={p.url} target="_blank" rel="noreferrer" className="text-body-sm font-medium underline underline-offset-4">Open post</a>
             </Card>
           ))
         )}

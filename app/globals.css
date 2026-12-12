@@ -81,22 +81,22 @@
   --font-sans: var(--font-inter), var(--font-noto-sans-kr), sans-serif;
   --font-ko: var(--font-noto-sans-kr), sans-serif;
 
-  --text-billboard: 2.75rem;
+  --text-billboard: 2rem;
   --text-billboard--line-height: 1;
-  --text-billboard-lg: 4.5rem;
+  --text-billboard-lg: 2.75rem;
   --text-billboard-lg--line-height: 0.9;
-  --text-billboard-xl: 6rem;
+  --text-billboard-xl: 3.5rem;
   --text-billboard-xl--line-height: 0.9;
   --text-label-eyebrow: 0.75rem;
   --text-label-md: 0.8125rem;
   --text-body-sm: 0.875rem;
   --text-body-md: 1rem;
-  --text-title-md: 1.125rem;
-  --text-title-lg: 1.25rem;
-  --text-headline-md: 1.5rem;
-  --text-display-md-mobile: 1.75rem;
-  --text-sign: 1.5rem;
-  --text-staff: 2rem;
+  --text-title-md: 1rem;
+  --text-title-lg: 1.125rem;
+  --text-headline-md: 1.25rem;
+  --text-display-md-mobile: 1.375rem;
+  --text-sign: 1.25rem;
+  --text-staff: 1.75rem;
 
   --radius-sm: 6px;
   --radius-md: 12px;

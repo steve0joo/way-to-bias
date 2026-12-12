@@ -20,7 +20,7 @@ export function ChatComposer({ onSend }: { onSend: (text: string) => void }) {
         onChange={(e) => setText(e.target.value)}
         className="min-h-touch flex-1 rounded-full border border-outline-variant bg-surface-lowest px-gutter-lg text-body-md text-on-surface"
       />
-      <button type="submit" className="min-h-touch rounded-full bg-primary px-gutter-lg text-body-md font-semibold text-on-primary">Send</button>
+      <button type="submit" className="min-h-touch rounded-full bg-primary px-gutter-lg text-body-md font-medium text-on-primary">Send</button>
     </form>
   );
 }
