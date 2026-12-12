@@ -179,6 +179,16 @@ describe("AlertBanner", () => {
     expect(screen.getByText(alert.titleEn)).toBeTruthy();
   });
 
+  it("lets the dimmed backdrop run behind the rounded corners instead of a plain strip below the band", () => {
+    useAlertPolling.mockReturnValue(polling({ fresh: [alert], alerts: [alert] }));
+    render(<AlertBanner subscription={subscription} />);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(alert.titleEn) }));
+    const backdrop = screen.getByRole("button", { name: "Close alert" });
+    expect(backdrop.className).toContain("absolute");
+    expect(backdrop.className).toContain("inset-0");
+    expect(screen.getByRole("dialog").className).toContain("relative");
+  });
+
   it("shows Alerts paused with Retry", () => {
     const p = polling({ status: "paused" });
     useAlertPolling.mockReturnValue(p);
@@ -207,4 +217,44 @@ describe("AlertBanner", () => {
     expect(screen.getByText("Few left")).toBeTruthy();
     expect(screen.getByText("Read from the post image. Check the post.")).toBeTruthy();
   });
+
+  it("shows the original post as a post card with the quoted words marked", () => {
+    render(<AlertDetail alert={alert} />);
+    expect(screen.getByText("@NOVA9_official")).toBeTruthy();
+    expect(screen.getByText("[공지] NOVA9 WORLD TOUR [ORBIT] IN SEOUL", { exact: false })).toBeTruthy();
+    const marked = screen.getByText(alert.quote);
+    expect(marked.tagName).toBe("MARK");
+    expect(marked.closest("[lang=ko]")?.textContent).toBe(alert.post.text);
+  });
+
+  it("keeps a long post short until the fan asks for all of it", () => {
+    const text = `[공지] 안내드립니다.\n${"현장 판매는 오전 11시부터 시작합니다. ".repeat(12)}${alert.quote}\nhttps://t.co/abcdefghij`;
+    render(<AlertDetail alert={{ ...alert, post: { ...alert.post, text } }} />);
+    const body = screen.getByText(alert.quote).closest("[lang=ko]") as HTMLElement;
+    expect(body.className).toContain("line-clamp-6");
+    const more = screen.getByRole("button", { name: "Show full post" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(body.className).not.toContain("line-clamp-6");
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("has no expand button for a short post", () => {
+    render(<AlertDetail alert={alert} />);
+    expect(screen.queryByRole("button", { name: "Show full post" })).toBeNull();
+  });
+
+  it("sizes the post and stock text for a phone", () => {
+    render(
+      <AlertDetail
+        alert={{ ...alert, stock: [{ item: "Slogan", status: "low", source: "image", quote: "슬로건 소량" }] }}
+      />,
+    );
+    for (const text of ["MD stock", "슬로건 소량", "Read from the post image. Check the post."]) {
+      expect(screen.getByText(text).className).toContain("text-body-md");
+    }
+    expect((screen.getByText(alert.quote).closest("[lang=ko]") as HTMLElement).className).toContain("text-body-md");
+    expect(screen.getByRole("link", { name: "Open on X" }).className).toContain("min-h-touch");
+  });
 });
+
