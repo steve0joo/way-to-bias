@@ -100,6 +100,33 @@ describe("StepScene", () => {
     const sign = within(screen.getByRole("list", { name: "Signs to look for" })).getByRole("listitem");
     expect(sign.textContent).toBe("5Platforms타는 곳");
   });
+  it("draws the follow and avoid marks as large drawn icons sized to their sign", () => {
+    renderScene(of(steps, "board"));
+    const marks = [...screen.getAllByText("Follow"), ...screen.getAllByText("Not this way")].map((label) => label.parentElement as HTMLElement);
+    const sizes = marks.map((mark) => mark.className.split(" ").find((cls) => cls.startsWith("size-")));
+    expect(sizes).toEqual(["size-10", ...Array(marks.length - 1).fill("size-7.5")]);
+    for (const mark of marks) {
+      expect(mark.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+      expect(mark.textContent).not.toMatch(/[✓✕]/);
+      expect(mark.className).not.toMatch(/\bp-gutter/);
+    }
+  });
+
+  it("keeps the first sign largest and draws the other signs one step smaller", () => {
+    renderScene(of(steps, "board"));
+    const [first, ...rest] = screen.getAllByRole("listitem");
+    const en = (plate: HTMLElement) => plate.querySelector("span.font-bold") as HTMLElement;
+    const ko = (plate: HTMLElement) => plate.querySelector("[lang='ko']") as HTMLElement;
+    expect(en(first).className).toContain("text-sign");
+    expect(ko(first).className).toContain("text-title-lg");
+    expect(rest.length).toBeGreaterThan(0);
+    for (const plate of rest) {
+      expect(en(plate).className).toContain("text-title-lg");
+      expect(ko(plate).className).toContain("text-body-md");
+      expect(plate.className).toContain("py-gutter-sm");
+    }
+  });
+
   it("paints the drawing with the line colour from the route", () => {
     renderScene(of(steps, "board"));
     expect(screen.getByTestId("scene-art").style.getPropertyValue("--line")).toBe("#996CAC");

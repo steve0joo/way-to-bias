@@ -82,14 +82,16 @@ const SIGN_TONES: Record<SceneSign["tone"], string> = {
   avoid: "bg-surface text-on-surface",
 };
 
-function SignMark({ mark }: { mark: "yes" | "no" }) {
+function SignMark({ mark, large }: { mark: "yes" | "no"; large: boolean }) {
   return (
     <span
-      className={`flex size-gutter-xl shrink-0 items-center justify-center rounded-full p-gutter-md text-title-md font-semibold leading-none ${
+      className={`flex ${large ? "size-10" : "size-7.5"} shrink-0 items-center justify-center rounded-full ${
         mark === "yes" ? "bg-surface text-mark-yes" : "bg-mark-no text-surface"
       }`}
     >
-      <span aria-hidden="true">{mark === "yes" ? "✓" : "✕"}</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3/5" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round">
+        {mark === "yes" ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />}
+      </svg>
       <span className="sr-only">{mark === "yes" ? "Follow" : "Not this way"}</span>
     </span>
   );
@@ -100,17 +102,17 @@ function SignPlate({ sign }: { sign: SceneSign }) {
   return (
     <li
       data-tone={sign.tone}
-      className={`flex items-center gap-gutter-md px-gutter-lg ${large ? "rounded-lg py-gutter-md" : "rounded-md py-gutter-xs"} ${SIGN_TONES[sign.tone]}`}
+      className={`flex items-center gap-gutter-md px-gutter-lg ${large ? "rounded-lg py-gutter-md" : "rounded-md py-gutter-sm"} ${SIGN_TONES[sign.tone]}`}
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-gutter-sm">
           {sign.line && <LineBullet line={sign.line} />}
-          <span className={`min-w-0 font-bold leading-tight ${large ? "text-sign" : "text-title-md"} ${sign.tone === "led" ? "text-band-accent" : ""}`}>
+          <span className={`min-w-0 font-bold leading-tight ${large ? "text-sign" : "text-title-lg"} ${sign.tone === "led" ? "text-band-accent" : ""}`}>
             {sign.en}
           </span>
         </span>
         {sign.ko && (
-          <span lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-sm"}`}>
+          <span lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-md"}`}>
             {sign.ko}
           </span>
         )}
@@ -125,7 +127,7 @@ function SignPlate({ sign }: { sign: SceneSign }) {
           {sign.exitNo}
         </span>
       )}
-      {sign.mark && <SignMark mark={sign.mark} />}
+      {sign.mark && <SignMark mark={sign.mark} large={large} />}
     </li>
   );
 }
