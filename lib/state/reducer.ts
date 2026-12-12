@@ -10,6 +10,7 @@ export type AppAction =
   | { type: "modeChanged"; mode: MoveMode }
   | { type: "originChangeRequested" }
   | { type: "arrived" }
+  | { type: "routeFinished" }
   | { type: "reset" };
 
 export const initialState: AppState = { phase: "poster", stepIndex: 0, mode: "gps" };
@@ -61,6 +62,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, phase: "origin", origin: undefined, route: undefined, stepIndex: 0 };
     case "arrived":
       return { ...state, phase: "arrived" };
+    case "routeFinished":
+      return state.route?.destination ? { ...state, phase: "route_complete" } : state;
     case "reset":
       return initialState;
   }

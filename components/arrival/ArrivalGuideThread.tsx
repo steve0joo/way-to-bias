@@ -12,7 +12,7 @@ import { getVenue } from "@/lib/venues";
 import { concertFromPoster, concertKey, matchingEventId, venueForEvent } from "@/lib/venues/concert";
 import type { PosterReadResult, ApiError, ArrivalGuide, FanProfile, GuideFollowUp, GuideRequest, KoText, OfficialNotice, Venue, VenueId, XPost } from "@/types/contracts";
 import { Evidence } from "./Evidence";
-import { savedProfile, saveProfile } from "./fanProfile";
+import { useVisit } from "./VisitProfile";
 
 export type GuideStatus = "loading" | "asking" | "done";
 
@@ -35,7 +35,7 @@ type Answered = { question: string; answer: string };
 const NO_POSTS: XPost[] = [];
 const HELP_PHRASE: KoText = { ko: "제 대기줄은 어디예요?", en: "Where is my line?" };
 
-const FOLLOW_UPS: Record<GuideFollowUp, { question: string; choices: Choice[] }> = {
+const FOLLOW_UPS: Partial<Record<GuideFollowUp, { question: string; choices: Choice[] }>> = {
   seat: {
     question: "Is your ticket standing or a reserved seat?",
     choices: [
@@ -64,7 +64,7 @@ export function ArrivalGuideThread({ venueId, poster, notices, posts = NO_POSTS,
   const data = getVenue(venueId);
   const venue = data && venueForEvent(data, matchingEventId(data, concert));
   const [view, setView] = useState<View>({ kind: "loading" });
-  const [profile, setProfile] = useState(() => savedProfile(key));
+  const { fan: profile, updateFan } = useVisit(key);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const [retry, setRetry] = useState(0);
   const status = statusOf(view);
@@ -97,10 +97,9 @@ export function ArrivalGuideThread({ venueId, poster, notices, posts = NO_POSTS,
 
   function answer(question: string, choice: Choice) {
     const next = { ...profile, ...choice.change };
-    saveProfile(key, next);
+    updateFan(next);
     setAnswered((prev) => [...prev, { question, answer: choice.label }]);
     setView({ kind: "loading" });
-    setProfile(next);
   }
 
   const followUp = view.kind === "ready" && view.guide.followUp ? FOLLOW_UPS[view.guide.followUp] : null;

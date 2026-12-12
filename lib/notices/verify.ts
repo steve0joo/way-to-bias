@@ -64,12 +64,21 @@ export function verifyNotices(result: SearchResult, foundAt: string): OfficialNo
 
 const CATEGORIES: NoticeCategory[] = ["entry", "ticket", "md", "schedule", "other"];
 
-export function noticesForTicket(notices: OfficialNotice[], noticeUrl?: string): OfficialNotice[] {
+export function noticesForTicket(notices: OfficialNotice[], noticeUrl?: string, artist?: string): OfficialNotice[] {
   const product = noticeUrl && parseNoticeUrl(noticeUrl);
-  return notices.filter((n) => !product || !n.id.startsWith("nol:") || n.id === product);
+  const normalizedArtist = artist?.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return notices.filter((n) => {
+    if (product && n.id.startsWith("nol:")) return n.id === product;
+    if (normalizedArtist && n.id.startsWith("weverse:")) {
+      const channel = n.id.split(":")[1].toLowerCase().replace(/[^a-z0-9]/g, "");
+      const context = [n.title, ...n.quotes].join(" ").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (normalizedArtist.length >= 2 && normalizedArtist !== channel && !context.includes(normalizedArtist)) return false;
+    }
+    return true;
+  });
 }
 
-export function validNotices(raw: unknown, noticeUrl?: string): OfficialNotice[] {
+export function validNotices(raw: unknown, noticeUrl?: string, artist?: string): OfficialNotice[] {
   if (!Array.isArray(raw)) return [];
   const notices = raw
     .filter(
@@ -85,5 +94,5 @@ export function validNotices(raw: unknown, noticeUrl?: string): OfficialNotice[]
         n.quotes.every((q: unknown) => typeof q === "string"),
     )
     .slice(0, MAX_NOTICES);
-  return noticesForTicket(notices, noticeUrl);
+  return noticesForTicket(notices, noticeUrl, artist);
 }

@@ -29,10 +29,21 @@ function parseOrigin(value: unknown): Origin | null {
   return location && { label: value.label, location, source: value.source };
 }
 
+function parseDestination(value: unknown): DirectionsRequest["destination"] | null {
+  if (!isFields(value) || typeof value.id !== "string" || value.id.length > 200 ||
+      typeof value.label !== "string" || value.label.trim() === "" || value.label.length > 120 ||
+      typeof value.labelKo !== "string" || value.labelKo.trim() === "" || value.labelKo.length > 120) return null;
+  const location = parseLocation(value.location);
+  return location ? { id: value.id, label: value.label.trim(), labelKo: value.labelKo.trim(), location } : null;
+}
+
 export function parseDirectionsRequest(body: unknown): DirectionsRequest | null {
   if (!isFields(body) || !oneOf(body.venueId, VENUE_IDS)) return null;
   const origin = parseOrigin(body.origin);
-  return origin && { origin, venueId: body.venueId };
+  if (!origin) return null;
+  if (body.destination === undefined) return { origin, venueId: body.venueId };
+  const destination = parseDestination(body.destination);
+  return destination ? { origin, venueId: body.venueId, destination } : null;
 }
 
 export function kstIso(date: Date): string {

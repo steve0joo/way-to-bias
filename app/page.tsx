@@ -6,6 +6,7 @@ import { ArrivalScreen } from "@/components/arrival/ArrivalScreen";
 import { DemoMenu } from "@/components/nav/DemoMenu";
 import { NavigateScreen } from "@/components/nav/NavigateScreen";
 import { OriginScreen } from "@/components/nav/OriginScreen";
+import { RouteCompleteScreen } from "@/components/nav/RouteCompleteScreen";
 import { AccountScreen } from "@/components/prep/AccountScreen";
 import { PosterScreen } from "@/components/prep/PosterScreen";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -55,8 +56,12 @@ function PhaseScreen({
         subscription={state.subscription}
         noticeUrl={state.noticeUrl}
         onSubscribed={(subscription) => dispatch({ type: "subscribed", subscription })}
+        onRoute={(origin, route) => dispatch({ type: "routeReady", origin, route })}
       />
     );
+  }
+  if (phase === "route_complete" && state.route?.destination) {
+    return <RouteCompleteScreen destination={state.route.destination.label.en} onBack={() => dispatch({ type: "arrived" })} />;
   }
   if (showsNavigate(state)) {
     return (
@@ -67,7 +72,7 @@ function PhaseScreen({
         simSegmentSec={demo.simSegmentSec}
         onStep={(index) => dispatch({ type: "stepChanged", index })}
         onMode={(mode) => dispatch({ type: "modeChanged", mode })}
-        onArrived={() => dispatch({ type: "arrived" })}
+        onArrived={() => dispatch(state.route.destination ? { type: "routeFinished" } : { type: "arrived" })}
         onChangeOrigin={() => dispatch({ type: "originChangeRequested" })}
         onSwitchRoute={(index) => dispatch({ type: "routeSwitched", index })}
       />
@@ -115,7 +120,7 @@ export default function Home() {
 
   if (state === null) return null;
 
-  const fillsViewport = showsNavigate(state) || state.phase === "arrived";
+  const fillsViewport = showsNavigate(state) || state.phase === "arrived" || state.phase === "route_complete";
   const screenPadsItself = state.phase !== "origin" || !state.venueId;
 
   return (

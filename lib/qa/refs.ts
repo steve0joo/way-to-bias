@@ -1,7 +1,7 @@
 import type { NoticePage } from "@/lib/notice/client";
 import type { Citation, OfficialNotice, Venue, XPost } from "@/types/contracts";
 
-export type Ref = { kind: Citation["kind"]; id: string; texts: string[]; url?: string };
+export type Ref = { kind: Citation["kind"]; id: string; texts: string[]; createdAt?: string; url?: string };
 
 const present = (xs: (string | undefined)[]) => xs.filter((x): x is string => Boolean(x));
 
@@ -36,7 +36,7 @@ export function buildRefs(
       });
     }
   }
-  for (const p of posts) add({ kind: "x_post", id: p.id, texts: [p.text], url: p.url });
+  for (const p of posts) add({ kind: "x_post", id: p.id, createdAt: p.createdAt, texts: [p.text], url: p.url });
   if (notice?.text) add({ kind: "notice_page", id: NOTICE_REF_ID, texts: [notice.text], url: notice.url });
   for (const n of officialNotices) add({ kind: "official_notice", id: n.id, texts: present([n.title, ...n.quotes, noticeBodies[n.id]]), url: n.url });
   return refs;

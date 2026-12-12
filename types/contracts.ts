@@ -197,7 +197,7 @@ export type Origin = { label: string; location: LatLng; source: "gps" | "search"
 
 // ── 경로 단계 목록 — `POST /api/directions` (B) ──
 
-export type DirectionsRequest = { origin: Origin; venueId: VenueId };
+export type DirectionsRequest = { origin: Origin; venueId: VenueId; destination?: Place };
 
 export type LineRef = { id: string; name: KoText; color: string };  // { id: "5", name: { ko: "5호선", en: "Line 5" }, color: "#996CAC" }
 
@@ -265,6 +265,7 @@ export type RouteStep = {
 export type Route = {
   id: string;
   venueId: VenueId;
+  destination?: { label: KoText; location: LatLng };
   origin: Origin;
   createdAt: string;
   summary: {
@@ -382,26 +383,33 @@ export type QaAnswer = {
 export type SeatType = "standing" | "reserved" | "unknown";
 
 export type FanProfile = {
+  visitDate?: string; session?: string; section?: string; ticketMethod?: "mobile" | "pickup" | "delivered";
+  wantedItem?: string; bag?: string; completed?: VisitTask[]; standingNumber?: number;
   seat: SeatType;
   goodsPreordered: boolean | null; // null이면 고르지 않음
   wantsGoods?: boolean;            // 되묻기에 답한 값
 };
 
+export type VisitTask = "ticket" | "identity" | "wristband" | "goods" | "locker" | "entry";
+
 export type GuideRequest = ConcertContext & {
+  eta?: number;
   profile: FanProfile;
   officialPosts?: XPost[];         // 구독한 공식 계정 글 (최대 20개). 대기줄 공지가 X에 올라오는 경우
   officialNotices?: OfficialNotice[];
 };
 
 export type GuideStep = {
+  task?: VisitTask; deadline?: string; required?: boolean;
   titleEn: string;
   detailEn: string;
   citations: Citation[];         // 1개 이상. 코드가 원문에 있는지 확인한 것만
 };
 
-export type GuideFollowUp = "seat" | "wants_goods";
+export type GuideFollowUp = "seat" | "wants_goods" | "visitDate" | "section" | "standing_number" | "ticketMethod" | "session";
 
 export type ArrivalGuide = {
+  question?: string; conflict?: boolean; incomplete?: boolean;
   followUp: GuideFollowUp | null; // 있으면 steps는 비어 있고 화면이 되묻는다
   steps: GuideStep[];             // 가야 할 순서대로, 최대 5개
   lineFound: boolean;             // 좌석 종류에 맞는 대기줄 근거를 찾았는지
@@ -410,9 +418,15 @@ export type ArrivalGuide = {
   noticeStatus?: "read" | "unavailable";
 };
 
+export type AgentMessage = { role: "fan" | "agent"; text: string };
+export type AgentAsk = GuideFollowUp | "clarify";
+export type JourneyAction = "change_start" | "check_sign" | "current_step" | "nearby";
+export type AgentRequest = ConcertContext & { phase?: AppPhase; pendingQuestion?: string; currentStep?: string; messages: AgentMessage[]; fan?: FanProfile; officialPosts?: XPost[]; officialNotices?: OfficialNotice[] };
+export type AgentReply = { action?: JourneyAction; query?: string; status?: "missing" | "unavailable" | "conflict" | "updated" | "clarify" | "capabilities" | "scope"; text: string; grounded: boolean; citations: Citation[]; staffPhrase?: KoText; ask?: AgentAsk; fan: FanProfile; foundNotices: OfficialNotice[]; toolsUsed: string[] };
+
 // ── 앱 상태와 화면 컴포넌트 (C) ──
 
-export type AppPhase = "poster" | "account" | "origin" | "navigate" | "arrived";
+export type AppPhase = "poster" | "account" | "origin" | "navigate" | "arrived" | "route_complete";
 export type MoveMode = "gps" | "sim";
 
 export type AppState = {
