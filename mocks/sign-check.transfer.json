@@ -28,7 +28,6 @@
     }
   ],
   "evidence": {
-    "fromPhotoEn": "The sign reads \"5호선 Line 5\" with a left arrow.",
     "fromRouteDataEn": "Your route changes to Line 5 at 청구 Cheonggu. Seoul Open Data lists 5호선 Line 5, 6호선 Line 6 at this station."
   },
   "ignored": [],

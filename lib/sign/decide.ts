@@ -150,13 +150,6 @@ function directionSentence(arrow: NonNullable<ReadText["arrow"]>, name: string):
   return `Follow the ${arrow} arrow marked ${name}.`;
 }
 
-function photoEvidence(texts: ModelReadText[], legible: boolean): string {
-  if (!legible) return "The photo could not be read.";
-  const read = texts.filter((t) => t.role !== "instruction").map((t) => `"${t.text}"`);
-  if (read.length === 0) return "No sign text was read apart from instructions, which are not used.";
-  return `The sign reads ${read.join(", ")}.`;
-}
-
 type NextAction = { nextActionEn: string; needsStaff: boolean };
 
 function junctionAction(verdict: SignVerdict, items: Classified[], target: SignCheckTarget): NextAction {
@@ -339,7 +332,7 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
     verdict,
     headlineEn: HEADLINES[verdict],
     readTexts,
-    evidence: { fromPhotoEn: photoEvidence(reading.texts, reading.legible), fromRouteDataEn: target.evidenceEn },
+    evidence: { fromRouteDataEn: target.evidenceEn },
     ignored,
     nextActionEn,
     ...(needsStaff && { staffPhrase: signCheckStaffPhrase(target) }),

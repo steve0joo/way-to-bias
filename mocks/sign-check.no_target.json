@@ -6,7 +6,6 @@
     { "text": "Restroom", "role": "other", "arrow": "left", "match": "none" }
   ],
   "evidence": {
-    "fromPhotoEn": "The sign only shows a restroom.",
     "fromRouteDataEn": "You are looking for 마천 Macheon or 종로3가 Jongno 3-ga."
   },
   "ignored": [],
