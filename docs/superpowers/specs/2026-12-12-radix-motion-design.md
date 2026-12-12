@@ -13,7 +13,7 @@ shadcn/ui의 모양이 아니라 사용감을 가져온다. 열고 닫을 때의
 ## 제약
 
 - `components/ui`는 C 소유. 소유자 확인 후 반영한다.
-- 새 의존성이므로 ADR-036를 추가한다.
+- 새 의존성이므로 ADR-042를 추가한다.
 - TDD: 테스트를 먼저 쓴다. `*.stories.tsx`와 `/dev/ui`도 함께 고친다.
 - `prefers-reduced-motion` 규칙(`globals.css`)을 깨지 않는다.
 

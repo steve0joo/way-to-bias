@@ -6,6 +6,7 @@ import { ArrivalScreen } from "@/components/arrival/ArrivalScreen";
 import { DemoMenu } from "@/components/nav/DemoMenu";
 import { NavigateScreen } from "@/components/nav/NavigateScreen";
 import { OriginScreen } from "@/components/nav/OriginScreen";
+import { RouteCompleteScreen } from "@/components/nav/RouteCompleteScreen";
 import { AccountScreen } from "@/components/prep/AccountScreen";
 import { PosterScreen } from "@/components/prep/PosterScreen";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -55,8 +56,12 @@ function PhaseScreen({
         subscription={state.subscription}
         noticeUrl={state.noticeUrl}
         onSubscribed={(subscription) => dispatch({ type: "subscribed", subscription })}
+        onRoute={(origin, route) => dispatch({ type: "routeReady", origin, route })}
       />
     );
+  }
+  if (phase === "route_complete" && state.route?.destination) {
+    return <RouteCompleteScreen destination={state.route.destination.label.en} onBack={() => dispatch({ type: "arrived" })} />;
   }
   if (showsNavigate(state)) {
     return (
@@ -67,7 +72,7 @@ function PhaseScreen({
         simSegmentSec={demo.simSegmentSec}
         onStep={(index) => dispatch({ type: "stepChanged", index })}
         onMode={(mode) => dispatch({ type: "modeChanged", mode })}
-        onArrived={() => dispatch({ type: "arrived" })}
+        onArrived={() => dispatch(state.route.destination ? { type: "routeFinished" } : { type: "arrived" })}
         onChangeOrigin={() => dispatch({ type: "originChangeRequested" })}
         onSwitchRoute={(index) => dispatch({ type: "routeSwitched", index })}
       />
@@ -115,15 +120,17 @@ export default function Home() {
 
   if (state === null) return null;
 
-  const fillsViewport = showsNavigate(state);
+  const fillsViewport = showsNavigate(state) || state.phase === "arrived" || state.phase === "route_complete";
   const screenPadsItself = state.phase !== "origin" || !state.venueId;
 
   return (
     <div className={fillsViewport ? "flex h-(--frame-height) flex-col" : "flex min-h-(--frame-height) flex-col"}>
-      <div className="select-none" {...longPress}>
-        <AppHeader title="Road to Bias" />
+      <div className="flex items-center justify-between gap-gutter-md bg-surface pe-page-margin">
+        <div className="min-w-0 flex-1 select-none" {...longPress}>
+          <AppHeader title="Road to Bias" />
+        </div>
+        {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
       </div>
-      {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
       <main className={fillsViewport ? "min-h-0 flex-1" : screenPadsItself ? "flex flex-1 flex-col" : "px-page-margin py-gutter-md"}>
         <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>

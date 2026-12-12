@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import mapMock from "@/mocks/venue-map.json";
 import type { VenueMapResult } from "@/types/contracts";
 
@@ -34,28 +34,78 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const here = { fix: { position: { lat: 37.5186, lng: 127.1175 }, accuracyM: 10 }, error: null };
+
+function lastMapProps() {
+  return KakaoMap.mock.calls.at(-1)?.[0] as { currentAnchor: number; centerOn?: string; anchorLabels?: string[]; segments: { path: unknown[] }[] };
+}
+
 describe("VenueMapCard", () => {
-  it("loads the map only when asked and lists the places with distance from the fan", async () => {
+  it("loads the map as soon as the sheet shows it and numbers each place like its pin", async () => {
     fetchApi.mockResolvedValue(map);
-    useGeolocation.mockReturnValue({ fix: { position: { lat: 37.5186, lng: 127.1175 }, accuracyM: 10 }, error: null });
+    useGeolocation.mockReturnValue(here);
     render(<VenueMapCard venueId="kspo-dome" />);
-    expect(fetchApi).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Show venue map" }));
     expect(fetchApi).toHaveBeenCalledWith("/api/venue-map?venueId=kspo-dome");
-    expect(await screen.findByRole("button", { name: /Hanuel Plaza/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show venue map" })).toBeNull();
+    const places = await screen.findByRole("group", { name: "Places" });
+    const choices = within(places).getAllByRole("button", { pressed: false });
+    expect(choices.map((c) => c.querySelector("[data-slot=item-media]")?.textContent)).toEqual(["1", "2"]);
+    expect(lastMapProps().anchorLabels).toEqual(["1", "2"]);
     expect(screen.getByText(/About 90 m · W/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Kakao Map" }).getAttribute("href")).toBe("http://place.map.kakao.com/18617973");
   });
 
-  it("focuses the pin a citation asked for and draws a line from the fan", async () => {
+  it("before a choice, says to pick a place and marks no pin", async () => {
     fetchApi.mockResolvedValue(map);
-    useGeolocation.mockReturnValue({ fix: { position: { lat: 37.5186, lng: 127.1175 }, accuracyM: 10 }, error: null });
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    await screen.findByRole("group", { name: "Places" });
+    expect(screen.getByRole("status").textContent).toBe("Pick a place below to show it on the map.");
+    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    expect(lastMapProps().currentAnchor).toBe(-1);
+    expect(lastMapProps().segments).toEqual([]);
+  });
+
+  it("after a choice, marks the place, names it above the map, centers on its pin and draws a line from the fan", async () => {
+    fetchApi.mockResolvedValue(map);
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Lockers/ }));
+    const chosen = screen.getByRole("button", { name: /Lockers/ });
+    expect(chosen.getAttribute("aria-pressed")).toBe("true");
+    expect(chosen.closest("[data-slot=item]")?.getAttribute("data-state")).toBe("selected");
+    expect(within(chosen).getByText("On map")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/^2\s*Lockers/);
+    expect(lastMapProps().currentAnchor).toBe(1);
+    expect(lastMapProps().centerOn).toBe("anchor");
+    expect(lastMapProps().segments[0].path).toEqual([{ lat: 37.5186, lng: 127.1175 }, { lat: 37.5186, lng: 127.11644 }]);
+  });
+
+  it("clears the choice", async () => {
+    fetchApi.mockResolvedValue(map);
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Lockers/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    expect(lastMapProps().currentAnchor).toBe(-1);
+  });
+
+  it("keeps the Kakao Map link out of the choice button", async () => {
+    fetchApi.mockResolvedValue(map);
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    const link = await screen.findByRole("link", { name: /Open in Kakao Map/ });
+    expect(link.getAttribute("href")).toBe("http://place.map.kakao.com/18617973");
+    expect(link.closest("button")).toBeNull();
+  });
+
+  it("focuses the pin a citation asked for", async () => {
+    fetchApi.mockResolvedValue(map);
+    useGeolocation.mockReturnValue(here);
     render(<VenueMapCard venueId="kspo-dome" focus={{ facilityId: "kspo-locker-peace-plaza", at: 1 }} />);
     await screen.findByRole("button", { name: /Lockers/ });
-    const props = KakaoMap.mock.calls.at(-1)?.[0] as { currentAnchor: number; segments: { path: unknown[] }[] };
-    expect(props.currentAnchor).toBe(1);
-    expect(props.segments[0].path).toEqual([{ lat: 37.5186, lng: 127.1175 }, { lat: 37.5186, lng: 127.11644 }]);
     expect(screen.getByRole("button", { name: /Lockers/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(lastMapProps().currentAnchor).toBe(1);
   });
 
   it("says when a place is not on the map and when location is off", async () => {
@@ -70,16 +120,19 @@ describe("VenueMapCard", () => {
     fetchApi.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(map);
     useGeolocation.mockReturnValue({ fix: null, error: null });
     render(<VenueMapCard venueId="kspo-dome" />);
-    fireEvent.click(screen.getByRole("button", { name: "Show venue map" }));
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("button", { name: /Hanuel Plaza/ })).toBeTruthy();
   });
 
-  it("links the venue's official maps even before the map is opened", () => {
+  it("puts the official maps in their own section after the places", async () => {
+    fetchApi.mockResolvedValue(map);
     useGeolocation.mockReturnValue({ fix: null, error: null });
     render(<VenueMapCard venueId="kspo-dome" />);
-    const link = screen.getByRole("link", { name: "Olympic Park map (official)" });
+    const places = await screen.findByRole("group", { name: "Places" });
+    const official = screen.getByRole("region", { name: "Official maps" });
+    expect(Boolean(places.compareDocumentPosition(official) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    const link = within(official).getByRole("link", { name: /Olympic Park map \(official\)/ });
     expect(link.getAttribute("href")).toBe("https://www.ksponco.or.kr/olympicpark/map?mid=a20102000000");
-    expect(screen.getByRole("link", { name: "KSPO DOME facility guide (official)" })).toBeTruthy();
+    expect(within(official).getByRole("link", { name: /KSPO DOME facility guide \(official\)/ })).toBeTruthy();
   });
 });

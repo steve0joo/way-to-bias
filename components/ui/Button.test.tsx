@@ -1,30 +1,47 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Button } from "./Button";
 
 afterEach(cleanup);
 
-describe("Button press feedback", () => {
-  it("has a press scale and transition on enabled buttons", () => {
-    render(<Button>Go</Button>);
-    const cls = screen.getByRole("button").className.split(" ");
-    expect(cls).toContain("transition");
-    expect(cls).toContain("duration-120");
-    expect(cls).toContain("enabled:active:scale-95");
+describe("Button", () => {
+  it("draws a visible edge on every quiet variant", () => {
+    for (const variant of ["secondary", "outline"] as const) {
+      render(<Button variant={variant}>{variant}</Button>);
+      expect(screen.getByRole("button", { name: variant }).className).toMatch(/\bborder\b/);
+    }
   });
 
-  it("turns the movement off for reduced motion", () => {
-    render(<Button>Go</Button>);
-    const cls = screen.getByRole("button").className.split(" ");
-    expect(cls).toContain("motion-reduce:transition-none");
-    expect(cls).toContain("motion-reduce:enabled:active:scale-100");
+  it("answers hover, press and keyboard focus on every variant", () => {
+    for (const variant of ["primary", "secondary", "outline", "inverse"] as const) {
+      render(<Button variant={variant}>{variant}</Button>);
+      const cls = screen.getByRole("button", { name: variant }).className;
+      expect(cls).toContain("hover:");
+      expect(cls).toContain("active:scale-98");
+      expect(cls).toContain("focus-visible:outline-2");
+    }
   });
 
-  it("gives no press effect when disabled", () => {
-    render(<Button disabled>Go</Button>);
-    const cls = screen.getByRole("button").className.split(" ");
-    expect(cls).not.toContain("active:scale-95");
-    expect(cls).not.toContain("active:opacity-80");
-    expect(cls).toContain("disabled:opacity-40");
+  it("keeps its label, shows a spinner and blocks clicks while pending", () => {
+    const onClick = vi.fn();
+    render(<Button pending onClick={onClick}>Search</Button>);
+    const button = screen.getByRole("button", { name: /Search/ });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("data-pending")).toBe("true");
+    expect(button.querySelector('[data-slot="spinner"]')).not.toBeNull();
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("can say what it is doing while pending", () => {
+    render(<Button pending pendingText="Searching…">Search</Button>);
+    expect(screen.getByRole("button").textContent).toBe("Searching…");
+  });
+
+  it("has no spinner when idle", () => {
+    render(<Button>Search</Button>);
+    expect(screen.getByRole("button").querySelector('[data-slot="spinner"]')).toBeNull();
+    expect(screen.getByRole("button").getAttribute("aria-busy")).toBeNull();
   });
 });

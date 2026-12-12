@@ -36,6 +36,8 @@ function sharedTargetResolver(): TargetResolver {
 }
 
 export async function POST(req: Request) {
+  const body = await req.clone().json().catch(() => null);
+  if (typeof body === "object" && body !== null && "destination" in body) return findRoute(req);
   return serveMock(req, { default: route, bus: routeBus, walk: routeWalk, transfer: routeTransfer, criteria: routeCriteria }) ?? findRoute(req);
 }
 
@@ -45,6 +47,18 @@ async function findRoute(req: Request): Promise<Response> {
 
   const venue = getVenue(request.venueId);
   if (!venue) return apiErrorResponse("NOT_FOUND", "This venue isn't supported yet.");
+
+  const destination = request.destination;
+  const target = destination ? {
+    ...venue,
+    name: { ko: destination.labelKo, en: destination.label },
+    aliases: [destination.label, destination.labelKo],
+    address: { ko: destination.labelKo, en: destination.label },
+    location: destination.location,
+    arrivalRadiusM: 50,
+    access: [],
+    facilities: [],
+  } : venue;
 
   const restKey = process.env.KAKAO_REST_KEY;
   if (!restKey) return apiErrorResponse("INTERNAL", "Route search isn't set up on the server.");
@@ -57,13 +71,17 @@ async function findRoute(req: Request): Promise<Response> {
   };
 
   try {
-    return Response.json(await getRoute({ origin: request.origin, venue, now: kstIso(new Date()) }, deps));
+    const route = await getRoute({ origin: request.origin, venue: target, now: kstIso(new Date()) }, deps);
+    return Response.json(destination ? {
+      ...route,
+      destination: { label: { ko: destination.labelKo, en: destination.label }, location: destination.location },
+    } : route);
   } catch (err) {
     if (err instanceof RouteNotFoundError) {
       return apiErrorResponse("NOT_FOUND", "No route from here. Try another start.", {
-        staffPhrase: routeNotFoundPhrase(venue),
+        staffPhrase: routeNotFoundPhrase(target),
       });
     }
-    return upstreamApiError(err, routeNotFoundPhrase(venue));
+    return upstreamApiError(err, routeNotFoundPhrase(target));
   }
 }

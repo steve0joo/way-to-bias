@@ -6,3 +6,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { args: { onSend: () => {} } };
+export const WithHint: Story = { args: { onSend: () => {}, placeholder: "Ask about the venue…" } };

@@ -1,7 +1,14 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
+import { FieldDescription, FieldError, FieldLegend, FieldSet } from "@/components/ui/Field";
+import { Separator } from "@/components/ui/Separator";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { StatusDot, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
+import { Avatar } from "@/components/ui/Avatar";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/Item";
+import { Skeleton, SkeletonShape } from "@/components/ui/Skeleton";
 import { DisplayTitle } from "@/components/ui/DisplayTitle";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
@@ -9,6 +16,8 @@ import { ScreenBand } from "@/components/ui/ScreenBand";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
+import { Marker, MarkerContent } from "@/components/ui/Marker";
+import { ChoiceItem, ChoiceItemContent, ChoiceItemDescription, ChoiceItemGroup, ChoiceItemMedia, ChoiceItemTitle } from "@/components/ui/ChoiceItem";
 import { QuickReplies } from "@/components/ui/QuickReplies";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { StepProgress } from "@/components/ui/StepProgress";
@@ -29,10 +38,57 @@ export default function DevUiPage() {
       <ScreenBand tone="crimson" round="all" className="text-title-md font-semibold">
         On-site MD sales: booth info posted
       </ScreenBand>
+      <Card tone="outline" className="flex flex-col gap-gutter-lg">
+        <CardHeader>
+          <CardTitle>Your ticket</CardTitle>
+          <CardDescription>Card · outline</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldSet role="radiogroup">
+            <FieldLegend>What kind of ticket do you have?</FieldLegend>
+            <label className="flex items-center gap-gutter-sm text-body-md"><input type="radio" name="dev-seat" /> Standing</label>
+          </FieldSet>
+          <FieldDescription>Field description</FieldDescription>
+          <FieldError>Field error</FieldError>
+        </CardContent>
+        <Separator />
+        <Tooltip>
+          <TooltipTrigger className="text-label-md font-medium">
+            <StatusDot tone="live" />
+            Alerts on
+          </TooltipTrigger>
+          <TooltipContent>Watching @NOVA9_official for new posts. Last checked 16:02.</TooltipContent>
+        </Tooltip>
+        <CardFooter className="text-body-sm">Card footer</CardFooter>
+      </Card>
+      <ButtonGroup aria-label="Is this the official account?">
+        <Button size="lg">Yes, subscribe</Button>
+        <Button variant="outline">Back to results</Button>
+        <Button variant="outline">Skip for now</Button>
+      </ButtonGroup>
+      <Separator label="or" />
+      <ItemGroup aria-label="Item list">
+        <Item>
+          <ItemMedia>
+            <Avatar src={null} name="NOVA9" />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>NOVA9 (노바나인)</ItemTitle>
+            <ItemDescription>@NOVA9_official</ItemDescription>
+          </ItemContent>
+        </Item>
+        <Item>
+          <SkeletonShape className="size-10 rounded-full" />
+          <ItemContent>
+            <Skeleton lines={2} />
+          </ItemContent>
+        </Item>
+      </ItemGroup>
       <Card className="flex flex-col gap-gutter-md">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
+        <Button variant="outline">Outline</Button>
+        <Button pending pendingText="Searching…">Search</Button>
         <Button variant="secondary" size="sm">Small</Button>
       </Card>
       <Card className="flex flex-wrap gap-gutter-sm">
@@ -41,14 +97,31 @@ export default function DevUiPage() {
         <KoSignChip kind="avoid" ko="방화 방면" />
       </Card>
       <Card className="flex flex-col gap-gutter-sm">
+        <Marker variant="separator">
+          <MarkerContent>Arrived</MarkerContent>
+        </Marker>
         <ChatBubble role="assistant">Is your ticket standing or a reserved seat?</ChatBubble>
         <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
         <ChatBubble role="user">Standing</ChatBubble>
         <ChatBubble role="assistant">
           <TypingIndicator />
         </ChatBubble>
-        <ChatComposer onSend={() => {}} />
+        <ChatComposer onSend={() => {}} placeholder="Ask about the venue…" />
       </Card>
+      <ChoiceItemGroup>
+        {[false, true].map((selected, i) => (
+          <ChoiceItem key={i} selected={selected}>
+            <div className="flex items-start gap-gutter-md p-gutter-md">
+              <ChoiceItemMedia>{i + 1}</ChoiceItemMedia>
+              <ChoiceItemContent>
+                <ChoiceItemTitle>{selected ? "Lockers" : "Restroom"}</ChoiceItemTitle>
+                <ChoiceItemDescription>Next to Gate 3 on the 1st floor</ChoiceItemDescription>
+              </ChoiceItemContent>
+            </div>
+          </ChoiceItem>
+        ))}
+      </ChoiceItemGroup>
+      <Separator />
       <StaffPhraseCard ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
       <StaffPhraseCard trigger="button" ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
       <Card className="flex flex-col gap-gutter-sm">

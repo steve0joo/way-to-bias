@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export function ChatComposer({ onSend }: { onSend: (text: string) => void }) {
+export function ChatComposer({ onSend, placeholder = "Message…" }: { onSend: (text: string) => void; placeholder?: string }) {
   const [text, setText] = useState("");
   return (
     <form
@@ -15,7 +15,7 @@ export function ChatComposer({ onSend }: { onSend: (text: string) => void }) {
     >
       <input
         aria-label="Message"
-        placeholder="Message…"
+        placeholder={placeholder}
         value={text}
         onChange={(e) => setText(e.target.value)}
         className="min-h-touch min-w-0 flex-1 rounded-full border border-outline-variant bg-surface-lowest px-gutter-lg text-body-md text-on-surface placeholder:text-on-surface-variant"

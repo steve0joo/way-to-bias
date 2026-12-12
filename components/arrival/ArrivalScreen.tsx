@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertDetail, CATEGORY_LABEL, hhmm } from "@/components/alerts/AlertBanner";
 import { savedAlerts } from "@/components/alerts/useAlertPolling";
 import { AccountScreen } from "@/components/prep/AccountScreen";
@@ -11,19 +11,31 @@ import { Card } from "@/components/ui/Card";
 import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Marker, MarkerContent } from "@/components/ui/Marker";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/MessageScroller";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { QuickReplies } from "@/components/ui/QuickReplies";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { ArrivalGuideThread, type GuideStatus } from "./ArrivalGuideThread";
 import { Evidence } from "./Evidence";
+import { FollowUp } from "./FollowUp";
+import { NearbyAnswer, RouteToPlace } from "./AgentAction";
 import { VenueMapCard, type MapFocus } from "./VenueMapCard";
 import { NOTICE_CATEGORY_LABEL, pendingNotices, requestNotices, savedNotices } from "./officialNotices";
 import { loadState } from "@/lib/state/storage";
 import { getVenue } from "@/lib/venues";
 import { concertFromPoster, concertKey, matchingEventId, venueForEvent } from "@/lib/venues/concert";
-import type { ConcertContext, PosterReadResult, ApiError, KoText, OfficialNotice, QaAnswer, QaRequest, Subscription, Venue, VenueId } from "@/types/contracts";
+import type { ConcertContext, PosterReadResult, ApiError, KoText, OfficialNotice, Origin, Route, Subscription, Venue, VenueId, AgentMessage, AgentReply, AgentRequest } from "@/types/contracts";
+import { saveProfile } from "./fanProfile";
+import { VisitProfile, useVisit } from "./VisitProfile";
 
 export type ArrivalScreenProps = {
   venueId: VenueId;
@@ -31,22 +43,16 @@ export type ArrivalScreenProps = {
   subscription?: Subscription;
   noticeUrl?: string;
   onSubscribed(sub: Subscription): void;
+  onRoute?(origin: Origin, route: Route): void;
 };
 
-export const SUGGESTED_QUESTIONS = [
-  "Where can I pick up my ticket?",
-  "Where's the nearest restroom?",
-  "Where's the fan club booth?",
-  "Where can I buy MD?",
-  "What MD is sold?",
-  "Is there a locker?",
-];
+const ASK_TOPICS = ["Ticket pickup", "Restrooms and lockers", "Fan club booth", "MD: where to buy and what's sold"];
 
 const HELP_PHRASE: KoText = { ko: "도움이 필요해요. 안내 데스크가 어디예요?", en: "I need help. Where is the information desk?" };
 
 type Reply =
   | { kind: "asking" }
-  | { kind: "answered"; answer: QaAnswer }
+  | { kind: "answered"; answer: AgentReply }
   | { kind: "error"; error: ApiError["error"] };
 
 type Turn = { id: number; question: string; reply: Reply };
@@ -62,20 +68,21 @@ export function ArrivalScreen(props: ArrivalScreenProps) {
   const [fallback] = useState(() => (props.poster ? undefined : savedPoster(props.venueId)));
   const poster = props.poster ?? fallback;
   const concert = concertFromPoster(props.venueId, poster, props.noticeUrl);
-  return <ConcertArrival key={concertKey(concert)} {...props} poster={poster} concert={concert} />;
+  const key = concertKey(concert);
+  return <VisitProfile key={key} visitKey={key} dates={concert.dates}><ConcertArrival {...props} poster={poster} concert={concert} /></VisitProfile>;
 }
 
-function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }: ArrivalScreenProps & { concert: ConcertContext }) {
+function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, onRoute }: ArrivalScreenProps & { concert: ConcertContext }) {
   const key = concertKey(concert);
   const data = getVenue(venueId);
   const eventId = data && matchingEventId(data, concert);
   const venue = data && venueForEvent(data, eventId);
+  const { fan, updateFan } = useVisit(key);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [nextTurnId, setNextTurnId] = useState(0);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = () => setSheet(null);
   const [guideStatus, setGuideStatus] = useState<GuideStatus>("loading");
-  const endRef = useRef<HTMLDivElement>(null);
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
   const [alertPosts] = useState(() => alerts.map((a) => a.post));
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(key));
@@ -97,10 +104,6 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
     setSheet("map");
   };
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: "end" });
-  }, [turns, guideStatus]);
-
   function refreshNotices() {
     setNoticesLoading(true);
     requestNotices(concert)
@@ -120,14 +123,24 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   async function answerTurn(id: number, q: string) {
     const setReply = (reply: Reply) => setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, reply } : t)));
     setReply({ kind: "asking" });
-    const body: QaRequest = {
+    const history: AgentMessage[] = turns.flatMap(t => [
+      { role: "fan" as const, text: t.question },
+      ...(t.reply.kind === "answered" ? [{ role: "agent" as const, text: t.reply.answer.text }] : []),
+    ]);
+    const body: AgentRequest = {
       ...concert,
-      question: q,
+      messages: [...history, { role: "fan", text: q }],
+      fan,
+      phase: "arrived",
       officialPosts: alerts.map((a) => a.post).slice(0, 20),
       ...(notices.length > 0 && { officialNotices: notices }),
     };
     try {
-      setReply({ kind: "answered", answer: await fetchApi<QaAnswer>("/api/qa", { method: "POST", body }) });
+      const answer = await fetchApi<AgentReply>("/api/agent", { method: "POST", body });
+      updateFan(answer.fan);
+      saveProfile(key, answer.fan);
+      if (answer.foundNotices.length) setNotices(prev => [...answer.foundNotices, ...prev.filter(n => !answer.foundNotices.some(f => f.id === n.id))].slice(0,10));
+      setReply({ kind: "answered", answer });
     } catch (e) {
       const error = e instanceof ApiRequestError ? e.error : { code: "INTERNAL" as const, messageEn: "Something went wrong. Please try again.", retryable: true };
       setReply({ kind: "error", error });
@@ -135,55 +148,79 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   }
 
   return (
-    <div className="flex min-h-full flex-col">
-      <div role="log" aria-label="Arrival chat" className="flex flex-1 flex-col gap-gutter-sm px-page-margin py-gutter-md">
-        <ChatBubble role="assistant">
-          <p className="font-medium">You&apos;re at {venue ? venue.name.en : "the venue"}</p>
-          {(concert.artist || concert.eventTitle) && (
-            <p className="text-body-sm text-on-surface-variant">
-              {[concert.eventTitle || concert.artist, concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
-            </p>
-          )}
-        </ChatBubble>
-        <ArrivalGuideThread
-          venueId={venueId}
-          poster={poster}
-          notices={notices}
-          posts={alertPosts}
-          noticeUrl={concert.noticeUrl}
-          onShowOnMap={showOnMap}
-          onStatus={setGuideStatus}
-        />
-        {turns.map((turn) => (
-          <Fragment key={turn.id}>
-            <ChatBubble role="user">{turn.question}</ChatBubble>
-            <ChatBubble role="assistant">
-              {turn.reply.kind === "asking" && <TypingIndicator />}
-              {turn.reply.kind === "error" && (
-                <ErrorState
-                  message={turn.reply.error.messageEn}
-                  staffPhrase={turn.reply.error.staffPhrase ?? HELP_PHRASE}
-                  onRetry={() => void answerTurn(turn.id, turn.question)}
+    <div className="flex h-full min-h-0 flex-col">
+      <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+        <MessageScroller className="flex-1">
+          <MessageScrollerViewport>
+            <MessageScrollerContent aria-label="Arrival chat" className="gap-gutter-sm px-page-margin py-gutter-md">
+              <MessageScrollerItem>
+                <Marker variant="separator">
+                  <MarkerContent>Arrived</MarkerContent>
+                </Marker>
+              </MessageScrollerItem>
+              <MessageScrollerItem>
+                <ChatBubble role="assistant">
+                  <p className="font-medium">You&apos;re at {venue ? venue.name.en : "the venue"}</p>
+                  {(concert.artist || concert.eventTitle) && (
+                    <p className="text-body-sm text-on-surface-variant">
+                      {[concert.eventTitle || concert.artist, concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </ChatBubble>
+              </MessageScrollerItem>
+              <MessageScrollerItem className="flex flex-col gap-gutter-sm">
+                <ArrivalGuideThread
+                  venueId={venueId}
+                  poster={poster}
+                  notices={notices}
+                  posts={alertPosts}
+                  noticeUrl={concert.noticeUrl}
+                  onShowOnMap={showOnMap}
+                  onStatus={setGuideStatus}
                 />
+              </MessageScrollerItem>
+              {guideStatus === "done" && (
+                <MessageScrollerItem>
+                  <ChatBubble role="assistant">
+                    <p>Anything else? Type your question below. I can help with:</p>
+                    <ul className="mt-gutter-xs list-disc pl-gutter-lg">
+                      {ASK_TOPICS.map((topic) => (
+                        <li key={topic}>{topic}</li>
+                      ))}
+                    </ul>
+                  </ChatBubble>
+                </MessageScrollerItem>
               )}
-              {turn.reply.kind === "answered" && <Answer answer={turn.reply.answer} venue={venue} onShowOnMap={showOnMap} />}
-            </ChatBubble>
-          </Fragment>
-        ))}
-        {guideStatus === "done" && (
-          <QuickReplies label="Suggested questions" options={SUGGESTED_QUESTIONS.map((q) => ({ label: q, onSelect: () => ask(q) }))} />
-        )}
-      </div>
+              {turns.map((turn) => (
+                <MessageScrollerItem key={turn.id} messageId={`turn-${turn.id}`} scrollAnchor className="flex flex-col gap-gutter-sm">
+                  <ChatBubble role="user">{turn.question}</ChatBubble>
+                  <ChatBubble role="assistant">
+                    {turn.reply.kind === "asking" && <TypingIndicator />}
+                    {turn.reply.kind === "error" && (
+                      <ErrorState
+                        message={turn.reply.error.messageEn}
+                        staffPhrase={turn.reply.error.staffPhrase ?? HELP_PHRASE}
+                        onRetry={() => void answerTurn(turn.id, turn.question)}
+                      />
+                    )}
+                    {turn.reply.kind === "answered" && <AgentAnswer answer={turn.reply.answer} venue={venue} dates={concert.dates} onShowOnMap={showOnMap} onFollowUp={ask} onRoute={onRoute} />}
+                  </ChatBubble>
+                </MessageScrollerItem>
+              ))}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
 
-      <div className="sticky bottom-0 flex flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
+      <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
         <div className="grid grid-cols-3 gap-gutter-xs">
           <Button variant="secondary" size="sm" onClick={() => setSheet("map")}>Map</Button>
           <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}>Notices</Button>
           <Button variant="secondary" size="sm" onClick={() => setSheet("alerts")}>Alerts</Button>
         </div>
-        <ChatComposer onSend={ask} />
+        <ChatComposer onSend={ask} placeholder="Ask about the venue…" />
       </div>
-      <div ref={endRef} />
 
       <BottomSheet open={sheet === "map"} onClose={closeSheet} title="Venue map">
         <VenueMapCard venueId={venueId} eventId={eventId} focus={mapFocus} />
@@ -202,7 +239,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
                 <span className="flex-1 text-body-md text-on-surface">{n.title}</span>
               </a>
             ))}
-          <Button variant="secondary" disabled={noticesLoading} onClick={refreshNotices}>
+          <Button variant="secondary" pending={noticesLoading} pendingText="Refreshing…" onClick={refreshNotices}>
             Refresh notices
           </Button>
         </div>
@@ -242,12 +279,34 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   );
 }
 
-function Answer({ answer, venue, onShowOnMap }: { answer: QaAnswer; venue?: Venue; onShowOnMap(facilityId: string): void }) {
+function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }: { answer: AgentReply; venue?: Venue; dates?: string[]; onShowOnMap(facilityId: string): void; onFollowUp(question: string): void; onRoute?(origin: Origin, route: Route): void }) {
+  if (answer.status === "capabilities") {
+    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+  }
+  if (answer.status === "scope") {
+    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+  }
+  if (answer.action === "nearby" && venue) {
+    return <NearbyAnswer venue={venue} kind={answer.query ?? "other"} onShowOnMap={onShowOnMap} />;
+  }
+  if (answer.action === "change_start" && venue) {
+    return (
+      <div className="flex flex-col gap-gutter-sm">
+        <p className="text-body-md text-on-surface">{answer.text}</p>
+        <RouteToPlace venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-gutter-sm">
-      {answer.grounded ? (
+      {answer.ask ? (
         <>
-          <p className="text-body-md text-on-surface">{answer.answerEn}</p>
+          <p className="text-body-md text-on-surface">{answer.text}</p>
+          <FollowUp ask={answer.ask} dates={dates} answer={(_change, label) => onFollowUp(label)} />
+        </>
+      ) : answer.grounded ? (
+        <>
+          <p className="text-body-md text-on-surface">{answer.text}</p>
           {answer.citations.map((c) => (
             <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} onShowOnMap={onShowOnMap} />
           ))}
@@ -258,7 +317,7 @@ function Answer({ answer, venue, onShowOnMap }: { answer: QaAnswer; venue?: Venu
           <StaffPhraseCard {...(answer.staffPhrase ?? HELP_PHRASE)} />
         </>
       )}
-      {answer.noticeStatus === "unavailable" && <p className="text-body-sm text-on-surface-variant">Couldn&apos;t read the ticket page.</p>}
+      {answer.status === "unavailable" && <p className="text-body-sm text-on-surface-variant">Some sources were unavailable.</p>}
     </div>
   );
 }

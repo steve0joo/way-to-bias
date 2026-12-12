@@ -281,6 +281,16 @@ describe("실시간 도착으로 방면 확인", () => {
     expect(result.platform.avoid).toEqual([]);
   });
 
+  it("근거 문장의 타는 역 이름은 역 정보의 영어 이름을 쓴다", async () => {
+    const fetchArrivals = vi.fn(async () => ({
+      errorMessage: { status: 200, code: "INFO-000" },
+      realtimeArrivalList: [{ subwayId: "1002", updnLine: "내선", trainLineNm: "성수행 - 합정방면" }],
+    }));
+    const ride: RideQuery = { lineName: "2호선", from: "홍대입구", to: "신도림", next: "합정", expressOnly: false };
+    const result = await createTargetResolver(fakeDeps({ fetchArrivals }))(ride, WEEKDAY);
+    expect(result.platform.evidenceEn).toContain("Live arrivals at 홍대입구 Hongik Univ. show trains toward");
+  });
+
   it("타는 역 이름에서 괄호 부기와 '역'을 떼고 부른다", async () => {
     const fetchArrivals = vi.fn(async () => arrivalsRaw("마천행 - 종로3가방면"));
     await createTargetResolver({ fetchArrivals })({ ...RIDE, from: "광화문역(세종문화회관)" }, WEEKDAY);

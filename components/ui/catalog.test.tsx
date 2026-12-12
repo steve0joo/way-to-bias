@@ -12,6 +12,9 @@ import { SignComparisonCard } from "./SignComparisonCard";
 import { UploadDropzone } from "./UploadDropzone";
 import { AppHeader } from "./AppHeader";
 import { ChatBubble } from "./ChatBubble";
+import { Marker, MarkerContent } from "./Marker";
+import { ChoiceItem, ChoiceItemMedia } from "./ChoiceItem";
+import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "./MessageScroller";
 import { ChatComposer } from "./ChatComposer";
 import { QuickReplies } from "./QuickReplies";
 import { TypingIndicator } from "./TypingIndicator";
@@ -91,13 +94,67 @@ describe("범위 안 부품", () => {
 });
 
 describe("범위 밖 부품 (사용자 요청)", () => {
-  it("ChatBubble roles", () => {
-    render(<ChatBubble role="user">hi</ChatBubble>);
-    expect(screen.getByText("hi").closest("[data-role]")?.getAttribute("data-role")).toBe("user");
+  it("ChatBubble lays out a guide message with an avatar and a fan message without one", () => {
+    render(
+      <>
+        <ChatBubble role="assistant">hello</ChatBubble>
+        <ChatBubble role="user">hi</ChatBubble>
+      </>,
+    );
+    const [guide, fan] = screen.getAllByTestId("chat-turn");
+    expect(guide.getAttribute("data-role")).toBe("assistant");
+    expect(guide.getAttribute("data-align")).toBe("start");
+    expect(guide.querySelector("[data-slot=message-avatar]")).toBeTruthy();
+    expect(guide.querySelector("[data-slot=bubble]")?.getAttribute("data-variant")).toBe("muted");
+    expect(fan.getAttribute("data-align")).toBe("end");
+    expect(fan.querySelector("[data-slot=message-avatar]")).toBeNull();
+    expect(fan.querySelector("[data-slot=bubble]")?.getAttribute("data-variant")).toBe("default");
   });
   it("ChatBubble holds block content such as evidence cards", () => {
     render(<ChatBubble role="assistant"><div>evidence card</div></ChatBubble>);
-    expect(screen.getByText("evidence card").parentElement?.tagName).toBe("DIV");
+    expect(screen.getByText("evidence card").parentElement?.getAttribute("data-slot")).toBe("bubble-content");
+  });
+  it("Item tells a chosen row from the others", () => {
+    render(
+      <>
+        <ChoiceItem><ChoiceItemMedia>1</ChoiceItemMedia></ChoiceItem>
+        <ChoiceItem selected><ChoiceItemMedia>2</ChoiceItemMedia></ChoiceItem>
+      </>,
+    );
+    const [idle, chosen] = screen.getAllByText(/^[12]$/).map((n) => n.closest("[data-slot=item]") as HTMLElement);
+    expect(idle.getAttribute("data-state")).toBe("idle");
+    expect(chosen.getAttribute("data-state")).toBe("selected");
+    expect(chosen.className).toContain("border-primary");
+    expect(idle.className).not.toContain("border-primary");
+  });
+  it("Marker draws a labelled separator", () => {
+    render(
+      <Marker variant="separator">
+        <MarkerContent>Arrived</MarkerContent>
+      </Marker>,
+    );
+    const marker = screen.getByText("Arrived").closest("[data-slot=marker]");
+    expect(marker?.getAttribute("data-variant")).toBe("separator");
+  });
+  it("MessageScroller gives the thread its own scrolling region and an end button", () => {
+    render(
+      <MessageScrollerProvider>
+        <MessageScroller>
+          <MessageScrollerViewport>
+            <MessageScrollerContent aria-label="Chat">
+              <MessageScrollerItem>row</MessageScrollerItem>
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>,
+    );
+    expect(screen.getByRole("region", { name: "Messages" }).contains(screen.getByRole("log", { name: "Chat" }))).toBe(true);
+    expect(screen.getByText("row")).toBeTruthy();
+  });
+  it("ChatComposer can hint what to type", () => {
+    render(<ChatComposer onSend={vi.fn()} placeholder="Ask about MD…" />);
+    expect(screen.getByLabelText("Message").getAttribute("placeholder")).toBe("Ask about MD…");
   });
   it("QuickReplies calls the chosen option", () => {
     const onYes = vi.fn();

@@ -57,6 +57,11 @@ afterEach(() => {
   savedAlerts.mockReset();
 });
 
+const askByTyping = (question: string) => {
+  fireEvent.change(screen.getByLabelText("Message"), { target: { value: question } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+};
+
 const renderScreen = (over: Partial<Parameters<typeof ArrivalScreen>[0]> = {}) => {
   savedAlerts.mockReturnValue([alert]);
   const props = { venueId: "kspo-dome" as const, subscription, onSubscribed: vi.fn(), ...over };
@@ -72,14 +77,42 @@ describe("ArrivalScreen", () => {
     expect(screen.getAllByTestId("chat-turn")[0].getAttribute("data-role")).toBe("assistant");
   });
 
-  it("holds back the suggested questions while the guide waits for an answer", () => {
+  it("scrolls the messages on their own and keeps the composer outside them", () => {
+    renderScreen();
+    const viewport = screen.getByRole("region", { name: "Messages" });
+    expect(viewport.contains(screen.getByRole("log", { name: "Arrival chat" }))).toBe(true);
+    expect(viewport.contains(screen.getByLabelText("Message"))).toBe(false);
+    expect(viewport.contains(screen.getByRole("button", { name: "Map" }))).toBe(false);
+  });
+
+  it("opens the thread with an Arrived marker above the greeting", () => {
+    renderScreen();
+    const marker = screen.getByText("Arrived").closest("[data-slot=marker]") as HTMLElement;
+    expect(marker.getAttribute("data-variant")).toBe("separator");
+    expect(Boolean(marker.compareDocumentPosition(screen.getByText(/You're at KSPO DOME/)) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it("tells the fan what they can ask instead of offering question buttons", () => {
+    renderScreen();
+    const hint = screen.getByText("Anything else? Type your question below. I can help with:").closest("[data-testid=chat-turn]") as HTMLElement;
+    expect(hint.getAttribute("data-role")).toBe("assistant");
+    for (const topic of ["Ticket pickup", "Restrooms and lockers", "Fan club booth", "MD: where to buy and what's sold"]) {
+      expect(hint.textContent).toContain(topic);
+    }
+    expect(screen.queryByRole("group", { name: "Suggested questions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Is there a locker?" })).toBeNull();
+    expect(screen.getByLabelText("Message").getAttribute("placeholder")).toBe("Ask about the venue…");
+  });
+
+  it("holds back the hint while the guide waits for an answer", () => {
     guideState.status = "asking";
     renderScreen();
-    expect(screen.queryByRole("button", { name: "Is there a locker?" })).toBeNull();
+    expect(screen.queryByText("Anything else? Type your question below. I can help with:")).toBeNull();
     expect(screen.getByLabelText("Message")).toBeTruthy();
   });
 
   it("keeps the venue map out of the chat until the fan opens it", () => {
+    fetchApi.mockReturnValue(new Promise(() => {}));
     renderScreen();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Venue map" })).toBeNull();
@@ -90,7 +123,7 @@ describe("ArrivalScreen", () => {
   it("asks a suggested question with the posts and notice URL", async () => {
     fetchApi.mockResolvedValue(grounded);
     renderScreen({ noticeUrl: "https://nol.yanolja.com/ticket/products/1" });
-    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    askByTyping("Where's the nearest restroom?");
     await screen.findByText(grounded.answerEn);
     expect(fetchApi).toHaveBeenCalledWith("/api/qa", {
       method: "POST",
@@ -120,7 +153,7 @@ describe("ArrivalScreen", () => {
   it("opens the venue map at the place a venue citation names", async () => {
     fetchApi.mockResolvedValueOnce(grounded).mockResolvedValue({ venueId: "kspo-dome", center: { lat: 37.5, lng: 127.1 }, pins: [], missing: [] });
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    askByTyping("Where's the nearest restroom?");
     await screen.findByText(grounded.answerEn);
     expect(screen.getAllByRole("button", { name: "Show on map" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Show on map" }));
@@ -132,7 +165,7 @@ describe("ArrivalScreen", () => {
   it("shows the staff phrase when there is no grounded answer", async () => {
     fetchApi.mockResolvedValue(ungrounded);
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Is there a locker?" }));
+    askByTyping("Is there a locker?");
     await screen.findByText("I don't have that in the venue info. Show this to staff:");
     expect(screen.getByText(ungrounded.staffPhrase.ko)).toBeTruthy();
   });
@@ -140,7 +173,7 @@ describe("ArrivalScreen", () => {
   it("says when the ticket page couldn't be read", async () => {
     fetchApi.mockResolvedValue({ ...grounded, noticeStatus: "unavailable" });
     renderScreen({ noticeUrl: "https://nol.yanolja.com/ticket/products/1" });
-    fireEvent.click(screen.getByRole("button", { name: "Where can I buy MD?" }));
+    askByTyping("Where can I buy MD?");
     await screen.findByText("Couldn't read the ticket page.");
   });
 
@@ -148,7 +181,7 @@ describe("ArrivalScreen", () => {
     fetchApi.mockRejectedValueOnce(new ApiRequestError({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't answer right now.", retryable: true }, 504));
     fetchApi.mockResolvedValueOnce(grounded);
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Where's the fan club booth?" }));
+    askByTyping("Where's the fan club booth?");
     await screen.findByText("Couldn't answer right now.");
     expect(screen.getByText("도움이 필요해요. 안내 데스크가 어디예요?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -158,12 +191,12 @@ describe("ArrivalScreen", () => {
   it("keeps each question and its answer in the chat thread in order", async () => {
     fetchApi.mockResolvedValueOnce(grounded).mockResolvedValueOnce(ungrounded);
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    askByTyping("Where's the nearest restroom?");
     await screen.findByText(grounded.answerEn);
-    fireEvent.click(screen.getByRole("button", { name: "Is there a locker?" }));
+    askByTyping("Is there a locker?");
     await screen.findByText("I don't have that in the venue info. Show this to staff:");
     const bubbles = screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"));
-    expect(bubbles).toEqual(["assistant", "user", "assistant", "user", "assistant"]);
+    expect(bubbles).toEqual(["assistant", "assistant", "user", "assistant", "user", "assistant"]);
     const thread = screen.getByRole("log", { name: "Arrival chat" });
     expect(thread.textContent).toMatch(/Where's the nearest restroom\?.*restroom on the left of Exit 3.*Is there a locker\?.*Show this to staff/s);
   });
@@ -184,12 +217,12 @@ describe("ArrivalScreen", () => {
     fetchApi.mockRejectedValueOnce(new ApiRequestError({ code: "UPSTREAM_TIMEOUT", messageEn: "Couldn't answer right now.", retryable: true }, 504));
     fetchApi.mockResolvedValueOnce(grounded);
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Where's the fan club booth?" }));
+    askByTyping("Where's the fan club booth?");
     await screen.findByText("Couldn't answer right now.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByText(grounded.answerEn);
     expect(screen.queryByText("Couldn't answer right now.")).toBeNull();
-    expect(screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"))).toEqual(["assistant", "user", "assistant"]);
+    expect(screen.getAllByTestId("chat-turn").map((el) => el.getAttribute("data-role"))).toEqual(["assistant", "assistant", "user", "assistant"]);
   });
 
   it("lists received alerts in the Alerts sheet", () => {
@@ -234,7 +267,7 @@ describe("ArrivalScreen official notices", () => {
     expect(screen.getByRole("link", { name: /NOVA9 Entry Guide/ }).getAttribute("href")).toBe(saved[0].url);
     expect(screen.getByText("Entry")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByRole("button", { name: "Where's the nearest restroom?" }));
+    askByTyping("Where's the nearest restroom?");
     await screen.findByText("They check ID.");
     expect(fetchApi.mock.calls[0][1].body.officialNotices).toEqual(saved);
     expect(screen.getByText("Official notice")).toBeTruthy();

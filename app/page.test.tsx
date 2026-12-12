@@ -9,7 +9,7 @@ import type { PosterScreenProps } from "@/components/prep/PosterScreen";
 import posterMock from "@/mocks/poster.matched.json";
 import routeMock from "@/mocks/route.gwanghwamun-kspo.json";
 import type { PosterReadResult, Route, Subscription } from "@/types/contracts";
-import { saveState } from "@/lib/state/storage";
+import { TAB_KEY, saveState } from "@/lib/state/storage";
 import { getVenue } from "@/lib/venues";
 import Home from "./page";
 
@@ -88,7 +88,10 @@ vi.mock("@/components/alerts/AlertBanner", () => ({
   ),
 }));
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 afterEach(cleanup);
 
 async function goTo(...buttons: string[]) {
@@ -142,12 +145,26 @@ describe("Home app shell", () => {
     expect(screen.getByText("subscription @NOVA9_official")).toBeTruthy();
   });
 
-  it("keeps the arrival screen after rendering again with the same localStorage", async () => {
+  it("keeps the arrival screen after rendering again in the same tab", async () => {
     await goTo("confirm", "skip", "route", "arrived");
     cleanup();
     render(<Home />);
     expect(await screen.findByRole("heading", { name: "Arrival" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Poster" })).toBeNull();
+  });
+
+  it("starts from the poster screen in a new tab and keeps only the presenter settings", async () => {
+    await goTo("confirm", "subscribe", "route", "arrived");
+    localStorage.setItem("choiae.fan.v2:nova9", "{}");
+    localStorage.setItem("choiae.demo.v1", JSON.stringify({ simSegmentSec: 12, alertPollSec: 30 }));
+    cleanup();
+    sessionStorage.clear();
+    render(<Home />);
+    expect(await screen.findByRole("heading", { name: "Poster" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Arrival" })).toBeNull();
+    expect(screen.queryByText(/AlertBanner/)).toBeNull();
+    expect(localStorage.getItem("choiae.fan.v2:nova9")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("choiae.demo.v1") ?? "null")).toEqual({ simSegmentSec: 12, alertPollSec: 30 });
   });
 
   it("shows no AlertBanner before subscribing and pins it on top with 60 second polling after", async () => {
@@ -169,6 +186,7 @@ describe("Home app shell", () => {
   });
 
   it("switch route 0 follows the bus route from its first step and switching again returns to the subway route", async () => {
+    sessionStorage.setItem(TAB_KEY, "true");
     saveState(localStorage, { phase: "navigate", venueId: "kspo-dome", origin: route.origin, route, stepIndex: 2, mode: "gps" });
     render(<Home />);
     expect(await screen.findByText("Step 3 of 10")).toBeTruthy();
@@ -190,6 +208,13 @@ describe("Home app shell", () => {
     expect(main.classList.contains("flex-1")).toBe(true);
     expect(main.classList.contains("min-h-0")).toBe(true);
     expect(main.classList.contains("px-page-margin")).toBe(false);
+  });
+
+  it("fits the arrival chat into the viewport so its composer sits at the bottom", async () => {
+    await goTo("confirm", "skip", "route", "arrived");
+    const main = screen.getByRole("main");
+    expect(main.parentElement?.classList.contains("h-(--frame-height)")).toBe(true);
+    expect(main.classList.contains("min-h-0")).toBe(true);
   });
 
   it("keeps page margins and page scrolling on the other screens", async () => {

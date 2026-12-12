@@ -34,7 +34,8 @@ export async function readTicketPage(page: NoticePage, venues: VenueList, call: 
     schema: POSTER_SCHEMA as unknown as Record<string, unknown>,
     effort: "low",
   });
-  return toResult(t, venues, "ticket");
+  const result = toResult(t, venues, "ticket");
+  return page.posterImageUrl ? { ...result, posterImageUrl: page.posterImageUrl } : result;
 }
 
 function toResult(t: PosterTranscript, venues: VenueList, source: Source): PosterReadResult {

@@ -47,16 +47,21 @@ describe("AlertBanner", () => {
     expect(useAlertPolling).toHaveBeenCalledWith(subscription, { intervalMs: 30_000 });
   });
 
-  it("shows the watched account and the last check time when there is nothing new", () => {
+  it("shows a small Alerts on indicator that explains the watched account and last check on tap", () => {
     useAlertPolling.mockReturnValue(polling());
     render(<AlertBanner subscription={subscription} />);
-    expect(screen.getByText("Watching @NOVA9_official · checked 16:02")).toBeTruthy();
+    const indicator = screen.getByRole("button", { name: "Alerts on" });
+    expect(indicator.querySelector('[data-slot="status-dot"]')).not.toBeNull();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.click(indicator);
+    expect(screen.getByRole("tooltip").textContent).toBe("Watching @NOVA9_official for new posts. Last checked 16:02.");
   });
 
-  it("shows Watching before the first check", () => {
+  it("leaves the check time out before the first check", () => {
     useAlertPolling.mockReturnValue(polling({ checkedAt: null }));
     render(<AlertBanner subscription={subscription} />);
-    expect(screen.getByText("Watching @NOVA9_official")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Alerts on" }));
+    expect(screen.getByRole("tooltip").textContent).toBe("Watching @NOVA9_official for new posts.");
   });
 
   it("shows a new alert and opens its quote, summary and link", () => {
@@ -178,7 +183,8 @@ describe("AlertBanner", () => {
     const p = polling({ status: "paused" });
     useAlertPolling.mockReturnValue(p);
     render(<AlertBanner subscription={subscription} />);
-    expect(screen.getByText("Alerts paused")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Alerts paused" }));
+    expect(screen.getByRole("tooltip").textContent).toBe("Couldn't check @NOVA9_official. Tap Retry to try again.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(p.retry).toHaveBeenCalled();
   });

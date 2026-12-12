@@ -3,12 +3,13 @@ import { initialState } from "./reducer";
 
 export const STATE_KEY = "choiae.state.v1";
 export const DEMO_KEY = "choiae.demo.v1";
+export const TAB_KEY = "choiae.tab.v1";
 
 export type DemoSettings = { simSegmentSec: 3 | 6 | 12; alertPollSec: 30 | 60 };
 
 export const defaultDemoSettings: DemoSettings = { simSegmentSec: 6, alertPollSec: 60 };
 
-const PHASES: readonly AppPhase[] = ["poster", "account", "origin", "navigate", "arrived"];
+const PHASES: readonly AppPhase[] = ["poster", "account", "origin", "navigate", "arrived", "route_complete"];
 const SIM_SEGMENT_SECS: readonly DemoSettings["simSegmentSec"][] = [3, 6, 12];
 const ALERT_POLL_SECS: readonly DemoSettings["alertPollSec"][] = [30, 60];
 
@@ -44,6 +45,7 @@ export function loadState(storage: Storage): AppState {
     if (!state.venueId) return initialState;
     return { ...state, phase: "origin", origin: undefined, route: undefined, stepIndex: 0 };
   }
+  if (state.phase === "route_complete" && !state.route?.destination) return initialState;
   return state;
 }
 
@@ -71,4 +73,10 @@ export function clearAppStorage(storage: Storage): void {
     (key): key is string => key !== null && key !== DEMO_KEY,
   );
   for (const key of keys) storage.removeItem(key);
+}
+
+export function clearAppStorageOnNewTab(session: Storage, local: Storage): void {
+  if (readJson(session, TAB_KEY) === true) return;
+  clearAppStorage(local);
+  writeJson(session, TAB_KEY, true);
 }
