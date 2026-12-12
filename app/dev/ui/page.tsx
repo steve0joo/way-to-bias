@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldDescription, FieldError, FieldLegend, FieldSet } from "@/components/ui/Field";
 import { Separator } from "@/components/ui/Separator";
+import { StatusDot, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
 import { Avatar } from "@/components/ui/Avatar";
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/Item";
 import { Skeleton, SkeletonShape } from "@/components/ui/Skeleton";
@@ -49,6 +50,13 @@ export default function DevUiPage() {
           <FieldError>Field error</FieldError>
         </CardContent>
         <Separator />
+        <Tooltip>
+          <TooltipTrigger className="text-label-md font-medium">
+            <StatusDot tone="live" />
+            Alerts on
+          </TooltipTrigger>
+          <TooltipContent>Watching @NOVA9_official for new posts. Last checked 16:02.</TooltipContent>
+        </Tooltip>
         <CardFooter className="text-body-sm">Card footer</CardFooter>
       </Card>
       <Separator label="or" />

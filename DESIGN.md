@@ -52,6 +52,7 @@
 | `Card` | 내용 묶음. shadcn 슬롯 `CardHeader`·`CardTitle`(`as`로 `p`도 가능)·`CardDescription`·`CardContent`·`CardFooter`. 흰 바탕 화면에서 영역을 나눌 때는 `tone="outline"` (ADR-039) | 클릭 대상 전체 카드는 아직 없다 (필요하면 요청) |
 | `Field` | 질문 묶음 `FieldSet`+`FieldLegend`(라디오 묶음은 `role="radiogroup"`), 입력칸 아래 도움말 `FieldDescription`, 오류 `FieldError`(비면 그리지 않음) (ADR-039) | 입력칸 자체 (→ `Input`) |
 | `Separator` | 카드 안 영역 사이 가는 선, `label`을 주면 "or" 같은 짧은 말을 가운데 둔다. 기본은 장식(`aria-hidden`) (ADR-039) | 큰 영역 구분 (→ `Card`, `ScreenBand`) |
+| `Tooltip` | 작은 상태 표시나 아이콘에 붙는 짧은 설명. `TooltipTrigger`를 누르거나 마우스를 올리거나 키보드로 오면 `TooltipContent`가 열린다. 상태 점은 `StatusDot`(`live` 초록, `off` 회색) (ADR-040) | 누를 것이 들어가는 내용 (→ `BottomSheet`), 꼭 읽어야 하는 안내 (→ `Alert`) |
 | `Item` | 줄로 나뉜 목록. `ItemGroup`(이름 붙은 `ul`, 테두리와 줄 사이 선) 안에 `Item`(`li`)과 `ItemMedia`·`ItemContent`·`ItemTitle`·`ItemDescription`·`ItemActions`. 줄 전체를 누르게 하려면 `Item interactive`에 주 동작 하나만 `itemTargetClass`(줄 전체로 늘린 버튼·링크)를 주고, 그 줄 안의 다른 링크는 `itemOverTargetClass`로 위에 올린다. 호버·누름·키보드 초점이 줄 전체에 보이고 `itemChevronClass` 화살표가 조금 움직인다 (ADR-039) | 한 덩어리 내용 (→ `Card`) |
 | `Avatar` | 프로필 사진. 없거나 못 불러오면 이름 첫 글자 (ADR-039) | 사진 내용이 뜻을 갖는 그림 |
 | `KoSignChip` | ✓ 찾을 표지 / ✕ 아닌 표지 (한국어 크게 + 영어 작게). 사진에서 읽은 글자처럼 영어 뜻이 없으면 `en`을 빼고 한국어만 보인다 | 일반 라벨 (→ `Badge`) |
