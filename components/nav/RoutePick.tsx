@@ -136,6 +136,7 @@ export function RoutePick({
   onSee,
   onChangeOrigin,
   onSwitchRoute,
+  onBack,
 }: {
   route: Route;
   order?: readonly string[];
@@ -143,6 +144,7 @@ export function RoutePick({
   onSee(): void;
   onChangeOrigin(): void;
   onSwitchRoute(index: number): void;
+  onBack?(): void;
 }) {
   const name = useId();
   return (
@@ -150,9 +152,16 @@ export function RoutePick({
       <ScreenBand className="flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
           <DisplayTitle>Pick your route</DisplayTitle>
-          <Button variant="outline" size="sm" className="shrink-0" onClick={() => onChangeOrigin()}>
-            Change start
-          </Button>
+          <div className="flex shrink-0 gap-gutter-sm">
+            {onBack && (
+              <Button variant="outline" size="sm" onClick={() => onBack()}>
+                Back
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => onChangeOrigin()}>
+              Change start
+            </Button>
+          </div>
         </div>
         <ol aria-label="Trip" className="flex flex-wrap items-center gap-x-gutter-sm gap-y-gutter-xs text-body-md font-semibold">
           <li className="flex min-w-0 items-center gap-gutter-xs">
