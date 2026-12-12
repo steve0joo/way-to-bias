@@ -24,7 +24,6 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
-import { ArrivalGuideThread, type GuideStatus } from "./ArrivalGuideThread";
 import { Evidence } from "./Evidence";
 import { FollowUp } from "./FollowUp";
 import { NearbyAnswer, RouteToPlace } from "./AgentAction";
@@ -45,8 +44,6 @@ export type ArrivalScreenProps = {
   onSubscribed(sub: Subscription): void;
   onRoute?(origin: Origin, route: Route): void;
 };
-
-const ASK_TOPICS = ["Ticket pickup", "Restrooms and lockers", "Fan club booth", "MD: where to buy and what's sold"];
 
 const HELP_PHRASE: KoText = { ko: "도움이 필요해요. 안내 데스크가 어디예요?", en: "I need help. Where is the information desk?" };
 
@@ -82,9 +79,10 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
   const [nextTurnId, setNextTurnId] = useState(0);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = () => setSheet(null);
-  const [guideStatus, setGuideStatus] = useState<GuideStatus>("loading");
+  const entryQuestion = fan.seat === "standing" ? "Where should I line up for standing entry?"
+    : fan.seat === "reserved" ? "Which entrance should I use for my reserved seat?"
+    : "How do I enter the venue?";
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
-  const [alertPosts] = useState(() => alerts.map((a) => a.post));
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(key));
   const [initialSearch] = useState(() => pendingNotices(key));
   const [noticesLoading, setNoticesLoading] = useState(Boolean(initialSearch));
@@ -176,29 +174,18 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
                       {[concert.eventTitle || concert.artist, concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
                     </p>
                   )}
+                  <p className="mt-gutter-sm">Hello! If you have any questions regarding the performance venue, please feel free to ask.</p>
                 </ChatBubble>
               </MessageScrollerItem>
-              <MessageScrollerItem className="flex flex-col gap-gutter-sm">
-                <ArrivalGuideThread
-                  venueId={venueId}
-                  poster={poster}
-                  notices={notices}
-                  posts={alertPosts}
-                  noticeUrl={concert.noticeUrl}
-                  onShowOnMap={showOnMap}
-                  onStatus={setGuideStatus}
-                />
-              </MessageScrollerItem>
-              {guideStatus === "done" && (
+              {turns.length === 0 && (
                 <MessageScrollerItem>
-                  <ChatBubble role="assistant">
-                    <p>Anything else? Type your question below. I can help with:</p>
-                    <ul className="mt-gutter-xs list-disc pl-gutter-lg">
-                      {ASK_TOPICS.map((topic) => (
-                        <li key={topic}>{topic}</li>
-                      ))}
-                    </ul>
-                  </ChatBubble>
+                  <div role="group" aria-label="Suggested questions" className="flex flex-wrap gap-gutter-xs">
+                    <Button variant="outline" size="sm" onClick={() => ask(entryQuestion)}>
+                      {fan.seat === "standing" ? "Entry line" : "Entrance"}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => ask("Where can I buy merch and what's available?")}>Merch</Button>
+                    <Button variant="outline" size="sm" onClick={() => ask("Where is the nearest restroom?")}>Restrooms</Button>
+                  </div>
                 </MessageScrollerItem>
               )}
               {turns.map((turn) => (
