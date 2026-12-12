@@ -793,7 +793,7 @@ export type Route = {
 |---|---|
 | 진행 표시 `6 / 10` | `step.index + 1`, `route.steps.length` |
 | 위쪽 탈것 칩 (Walk, Line 5, Bus) | `kind`와 `line`. 버스 단계는 `kind`가 `bus_*`다 |
-| 노선 번호와 색 (칩, 그림 속 띠, 지도 경로선) | `line.id`, `line.color`. 버스는 색이 없다 |
+| 노선 번호와 색 (칩, 그림 속 띠, 지도 경로선) | `line.id`, `line.color`. 원 안에는 숫자 `id`면 그 숫자, 아니면 `line.name.ko`의 첫 글자를 쓴다 (`lineMark`, 신분당선 → 신). 버스는 색이 없다 |
 | ✓/✕ 표지 칩 | `lookFor`, `avoid`. `en`을 크게, `ko`를 그 아래에 보인다 |
 | 출구 번호, 정거장 수, 내릴 역, 첫 정차역, 버스 번호 | `exitNo`, `stopsTotal`, `alightAt`, `firstStop`, `buses` |
 | 환승의 걷는 시간·거리 | `walkMinutes`, `walkMeters` |
