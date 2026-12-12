@@ -81,7 +81,7 @@
       "id": "s00",
       "index": 0,
       "kind": "walk",
-      "titleEn": "Walk to Jamsil Station, Exit 9",
+      "titleEn": "Walk to Exit 9",
       "instructionEn": "Walk about 50 m to Exit 9 of Jamsil Station (Line 8).",
       "lookFor": [
         {
@@ -148,7 +148,7 @@
       "id": "s02",
       "index": 2,
       "kind": "transit_card",
-      "titleEn": "Get your transit card ready",
+      "titleEn": "Get your card ready",
       "instructionEn": "Tap your card at the gate. No card? A single-journey ticket works on the subway only. See How to pay.",
       "lookFor": [
         {
@@ -181,7 +181,7 @@
       "id": "s03",
       "index": 3,
       "kind": "fare_gate",
-      "titleEn": "Pass the fare gate",
+      "titleEn": "Tap in at the gate",
       "instructionEn": "Tap your card on the gate reader and walk through.",
       "lookFor": [
         {
@@ -251,7 +251,7 @@
       "id": "s04",
       "index": 4,
       "kind": "platform_direction",
-      "titleEn": "Find the platform toward Moran",
+      "titleEn": "Platform to Moran",
       "instructionEn": "Follow signs for 모란 (Moran). Do not go to the 별내 (Byeollae) side.",
       "lookFor": [
         {
@@ -338,7 +338,7 @@
       "id": "s05",
       "index": 5,
       "kind": "board",
-      "titleEn": "Board a train bound for 모란 Moran",
+      "titleEn": "Board the Moran train",
       "instructionEn": "Board trains marked 모란 (Moran). Do not board trains marked 별내 (Byeollae).",
       "lookFor": [
         {
@@ -417,7 +417,7 @@
       "id": "s06",
       "index": 6,
       "kind": "ride",
-      "titleEn": "Ride 1 stop to 석촌 Seokchon",
+      "titleEn": "Ride 1 stop to Seokchon",
       "instructionEn": "Stay on until 석촌 Seokchon.",
       "lookFor": [
         {
@@ -463,7 +463,7 @@
       "id": "s07",
       "index": 7,
       "kind": "transfer",
-      "titleEn": "Transfer to Line 9 at 석촌",
+      "titleEn": "Transfer to Line 9",
       "instructionEn": "Get off at 석촌 Seokchon and follow the Line 9 signs, about 3 min (120 m) on foot. Then take Line 9 toward 송파나루 Songpanaru (중앙보훈병원 VHS Medical Center trains).",
       "lookFor": [
         {
@@ -551,7 +551,7 @@
       "id": "s08",
       "index": 8,
       "kind": "platform_direction",
-      "titleEn": "Find the platform toward VHS Medical Center",
+      "titleEn": "Platform to VHS Medical Center",
       "instructionEn": "Follow signs for 중앙보훈병원 (VHS Medical Center). Do not go to the 개화 (Gaehwa) side.",
       "lookFor": [
         {
@@ -638,7 +638,7 @@
       "id": "s09",
       "index": 9,
       "kind": "board",
-      "titleEn": "Board a train bound for 중앙보훈병원 VHS Medical Center",
+      "titleEn": "Board the VHS Medical Center train",
       "instructionEn": "Board trains marked 중앙보훈병원 (VHS Medical Center). Do not board trains marked 개화 (Gaehwa).",
       "lookFor": [
         {
@@ -717,7 +717,7 @@
       "id": "s10",
       "index": 10,
       "kind": "ride",
-      "titleEn": "Ride 3 stops to 올림픽공원 Olympic Park",
+      "titleEn": "Ride 3 stops to Olympic Park",
       "instructionEn": "Stay on until 올림픽공원 Olympic Park.",
       "lookFor": [
         {
@@ -763,7 +763,7 @@
       "id": "s11",
       "index": 11,
       "kind": "exit",
-      "titleEn": "Leave by Exit 3",
+      "titleEn": "Take Exit 3",
       "instructionEn": "Tap your card at the gate again and follow signs to Exit 3.",
       "lookFor": [
         {
@@ -929,7 +929,7 @@
           "id": "s00",
           "index": 0,
           "kind": "walk",
-          "titleEn": "Walk to the Jamsil Station bus stop",
+          "titleEn": "Walk to Jamsil Station stop",
           "instructionEn": "Walk about 100 m to the Jamsil Station bus stop.",
           "lookFor": [
             {
@@ -961,7 +961,7 @@
           "id": "s01",
           "index": 1,
           "kind": "bus_stop",
-          "titleEn": "Go to the Jamsil Station bus stop",
+          "titleEn": "Go to Jamsil Station stop",
           "instructionEn": "Wait at the stop named 잠실역 Jamsil Station.",
           "lookFor": [
             {
@@ -1012,7 +1012,7 @@
           "id": "s02",
           "index": 2,
           "kind": "transit_card",
-          "titleEn": "Get your transit card ready",
+          "titleEn": "Get your card ready",
           "instructionEn": "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
           "lookFor": [
             {
@@ -1229,7 +1229,7 @@
           "id": "s00",
           "index": 0,
           "kind": "walk",
-          "titleEn": "Walk to the Jamsil Station, Lotte World bus stop",
+          "titleEn": "Walk to Jamsil Station, Lotte World stop",
           "instructionEn": "Walk about 100 m to the Jamsil Station, Lotte World bus stop.",
           "lookFor": [
             {
@@ -1261,7 +1261,7 @@
           "id": "s01",
           "index": 1,
           "kind": "bus_stop",
-          "titleEn": "Go to the Jamsil Station, Lotte World bus stop",
+          "titleEn": "Go to Jamsil Station, Lotte World stop",
           "instructionEn": "Wait at the stop named 잠실역.롯데월드 Jamsil Station, Lotte World.",
           "lookFor": [
             {
@@ -1316,7 +1316,7 @@
           "id": "s02",
           "index": 2,
           "kind": "transit_card",
-          "titleEn": "Get your transit card ready",
+          "titleEn": "Get your card ready",
           "instructionEn": "Tap your card at the front door when you get on. Many buses do not take cash. Single-journey tickets are for the subway only. See How to pay.",
           "lookFor": [
             {
