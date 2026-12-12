@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { LineRef, RouteStep, StepKind } from "@/types/contracts";
 import { fitLabel } from "./fitText";
 import { LineBullet, lineMark } from "./LineBullet";
@@ -238,6 +238,8 @@ export function StepScene({
   const kind = sceneKindOf(step);
   const drawing = kind !== null && view === "scene";
   const signs = sceneSigns(step);
+  const [foldedStepId, setFoldedStepId] = useState<string | null>(null);
+  const folded = foldedStepId === step.id;
   return (
     <figure
       aria-label={drawing ? "What you'll see" : "Map"}
@@ -245,12 +247,32 @@ export function StepScene({
         drawing ? (OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy") : "bg-band-tint"
       }`}
     >
-      {signs.length > 0 && (
-        <ul aria-label="Signs to look for" className="relative z-10 flex flex-col gap-gutter-sm px-gutter-lg pt-gutter-lg">
-          {signs.map((sign) => (
-            <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} />
-          ))}
-        </ul>
+      {signs.length > 0 && folded && (
+        <button
+          type="button"
+          aria-label="Show signs"
+          aria-expanded={false}
+          onClick={() => setFoldedStepId(null)}
+          className="relative z-10 flex min-h-touch w-full items-center px-gutter-lg"
+        >
+          <span aria-hidden="true" className="h-gutter-sm w-full rounded-full bg-primary" />
+        </button>
+      )}
+      {signs.length > 0 && !folded && (
+        <div className="relative z-10 px-gutter-lg pt-gutter-lg">
+          <ul aria-label="Signs to look for" className="flex flex-col gap-gutter-sm">
+            {signs.map((sign) => (
+              <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} />
+            ))}
+          </ul>
+          <button
+            type="button"
+            aria-label="Hide signs"
+            aria-expanded={true}
+            onClick={() => setFoldedStepId(step.id)}
+            className="absolute inset-0 size-full"
+          />
+        </div>
       )}
       <div className="relative flex flex-auto flex-col">
         <div className="absolute inset-0 isolate">{map}</div>

@@ -131,6 +131,27 @@ describe("StepScene", () => {
     expect(art).toContain("Olympic Park");
   });
 
+  it("folds the signs into a thick line when pressed and opens them again from the line", () => {
+    renderScene(of(steps, "platform_direction"), "map");
+    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    expect(screen.queryByRole("list", { name: "Signs to look for" })).toBeNull();
+    const line = screen.getByRole("button", { name: "Show signs" });
+    expect(line.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(line);
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hide signs" }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("opens the signs again on the next step", () => {
+    const onView = vi.fn();
+    const { rerender } = render(
+      <StepScene step={of(steps, "platform_direction")} view="scene" onView={onView} map={<div data-testid="map" />} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    rerender(<StepScene step={of(steps, "board")} view="scene" onView={onView} map={<div data-testid="map" />} />);
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+  });
+
   it("keeps the signs above the drawing so a long sign never covers it", () => {
     renderScene(of(steps, "ride"));
     expect(screen.getByRole("list", { name: "Signs to look for" }).className).not.toContain("absolute");
