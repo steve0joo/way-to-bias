@@ -277,6 +277,28 @@ describe("NavigateScreen", () => {
     expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
   });
 
+  it("returns from the route choice opened by Routes to the same step with Back", () => {
+    const { onStep } = setup(3);
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Routes" })).toBeTruthy();
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
+  it("drops Back once another route is picked so the new route is seen before it starts", () => {
+    const { onSwitchRoute } = setup(3);
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
+    fireEvent.click(radios[1]);
+    expect(onSwitchRoute).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("has no Back on the route choice before the guide starts", () => {
+    setup(0, "gps", route, "pick");
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
   it("keeps the first route order on the route choice after switching", () => {
     const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
     const { rerender } = render(<NavigateScreen route={route} stepIndex={0} mode="gps" simSegmentSec={6} {...handlers} />);

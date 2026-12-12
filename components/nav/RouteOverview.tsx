@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Route } from "@/types/contracts";
 import { Button } from "@/components/ui/Button";
+import { lineMark } from "./LineBullet";
 import { fareLabel, routeTimeline, transfersLabel, type TimelineNode } from "./routeSummary";
 
 const NODE_BASE = "absolute start-0 top-0 flex size-section items-center justify-center rounded-full text-label-md font-semibold leading-none";
@@ -9,7 +10,7 @@ function NodeMark({ node }: { node: TimelineNode }) {
   if (node.kind === "line" && node.line) {
     return (
       <span data-testid={`leg-line-${node.line.id}`} aria-hidden="true" className={`${NODE_BASE} text-surface`} style={{ backgroundColor: node.line.color }}>
-        {node.line.id}
+        {lineMark(node.line)}
       </span>
     );
   }
