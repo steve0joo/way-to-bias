@@ -34,8 +34,6 @@ export function RouteToPlace({ venue, query, onRoute }: { venue: Venue; query: s
   const [routeError, setRouteError] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    setResult(null);
-    setFailed(false);
     void fetchApi<PlaceSearchResult>(`/api/places?${new URLSearchParams({ q: query })}`).then(
       (value) => { if (active) setResult(value); },
       () => { if (active) setFailed(true); },

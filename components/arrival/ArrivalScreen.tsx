@@ -293,7 +293,7 @@ function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }:
     return (
       <div className="flex flex-col gap-gutter-sm">
         <p className="text-body-md text-on-surface">{answer.text}</p>
-        <RouteToPlace venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
+        <RouteToPlace key={answer.query} venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
       </div>
     );
   }
