@@ -88,6 +88,7 @@ export default function DevUiPage() {
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="outline">Outline</Button>
+        <Button variant="tonal">Tonal</Button>
         <Button pending pendingText="Searching…">Search</Button>
         <Button variant="secondary" size="sm">Small</Button>
       </Card>
