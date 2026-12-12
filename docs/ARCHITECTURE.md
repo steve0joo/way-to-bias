@@ -486,7 +486,7 @@ export type VenueMapResult = {
 
 - 공통 시설과 등록된 `eventId`가 일치하는 공연 시설만 사용한다. 같은 `mapQuery`는 한 번만 조회한다. 카카오 키워드 검색(B의 `lib/places/client`의 `searchKeyword`, 5초)을 부르고, `lib/venueMap/buildVenueMap`이 결과 중 공연장 `location`에서 1.5km(`MAX_PIN_DISTANCE_M`) 안에서 검색어 마지막 단어가 이름에 포함된 첫 장소만 핀으로 쓴다. 실패한 검색은 `missing`에 넣는다. 공연장 데이터에는 좌표를 저장하지 않는다.
 - route 모듈 메모리에 공연장과 공연 ID 조합별로 10분 캐시한다(핀이 하나 이상일 때만).
-- 화면: `components/arrival/VenueMapCard`(A)가 C의 `KakaoMap`과 `useGeolocation`을 가져다 쓴다. 같은 좌표의 시설은 한 핀으로 묶고 건물 단위 핀은 “Building only”로 표시한다. 핀은 `anchors`, 고른 핀은 `currentAnchor`, 내 위치에서 고른 핀까지 직선을 도보 `segments` 하나로 그린다. 거리·방향 글은 `lib/venueMap/direction`의 `fromHere`(20m 안이면 "Within 20 m of the pin"). `Evidence`의 `onShowOnMap`으로 공연장 근거(`kind: "venue"`이고 `mapQuery`가 있는 시설)에서 지도를 연다.
+- 화면: `components/arrival/VenueMapCard`(A)가 C의 `KakaoMap`과 `useGeolocation`을 가져다 쓴다. 같은 좌표의 시설은 한 핀으로 묶고 건물 단위 핀은 “Building only”로 표시한다. 핀은 `anchors`, 고른 핀은 `currentAnchor`다. 숫자 핀은 `KakaoMap`의 `anchorNames`·`onAnchorClick`으로 이름 있는 버튼이 되어, 누르면 목록에서 고른 것과 같이 그 장소를 고르고 다시 누르면 고름을 푼다. 장소를 고르고 내 위치가 있으면 `POST /api/directions`에 `origin`(gps)과 `destination`(핀)을 보내 받은 `Route`의 도보 경로를 `routeSegments`로 그리고 "About N min walk · M m"을 보인다. 장소마다 한 번만 묻고 위치가 바뀌어도 다시 묻지 않는다. 경로를 받기 전이나 받지 못하면 내 위치에서 핀까지 직선을 도보 `segments` 하나로 그리고, 받지 못했으면 그렇다고 알린다. 지도 아래에 내 위치 안내("You're the blue dot · within N m", 위치를 찾는 중이면 "Finding your location…")를 둔다. 거리·방향 글은 `lib/venueMap/direction`의 `fromHere`(20m 안이면 "Within 20 m of the pin"). `Evidence`의 `onShowOnMap`으로 공연장 근거(`kind: "venue"`이고 `mapQuery`가 있는 시설)에서 지도를 연다.
 - 카드 위쪽에 `Venue.officialMaps` 링크를 지도를 열기 전부터 보인다. 카카오맵 API에 실내지도가 없어 건물 안은 공식 안내도 페이지로 넘긴다. 안내도 이미지는 저장소에 넣지 않는다.
 - 목업: `mocks/venue-map.json`.
 

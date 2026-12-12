@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KakaoMap } from "@/components/map/KakaoMap";
 import { Button } from "@/components/ui/Button";
 import { ChoiceItem, ChoiceItemActions, ChoiceItemContent, ChoiceItemDescription, ChoiceItemGroup, ChoiceItemMedia, ChoiceItemTitle } from "@/components/ui/ChoiceItem";
@@ -9,14 +9,49 @@ import { fetchApi } from "@/lib/http/fetchApi";
 import { useGeolocation } from "@/lib/geo/position";
 import { getVenue } from "@/lib/venues";
 import { fromHere } from "@/lib/venueMap/direction";
-import type { PathSegment } from "@/lib/geo/segments";
-import type { FacilityKind, VenueId, VenueMapResult } from "@/types/contracts";
+import { routeSegments, type PathSegment } from "@/lib/geo/segments";
+import type { FacilityKind, LatLng, Route, VenueId, VenueMapPin, VenueMapResult } from "@/types/contracts";
 
 export type MapFocus = { facilityId: string; at: number };
 
 export type VenueMapCardProps = { venueId: VenueId; eventId?: string; focus?: MapFocus };
 
 type View = { kind: "loading" } | { kind: "error" } | { kind: "ready"; map: VenueMapResult };
+
+type Walk = { facilityId: string; route: Route | null };
+
+function useWalkTo(venueId: VenueId, target: VenueMapPin | undefined, me: LatLng | null): Walk | null {
+  const [walk, setWalk] = useState<Walk | null>(null);
+  const meRef = useRef(me);
+  const targetRef = useRef(target);
+  useEffect(() => {
+    meRef.current = me;
+    targetRef.current = target;
+  });
+  const targetId = target?.facilityId ?? null;
+  const located = me !== null;
+  useEffect(() => {
+    const pin = targetRef.current;
+    const from = meRef.current;
+    if (!targetId || !located || !pin || !from) return;
+    let active = true;
+    fetchApi<Route>("/api/directions", {
+      method: "POST",
+      body: {
+        origin: { label: "My location", location: from, source: "gps" },
+        venueId,
+        destination: { id: pin.facilityId, label: pin.name.en, labelKo: pin.name.ko, location: pin.location },
+      },
+    }).then(
+      (route) => active && setWalk({ facilityId: pin.facilityId, route }),
+      () => active && setWalk({ facilityId: pin.facilityId, route: null }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [venueId, targetId, located]);
+  return walk && walk.facilityId === targetId ? walk : null;
+}
 
 const KIND_LABEL: Record<FacilityKind, string> = {
   restroom: "Restroom",
@@ -134,7 +169,12 @@ function ReadyMap({
   const groups = groupPins(map.pins);
   const index = groups.findIndex((pins) => pins.some((p) => p.facilityId === selected));
   const target = groups[index]?.[0];
-  const segments: PathSegment[] = me && target ? [{ path: [me, target.location], transit: false, lineColor: null }] : [];
+  const walk = useWalkTo(map.venueId, target, me);
+  const segments: PathSegment[] = walk?.route
+    ? routeSegments(walk.route)
+    : me && target
+      ? [{ path: [me, target.location], transit: false, lineColor: null }]
+      : [];
   const anchors = groups.length > 0 ? groups.map(([pin]) => pin.location) : [map.center];
   const labels = groups.map((_, i) => String(i + 1));
   const facility = (id: string) => venue?.facilities.find((f) => f.id === id);
@@ -169,11 +209,24 @@ function ReadyMap({
           segments={segments}
           anchors={anchors}
           anchorLabels={groups.length > 0 ? labels : undefined}
+          anchorNames={groups.length > 0 ? groups.map(names) : undefined}
+          onAnchorClick={groups.length > 0 ? (i) => onSelect(i === index ? null : groups[i][0].facilityId) : undefined}
           currentAnchor={index}
           centerOn="anchor"
           me={me ? { position: me, accuracyM, headingDeg: null } : null}
         />
       </div>
+      {!geoOff && (
+        <p className="text-body-sm text-on-surface-variant">
+          {me ? `You're the blue dot${accuracyM !== null ? ` · within ${Math.round(accuracyM)} m` : ""}` : "Finding your location…"}
+        </p>
+      )}
+      {walk?.route && (
+        <p className="text-body-sm font-semibold text-on-surface">
+          About {walk.route.summary.totalMinutes} min walk · {walk.route.summary.walkMeters} m
+        </p>
+      )}
+      {walk && !walk.route && <p className="text-body-sm text-on-surface-variant">Couldn&apos;t find a walking route. The line shows the direction.</p>}
       {selected && index < 0 && <p className="text-body-sm text-on-surface-variant">That place isn&apos;t on the map. Use the directions in the answer.</p>}
       {geoOff && <p className="text-body-sm text-on-surface-variant">Turn on location to see how far each place is.</p>}
 

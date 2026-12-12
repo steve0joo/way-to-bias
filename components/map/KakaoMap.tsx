@@ -32,14 +32,21 @@ function panToPoint({ kakao, map }: LoadedMap, point: LatLng): void {
   map.panTo(new kakao.maps.LatLng(point.lat, point.lng));
 }
 
-function anchorPoint(isCurrent: boolean, label?: string): HTMLDivElement {
-  const point = document.createElement("div");
+function anchorPoint(isCurrent: boolean, label?: string, press?: { name?: string; onPress(): void }): HTMLElement {
+  const point = document.createElement(press && label !== undefined ? "button" : "div");
   point.dataset.point = isCurrent ? "current" : "step";
+  if (press && point instanceof HTMLButtonElement) {
+    point.type = "button";
+    point.setAttribute("aria-label", press.name ? `${label}. ${press.name}` : String(label));
+    point.setAttribute("aria-pressed", String(isCurrent));
+    point.addEventListener("click", press.onPress);
+  }
   if (label !== undefined) {
     point.textContent = label;
     point.className = isCurrent
       ? "flex size-section items-center justify-center rounded-full border-2 border-surface bg-primary text-label-md font-semibold text-on-primary"
       : "flex size-section items-center justify-center rounded-full border-2 border-primary bg-surface text-label-md font-semibold text-primary";
+    if (press) point.className += " cursor-pointer after:absolute after:-inset-gutter-sm relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
     return point;
   }
   point.className = isCurrent
@@ -52,6 +59,8 @@ export function KakaoMap({
   segments,
   anchors,
   anchorLabels,
+  anchorNames,
+  onAnchorClick,
   currentAnchor,
   centerOn = "me",
   me,
@@ -60,6 +69,8 @@ export function KakaoMap({
   segments: PathSegment[];
   anchors: LatLng[];
   anchorLabels?: string[];
+  anchorNames?: string[];
+  onAnchorClick?(index: number): void;
   currentAnchor: number;
   centerOn?: "me" | "anchor";
   me: MapMe | null;
@@ -74,7 +85,10 @@ export function KakaoMap({
   const focusRef = useRef(focus);
   const fitRoute = fit === "route";
   const reapplyViewRef = useRef<(target: LoadedMap) => void>(() => {});
+  const onAnchorClickRef = useRef(onAnchorClick);
+  const pressable = onAnchorClick !== undefined;
   useEffect(() => {
+    onAnchorClickRef.current = onAnchorClick;
     focusRef.current = focus;
     reapplyViewRef.current = (target) => {
       if (fitRoute) fitSegments(target, segments);
@@ -127,14 +141,19 @@ export function KakaoMap({
         new kakao.maps.CustomOverlay({
           map,
           position: new kakao.maps.LatLng(anchor.lat, anchor.lng),
-          content: anchorPoint(index === currentAnchor, anchorLabels?.[index]),
+          content: anchorPoint(
+            index === currentAnchor,
+            anchorLabels?.[index],
+            pressable ? { name: anchorNames?.[index], onPress: () => onAnchorClickRef.current?.(index) } : undefined,
+          ),
+          clickable: pressable,
           xAnchor: 0.5,
           yAnchor: 0.5,
           zIndex: index === currentAnchor ? 2 : 1,
         }),
     );
     return () => points.forEach((point) => point.setMap(null));
-  }, [loaded, anchors, anchorLabels, currentAnchor]);
+  }, [loaded, anchors, anchorLabels, anchorNames, pressable, currentAnchor]);
 
   const focusLat = focus.lat;
   const focusLng = focus.lng;
