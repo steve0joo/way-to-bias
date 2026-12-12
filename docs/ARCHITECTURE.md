@@ -962,11 +962,11 @@ export type PayGuide = {
 ### 공식 공지 찾기 — `POST /api/notices` (A)
 
 ```ts
-export type NoticeCategory = "entry" | "ticket" | "md" | "schedule" | "other";
+export type NoticeCategory = "entry" | "ticket" | "md" | "schedule" | "facility" | "other";
 
 export type OfficialNotice = {
   id: string;                   // 주소에서 코드가 만든다. 예: "weverse:boynextdoor:35805", "nol:26007138"
-  url: string;                  // 공식 공지 주소 (위버스 공지, 위버스 샵 공지, NOL 공연 상세)
+  url: string;                  // 검증된 공식 공지 또는 공연장 시설 안내 주소
   title: string;                // 검색 결과 제목
   category: NoticeCategory;     // 제목·인용 글자로 코드가 정한다
   quotes: string[];             // 웹 검색 도구가 인용한 원문 그대로. 1개 이상
@@ -989,7 +989,7 @@ export type NoticesResponse = { notices: OfficialNotice[] };
 
 질의응답과 도착 안내에 쓰는 공연장 데이터는 `lib/venues/concert.ts`에서 거른다. 양쪽에 NOL 상품 번호가 있으면 서로 대조하고, 그 외에는 동일한 출처 URL, 공연명 또는 가수와 날짜로 확인한다. 가수와 날짜가 충돌하거나 한 공연으로 좁혀지지 않으면 공통 시설만 남긴다. 선택된 공연의 굿즈와 해당 공연 ID가 달린 임시 시설만 인용할 수 있다.
 
-공지 에이전트(PRD 플로우 1). 공연장이 확정되면 클라이언트가 부르고 기다리지 않는다. 서버는 `lib/llm/claude.ts`의 `callClaudeSearch`로 Claude `web_search`(허용 도메인 `weverse.io`, `shop.weverse.io`, `nol.yanolja.com`, 최대 5회, 시간 제한 55초, route `maxDuration` 60)를 부른다. `lib/notices/verify`가 검색 도구의 인용(`cited_text`)만 근거로 공지를 만든다. 인용이 없는 주소, 공식 공지 주소 모양(`weverse.io/<아티스트>/notice/<숫자>`, `shop.weverse.io/.../notices/<숫자>`, `nol.yanolja.com/ticket/products/<숫자>`)이 아닌 주소는 버린다. 모델이 쓴 글은 쓰지 않는다. 카테고리는 제목·인용의 낱말로 코드가 정한다. 결과는 클라이언트가 `localStorage` 키 `choiae.notices.v2:<concertKey>`에 저장한다. 질의응답(`/api/qa`)과 도착 안내(`/api/arrival-guide`) 때 서버는 받은 공식 공지 중 앞의 5개 본문을 `lib/notice/client.ts`의 `fetchOfficialNotice`로 실시간으로 읽어(공식 공지 주소 모양만, 10초, user-agent `ChoiaeBot/1.0`으로 이름을 밝힌다) 그 공지의 근거 원문에 더한다. 위버스는 일반 브라우저 요청에는 빈 틀을 주고 봇 요청에는 본문을 준다(2026-12-12 확인, `robots.txt`에 막은 경로 없음). 본문은 저장하지 않고, 못 읽으면 인용만 쓴다. 검색 실패·시간 초과는 `UPSTREAM_*` 오류, 0건은 빈 목록이다.
+공지·시설 조사 에이전트(PRD 플로우 1). 공연장이 확정되면 클라이언트가 부르고 다음 단계로 이동하면서 기다리지 않는다. 서버는 `lib/llm/claude.ts`의 `callClaudeSearch`로 Claude `web_search`(허용 도메인 `weverse.io`, `shop.weverse.io`, `nol.yanolja.com`, `ksponco.or.kr`, `sisul.or.kr`, 최대 5회, 시간 제한 55초, route `maxDuration` 60)를 불러 해당 공연의 입장·본인 확인·팔찌·티켓 수령·MD 판매 및 수령·일정 공지와 등록된 공연장 시설 안내 페이지의 사물함·화장실 정보를 함께 찾는다. `lib/notices/verify`는 검색 도구의 정확한 인용(`cited_text`)이 있고 코드가 허용한 주소만 결과에 넣는다. 공식 공지 URL뿐 아니라 등록된 KSPO&CO·서울시설공단 고척스카이돔 시설 페이지의 제한된 경로도 허용한다. 모델이 만든 문장은 저장하지 않는다. 카테고리는 제목·인용의 낱말로 코드가 정한다. 결과는 클라이언트가 `localStorage` 키 `choiae.notices.v2:<concertKey>`에 저장한다. 질의응답(`/api/qa`)과 도착 안내(`/api/arrival-guide`) 때 서버는 받은 출처 중 앞의 5개 본문을 `lib/notice/client.ts`의 `fetchOfficialNotice`로 실시간으로 읽어(허용된 주소만, 10초, user-agent `ChoiaeBot/1.0`으로 이름을 밝힌다) 근거 원문에 더한다. 본문은 저장하지 않고, 못 읽으면 검증된 검색 인용만 쓴다. 검색 실패·시간 초과는 `UPSTREAM_*` 오류로, 0건은 빈 목록으로 구분해 화면에서 재시도할 수 있다.
 
 ### 질의응답 — `POST /api/qa` (A)
 

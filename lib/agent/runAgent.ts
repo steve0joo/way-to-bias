@@ -1,6 +1,7 @@
 import { callClaudeAgent, type AgentTool, type AgentResult, type CallClaudeAgentArgs } from "@/lib/llm/claude";
 import { fetchNotice, isAllowedNoticeUrl, UNSUPPORTED_TICKET_SITE, type NoticePage } from "@/lib/notice/client";
 import { findNotices as findNoticesLive, type FindNoticesInput } from "@/lib/notices/findNotices";
+import { parseNoticeUrl } from "@/lib/notices/verify";
 import { readNoticeBodies } from "@/lib/notices/readBodies";
 import { buildRefs } from "@/lib/qa/refs";
 import { checkCitations, FALLBACK_STAFF_PHRASE, ITEM_SEPARATOR, UNGROUNDED_ANSWER_EN, type DraftCitation } from "@/lib/qa/verifyCitations";
@@ -55,8 +56,12 @@ type Evidence = { notices: OfficialNotice[]; bodies: Record<string, string>; pag
 export async function runAgent(req: AgentRequest & { venue: Venue }, deps: AgentDeps): Promise<AgentReply> {
   const fan = cleanProfile(req.fan, req.dates);
   const latestFanText = req.messages.at(-1)?.role === "fan" ? req.messages.at(-1)?.text ?? "" : "";
-  if (mentionsCodingGate(latestFanText)) {
-    return { text: "I can help with official goods-sale details, such as the booth, purchase rules or sale notices. I can't verify or work through a coding challenge from venue information. Share the official goods notice or seller page and I'll check the purchase instructions.",
+  const codingRequest = classifyCodingRequest(latestFanText);
+  if (codingRequest) {
+    const text = codingRequest === "goods"
+      ? "I can help with official goods-sale details, such as the booth, purchase rules or sale notices. I can't verify or work through a coding challenge from venue information. Share the official goods notice or seller page and I'll check the purchase instructions."
+      : "I can't solve coding problems. If this appeared while you were buying official merch, share the page or message and I'll help check the purchase instructions.";
+    return { text,
       status: "scope", grounded: false, citations: [], fan, foundNotices: [], toolsUsed: [] };
   }
   if (/(?:not|isn't|am not|aren't)\s+(?:a\s+)?mobile(?:\s+ticket)?|(?:don't|do not|doesn't|does not)\s+have\s+(?:a\s+)?mobile\s+ticket|\bno\s+mobile\s+ticket\b|모바일\s*티켓\s*(?:이\s*)?(?:없|아니|아닌|아니라|아니고|아님)/iu.test(latestFanText)) fan.ticketMethod = undefined;
@@ -73,13 +78,57 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
   const ticketPickupContext = req.messages.filter((m) => m.role === "fan").slice(-4).some((m) =>
     /\b(?:ticket\s*(?:pick[ -]?up|collection)|pick(?:ing)?\s+up\s+(?:my\s+)?ticket|collect(?:ing)?\s+(?:my\s+)?ticket|get\s+(?:my\s+)?ticket|receive\s+(?:my\s+)?ticket|how\s+(?:do|can)\s+i\s+(?:get|receive)\s+(?:my\s+)?ticket|box office|will[ -]?call)\b|티켓(?:을|은|은요)?\s*(?:수령|찾|어떻게\s*(?:받|수령))|현장\s*수령|발권/iu.test(m.text),
   );
-  if (ticketPickupContext && !fan.ticketMethod) {
+  const notices = (req.officialNotices ?? []).slice(0, MAX_NOTICES);
+  const ticketPageId = req.noticeUrl ? parseNoticeUrl(req.noticeUrl) : null;
+  const ticketNoticeText = notices
+    .filter((n) => !req.noticeUrl || n.url === req.noticeUrl || (ticketPageId !== null && n.id === ticketPageId))
+    .flatMap((n) => [n.title, ...n.quotes])
+    .join("\n");
+  let ticketMethodKnown = isMobileTicketOnly(ticketNoticeText);
+  let ticketPage: NoticePage | undefined;
+  let ticketPageFailed = false;
+  if (ticketPickupContext && !fan.ticketMethod && !ticketMethodKnown && req.noticeUrl && isAllowedNoticeUrl(req.noticeUrl)) {
+    try {
+      ticketPage = await deps.readPage(req.noticeUrl);
+      ticketMethodKnown = isMobileTicketOnly(ticketPage.text);
+    } catch {
+      ticketPageFailed = true;
+    }
+  }
+  if (ticketPickupContext && !fan.ticketMethod && !ticketMethodKnown) {
     return { text: ASK_TEXT.ticketMethod, ask: "ticketMethod", status: "clarify", grounded: false,
       citations: [], fan, foundNotices: [], toolsUsed: [] };
   }
   const posts = (req.officialPosts ?? []).slice(0, MAX_POSTS);
-  const evidence: Evidence = { notices: (req.officialNotices ?? []).slice(0, MAX_NOTICES), bodies: {} };
+  const evidence: Evidence = {
+    notices, bodies: {},
+    ...(ticketPage && { page: ticketPage }),
+    ...(ticketPageFailed && { failed: true }),
+  };
   const known = new Set(evidence.notices.map((n) => n.id));
+
+  // Merchandise is show-specific and usually absent from permanent venue data.
+  // Search deterministically before asking the model to answer, rather than
+  // depending on the model to choose the search tool on every turn.
+  const goodsRequest = asksAboutGoods(latestFanText) || isGoodsDateFollowUp(req.messages);
+  const hasGoodsNotice = evidence.notices.some((n) => n.category === "md");
+  if (goodsRequest && !hasGoodsNotice) {
+    evidence.searched = true;
+    const dates = fan.visitDate ? [fan.visitDate] : req.dates;
+    const found = await deps.findNotices({
+      venue: req.venue,
+      artist: req.artist,
+      eventTitle: req.eventTitle,
+      dates,
+      noticeUrl: req.noticeUrl,
+      requestedTopic: "goods",
+    }, deps.now).catch(() => {
+      evidence.failed = true;
+      return [];
+    });
+    const fresh = found.filter((n) => !evidence.notices.some((existing) => existing.id === n.id));
+    evidence.notices.push(...fresh);
+  }
   const tools = agentTools(req, deps, evidence);
 
   // Keep the useful number question for fans who have already confirmed standing.
@@ -93,7 +142,7 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
     evidence.bodies = await deps.readBodies(evidence.notices).catch(() => ({}));
     evidence.failed = evidence.notices.slice(0, 5).some(n => !evidence.bodies[n.id]);
   }
-  const items = [...buildRefs(req.venue, posts, undefined, evidence.notices, evidence.bodies).values()]
+  const items = [...buildRefs(req.venue, posts, evidence.page, evidence.notices, evidence.bodies).values()]
     .map(r => ({ kind: r.kind, id: r.id, createdAt: r.createdAt, text: r.texts.join(ITEM_SEPARATOR) }));
   const { venueId, artist, eventTitle, dates, noticeUrl, phase, currentStep, pendingQuestion } = req;
   const concert = { venueId, artist, eventTitle, dates, noticeUrl };
@@ -114,7 +163,7 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
   const nextFan = acceptFan(req, fan, draft.fanUpdate);
   const base = {
     fan: nextFan, foundNotices: evidence.notices.filter(n => !known.has(n.id)),
-    toolsUsed: [...new Set(calls.map(c => c.name))], grounded: false, citations: [],
+    toolsUsed: [...new Set([...calls.map(c => c.name), ...(evidence.searched ? ["search_official_notices"] : [])])], grounded: false, citations: [],
   };
   const ask = draft.ask;
   if (ask && ask !== "none" && needed(ask, nextFan, dates)) {
@@ -135,6 +184,10 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
     conflict = Boolean(audit?.conflict);
     if (!conflict && (!audit || audit.supported.includes(0))) return { ...base, text, grounded: true, citations };
   }
+  if (!conflict && goodsRequest) {
+    const goodsAnswer = officialGoodsFallback(evidence.notices, evidence.bodies, refs, fan.visitDate);
+    if (goodsAnswer) return { ...base, status: "answer", text: goodsAnswer.text, grounded: true, citations: goodsAnswer.citations };
+  }
   const ticketPickupPhrase: KoText = { ko: "현장 수령 티켓을 예매했는데 티켓 수령 부스와 본인 확인 장소가 어디인가요?", en: "I have an on-site pickup ticket. Where are the ticket pickup booth and ID check?" };
   return { ...base, status: conflict ? "conflict" : evidence.failed ? "unavailable" : "missing",
     text: conflict ? "The notices disagree. Please check with staff." :
@@ -142,10 +195,74 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
     staffPhrase: ticketPickupContext && nextFan.ticketMethod === "pickup" ? ticketPickupPhrase : staffPhraseOf(draft.staffPhrase) };
 }
 
-function mentionsCodingGate(text: string): boolean {
-  const coding = /\b(?:coding|programming|code)\s+(?:problem|challenge|puzzle|test)\b|\bcaptcha\b|코딩\s*문제|코드\s*문제|프로그래밍\s*문제/iu.test(text);
+function officialGoodsFallback(
+  notices: OfficialNotice[],
+  bodies: Record<string, string>,
+  refs: ReturnType<typeof buildRefs>,
+  visitDate?: string,
+): { text: string; citations: NonNullable<AgentReply["citations"]> } | null {
+  for (const notice of notices.filter((item) => item.category === "md")) {
+    const sources = [notice.title, ...notice.quotes, bodies[notice.id] ?? ""];
+    const source = sources.join("\n");
+    const locationMatch = source.match(/(?:official\s+)?(?:merch(?:andise)?|goods)\s+(?:pickup\s+)?booth\s+(?:in|at)\s+([^.\n]+)/iu)
+      ?? source.match(/(?:공식\s*)?(?:MD|굿즈)\s*(?:수령|픽업)?\s*부스(?:는|이|가)?\s*([^.。\n]+)/iu);
+    if (!locationMatch) continue;
+
+    const locationQuote = locationMatch[0].trim();
+    const location = locationMatch[1].trim().replace(/[,;]+$/, "");
+    const purchaseQuote = findSourceQuote(sources, /Weverse[^.\n]{0,350}PICKUP tag\./iu)
+      ?? findSourceQuote(sources, /PICKUP 태그[^。\n]*/iu);
+    const productQuote = findSourceQuote(sources, /Please refer to the product details page for more information\./iu)
+      ?? findSourceQuote(sources, /상품 상세[^。\n]*(?:확인|참고)[^。\n]*/iu);
+    const draftCitations: DraftCitation[] = [
+      { kind: "official_notice", refId: notice.id, quote: locationQuote },
+      ...(purchaseQuote ? [{ kind: "official_notice" as const, refId: notice.id, quote: purchaseQuote }] : []),
+      ...(productQuote ? [{ kind: "official_notice" as const, refId: notice.id, quote: productQuote }] : []),
+    ];
+    const citations = checkCitations(draftCitations, refs);
+    if (!citations.length) continue;
+
+    const dateMatch = visitDate?.match(/^\d{4}-(\d{2})-(\d{2})$/);
+    const datePrefix = dateMatch ? `For ${new Date(Date.UTC(2000, Number(dateMatch[1]) - 1, 1)).toLocaleString("en-US", { month: "long", timeZone: "UTC" })} ${Number(dateMatch[2])}, ` : "";
+    const lines = [`${datePrefix}the official merch pickup booth is at ${location}.`];
+    if (purchaseQuote) lines.push(`To buy: ${purchaseQuote}`);
+    if (productQuote) lines.push(`For product details: ${productQuote}`);
+    return { text: lines.join("\n"), citations };
+  }
+  return null;
+}
+
+function findSourceQuote(sources: string[], pattern: RegExp): string | undefined {
+  for (const source of sources) {
+    const match = source.match(pattern);
+    if (match) return match[0].trim();
+  }
+}
+
+function classifyCodingRequest(text: string): "goods" | "general" | null {
+  const coding = /\b(?:coding|programming|algorithm|code)\s+(?:problem|challenge|puzzle|test|exercise)\b|\bcaptcha\b|코딩\s*문제|코드\s*문제|프로그래밍\s*문제|알고리즘\s*문제/iu.test(text);
+  const structuredExercise = /(?:입력\s*예시|input\s*example)[\s\S]*(?:출력\s*예시|output\s*example)/iu.test(text)
+    && /힌트\s*:|\bhint\s*:|시뮬레이션|구현\s*\/\s*큐|\b(?:simulation|implementation|queue)\b/iu.test(text);
+  if (!coding && !structuredExercise) return null;
   const goods = /\b(?:goods|merch(?:andise)?|buy|purchase|checkout|sale)\b|굿즈|상품|구매|판매|사려면|살(?:수|고)/iu.test(text);
-  return coding && goods;
+  return goods ? "goods" : "general";
+}
+
+function asksAboutGoods(text: string): boolean {
+  return /\b(?:md|merch(?:andise)?|goods)\b|굿즈|상품|기념품/iu.test(text);
+}
+
+function isMobileTicketOnly(text: string): boolean {
+  return /mobile\s*tickets?\s*only|only\s+(?:a\s+)?mobile\s*ticket|모바일\s*티켓.{0,40}(?:만\s*이용|만\s*사용|만\s*가능|only)|실물\s*티켓.{0,50}(?:제공되지|제공하지|없으며|없으므로).{0,50}(?:배송|현장\s*수령).{0,20}(?:진행하지|불가|않)/iu.test(text);
+}
+
+function isGoodsDateFollowUp(messages: AgentRequest["messages"]): boolean {
+  const latest = messages.at(-1);
+  const dateReply = /^\s*(?:\d{4}-\d{2}-\d{2}|\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*월\s*\d{1,2}\s*일)\s*$/u;
+  if (latest?.role !== "fan" || !dateReply.test(latest.text)) return false;
+  const previous = messages.slice(0, -1).slice(-2);
+  return previous.length === 2 && previous[0].role === "fan" && asksAboutGoods(previous[0].text) &&
+    previous[1].role === "agent" && /date|attend|날짜|참석/iu.test(previous[1].text);
 }
 
 function actionAllowed(action: JourneyAction, text: string): boolean {

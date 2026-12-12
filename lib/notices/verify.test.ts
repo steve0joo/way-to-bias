@@ -19,6 +19,13 @@ describe("parseNoticeUrl", () => {
     expect(parseNoticeUrl("http://weverse.io/boynextdoor/notice/1")).toBeNull();
     expect(parseNoticeUrl("not a url")).toBeNull();
   });
+
+  it("확인된 두 공연장의 공식 시설 페이지만 추가 출처로 허용한다", () => {
+    expect(parseNoticeUrl("https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20106010000")).toBe("venue:kspo-dome:park-facilities");
+    expect(parseNoticeUrl("https://www.sisul.or.kr/open_content/skydome/introduce/facility.jsp")).toBe("venue:gocheok-sky-dome:facility-guide");
+    expect(parseNoticeUrl("https://ksponco.or.kr.evil.example/olympicpark/menu.es?mid=a20106010000")).toBeNull();
+    expect(parseNoticeUrl("https://www.ksponco.or.kr/unknown/page")).toBeNull();
+  });
 });
 
 describe("categoryOf", () => {
@@ -27,6 +34,7 @@ describe("categoryOf", () => {
     expect(categoryOf("공연 안내", ["현장에서 본인확인을 진행합니다"])).toBe("entry");
     expect(categoryOf("IN ASIA Ticket Information", [])).toBe("ticket");
     expect(categoryOf("Schedule change", [])).toBe("schedule");
+    expect(categoryOf("Olympic Park facilities", ["Lockers are available at the information center."])).toBe("facility");
     expect(categoryOf("Announcement", ["Hello"])).toBe("other");
   });
 
