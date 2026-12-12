@@ -1531,6 +1531,7 @@ P1 판독 결과 화면에서 읽은 내용, 팬이 고르는 예매 정보, 공
 - `Card`에 shadcn 슬롯 `CardHeader`·`CardTitle`·`CardDescription`·`CardContent`·`CardFooter`와 `tone`(`filled` 기본, `outline`)을 더한다. 기본 모양은 그대로라 기존 화면은 바뀌지 않는다.
 - `Field`(`FieldSet`·`FieldLegend`·`FieldGroup`·`FieldDescription`·`FieldError`)와 `Separator`를 더한다.
 - P1 결과는 "읽은 내용" 카드(출처 표시, 포스터와 읽은 줄, 판정 근거), "Your ticket" 카드(좌석·굿즈 질문. 결과 화면에서 티켓 페이지 링크를 따로 받지 않는다. 링크로 시작하면 그 링크가 공지 URL이 되고, 사진으로 시작하면 공지 URL 없이 공지 에이전트가 찾는다), 라임 공연장 띠 세 덩어리로 나눈다. 질문은 `fieldset`+`legend`로 묶는다.
+- 티켓 질문의 답은 shadcn의 선택 카드(choice card)처럼 그린다. 라디오 동그라미는 화면 읽기용으로만 두고, 카드 전체를 누르며, 고른 카드는 짙은 테두리·옅은 바탕·✓로 보인다.
 - Questionnaire는 쓰지 않는다. 두 선택 질문을 한 장씩 넘기면 Confirm까지 누를 횟수만 는다.
 - `Item`(`ItemGroup`·`Item`·`ItemMedia`·`ItemContent`·`ItemTitle`·`ItemDescription`·`ItemActions`)과 `Avatar`(사진이 없거나 못 불러오면 첫 글자)를 더한다. P2 후보와 최근 글은 테두리 안에서 줄로 나뉜 한 목록으로 보이고, 근거 문장은 배지로 보인다. 글 시각은 서울 시각("Dec 9, 18:00 KST")으로 보인다.
 - 누르는 목록 줄은 줄 전체가 대상이다. 주 동작(계정 열기, 글 열기) 하나를 줄 전체로 늘리고, 줄 안의 다른 링크("Open on X")는 그 위에 올린다. 호버·누름·키보드 초점은 줄 전체 바탕색과 테두리로 보이고, 화살표 아이콘이 오른쪽으로 조금 움직인다. 계정 화면의 "Open on X"는 알약 모양 버튼으로 키운다.

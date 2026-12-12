@@ -35,4 +35,18 @@ describe("TicketInfo", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Reserved seat/ }));
     expect(onChange).toHaveBeenLastCalledWith({ seat: "reserved", goodsPreordered: null });
   });
+
+  it("hides the radio circles and shows the choice as a highlighted card with a check", () => {
+    render(<TicketInfo profile={{ ...empty, seat: "standing" }} onChange={vi.fn()} />);
+    const radios = screen.getAllByRole("radio");
+    radios.forEach((r) => expect(r.className).toContain("sr-only"));
+    const standing = screen.getByRole("radio", { name: /Standing/ }).closest("label") as HTMLElement;
+    const reserved = screen.getByRole("radio", { name: /Reserved seat/ }).closest("label") as HTMLElement;
+    expect(standing.getAttribute("data-slot")).toBe("choice-card");
+    expect(standing.getAttribute("data-state")).toBe("checked");
+    expect(reserved.getAttribute("data-state")).toBe("unchecked");
+    expect(standing.querySelector('[data-slot="choice-check"]')).not.toBeNull();
+    expect(reserved.querySelector('[data-slot="choice-check"]')).toBeNull();
+    expect(standing.className).toContain("has-focus-visible:outline-2");
+  });
 });
