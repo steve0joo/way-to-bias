@@ -47,7 +47,7 @@ export default function DevUiPage() {
         <ChatBubble role="assistant">
           <TypingIndicator />
         </ChatBubble>
-        <ChatComposer onSend={() => {}} />
+        <ChatComposer onSend={() => {}} placeholder="Ask about the venue…" />
       </Card>
       <StaffPhraseCard ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />
       <StaffPhraseCard trigger="button" ko="마천 가는 열차 타는 곳이 어디예요?" en="Where do I board the train to Macheon?" />

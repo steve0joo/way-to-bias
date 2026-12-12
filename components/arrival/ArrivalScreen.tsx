@@ -12,7 +12,6 @@ import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { QuickReplies } from "@/components/ui/QuickReplies";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
@@ -33,14 +32,7 @@ export type ArrivalScreenProps = {
   onSubscribed(sub: Subscription): void;
 };
 
-export const SUGGESTED_QUESTIONS = [
-  "Where can I pick up my ticket?",
-  "Where's the nearest restroom?",
-  "Where's the fan club booth?",
-  "Where can I buy MD?",
-  "What MD is sold?",
-  "Is there a locker?",
-];
+const ASK_TOPICS = ["Ticket pickup", "Restrooms and lockers", "Fan club booth", "MD: where to buy and what's sold"];
 
 const HELP_PHRASE: KoText = { ko: "도움이 필요해요. 안내 데스크가 어디예요?", en: "I need help. Where is the information desk?" };
 
@@ -154,6 +146,16 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
           onShowOnMap={showOnMap}
           onStatus={setGuideStatus}
         />
+        {guideStatus === "done" && (
+          <ChatBubble role="assistant">
+            <p>Anything else? Type your question below. I can help with:</p>
+            <ul className="mt-gutter-xs list-disc pl-gutter-lg">
+              {ASK_TOPICS.map((topic) => (
+                <li key={topic}>{topic}</li>
+              ))}
+            </ul>
+          </ChatBubble>
+        )}
         {turns.map((turn) => (
           <Fragment key={turn.id}>
             <ChatBubble role="user">{turn.question}</ChatBubble>
@@ -170,9 +172,6 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
             </ChatBubble>
           </Fragment>
         ))}
-        {guideStatus === "done" && (
-          <QuickReplies label="Suggested questions" options={SUGGESTED_QUESTIONS.map((q) => ({ label: q, onSelect: () => ask(q) }))} />
-        )}
       </div>
 
       <div className="sticky bottom-0 flex flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
@@ -181,7 +180,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
           <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}>Notices</Button>
           <Button variant="secondary" size="sm" onClick={() => setSheet("alerts")}>Alerts</Button>
         </div>
-        <ChatComposer onSend={ask} />
+        <ChatComposer onSend={ask} placeholder="Ask about the venue…" />
       </div>
       <div ref={endRef} />
 

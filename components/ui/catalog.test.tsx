@@ -99,6 +99,10 @@ describe("범위 밖 부품 (사용자 요청)", () => {
     render(<ChatBubble role="assistant"><div>evidence card</div></ChatBubble>);
     expect(screen.getByText("evidence card").parentElement?.tagName).toBe("DIV");
   });
+  it("ChatComposer can hint what to type", () => {
+    render(<ChatComposer onSend={vi.fn()} placeholder="Ask about MD…" />);
+    expect(screen.getByLabelText("Message").getAttribute("placeholder")).toBe("Ask about MD…");
+  });
   it("QuickReplies calls the chosen option", () => {
     const onYes = vi.fn();
     render(<QuickReplies options={[{ label: "Yes", onSelect: onYes }, { label: "No", onSelect: vi.fn() }]} />);
