@@ -142,6 +142,20 @@ describe("StepScene", () => {
     expect(screen.getByRole("button", { name: "Hide signs" }).getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("lays the map under the whole frame so the folded line floats over it", () => {
+    renderScene(of(steps, "platform_direction"), "map");
+    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    const figure = screen.getByRole("figure", { name: "Map" });
+    const mapLayer = screen.getByTestId("map").parentElement!;
+    expect(mapLayer.parentElement).toBe(figure);
+    expect(mapLayer.className).toContain("absolute inset-0");
+  });
+
+  it("hides the map behind the drawing so only the drawing's colour shows above it", () => {
+    renderScene(of(steps, "ride"));
+    expect(screen.getByTestId("map").parentElement!.className).toContain("invisible");
+  });
+
   it("opens the signs again on the next step", () => {
     const onView = vi.fn();
     const { rerender } = render(

@@ -247,6 +247,7 @@ export function StepScene({
         drawing ? (OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy") : "bg-band-tint"
       }`}
     >
+      <div className={`absolute inset-0 isolate ${drawing ? "invisible" : ""}`}>{map}</div>
       {signs.length > 0 && folded && (
         <button
           type="button"
@@ -275,7 +276,6 @@ export function StepScene({
         </div>
       )}
       <div className="relative flex flex-auto flex-col">
-        <div className="absolute inset-0 isolate">{map}</div>
         {drawing && (
           <div className={`relative flex flex-auto flex-col ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
             <SceneArt step={step} />
