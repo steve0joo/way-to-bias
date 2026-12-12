@@ -1,159 +1,121 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import mockRoute from "@/mocks/route.gwanghwamun-kspo.json";
-import mockBusRoute from "@/mocks/route.bus.json";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import routeJson from "@/mocks/route.gwanghwamun-kspo.json";
+import transferJson from "@/mocks/route.transfer.json";
+import busJson from "@/mocks/route.bus.json";
 import type { Route, RouteStep } from "@/types/contracts";
-import { StepCard } from "./StepCard";
+import { StepBand, StepFoot, StepNav, stepFact } from "./StepCard";
 
-const route = mockRoute as Route;
-const total = route.steps.length;
-const busRoute = mockBusRoute as Route;
-
-function busStepById(id: string): RouteStep {
-  const step = busRoute.steps.find((s) => s.id === id);
-  if (!step) throw new Error(`missing mock bus step ${id}`);
-  return step;
-}
-
-function stepById(id: string): RouteStep {
-  const step = route.steps.find((s) => s.id === id);
-  if (!step) throw new Error(`missing mock step ${id}`);
-  return step;
-}
-
-function signChipWith(ko: string): HTMLElement {
-  let element: HTMLElement | null = screen.getByText(ko);
-  while (element && !/[✓✕]/.test(element.textContent ?? "")) element = element.parentElement;
-  if (!element) throw new Error(`no sign chip with ${ko}`);
-  return element;
-}
+const steps = (routeJson as Route).steps;
+const transferSteps = (transferJson as Route).steps;
+const busSteps = (busJson as Route).steps;
+const of = (list: RouteStep[], kind: RouteStep["kind"]) => list.find((step) => step.kind === kind)!;
 
 afterEach(cleanup);
 
-describe("StepCard", () => {
-  describe("board step (s05)", () => {
-    it("shows the step count and title", () => {
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={() => {}} />);
+function renderFoot(step: RouteStep, extra: Partial<Parameters<typeof StepFoot>[0]> = {}) {
+  const handlers = { onCheckSign: vi.fn(), onHowToPay: vi.fn() };
+  render(<StepFoot step={step} {...handlers} {...extra} />);
+  return handlers;
+}
 
-      expect(screen.getByText("Step 6 of 10")).toBeTruthy();
-      expect(screen.getByText("Board a train bound for 마천 Macheon")).toBeTruthy();
-    });
-
-    it("shows the follow chip with 마천행 and the avoid chip with 하남검단산행", () => {
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={() => {}} />);
-
-      const follow = signChipWith("마천행");
-      expect(follow.textContent).toMatch(/^✓/);
-      expect(follow.textContent).toContain("Bound for Macheon");
-
-      const avoid = signChipWith("하남검단산행");
-      expect(avoid.textContent).toMatch(/^✕/);
-      expect(avoid.textContent).toContain("Bound for Hanam Geomdansan");
-    });
-
-    it("shows the next stop fact", () => {
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={() => {}} />);
-
-      expect(screen.getByText(/^Next stop:/).textContent).toBe("Next stop: 종로3가 Jongno 3-ga");
-    });
-
-    it("calls onCheckSign when Check a sign is pressed", () => {
-      const onCheckSign = vi.fn();
-      render(<StepCard step={stepById("s05")} total={total} onCheckSign={onCheckSign} />);
-
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
-
-      expect(onCheckSign).toHaveBeenCalledTimes(1);
-    });
+describe("stepFact", () => {
+  it("gives the walking time and distance on a walk", () => {
+    expect(stepFact(steps[0])).toBe("About 3 min, 200 m");
   });
+  it("gives the first stop when boarding", () => {
+    expect(stepFact(of(steps, "board"))).toBe("First stop: Jongno 3-ga");
+  });
+  it("gives the transfer walk", () => {
+    expect(stepFact(of(transferSteps, "transfer"))).toBe("About 2 min, 80 m");
+  });
+  it("says either bus works when more than one bus goes there", () => {
+    expect(stepFact(of(busSteps, "bus_board"))).toBe("Either bus works.");
+  });
+  it("is null when the step has nothing to add", () => {
+    expect(stepFact(of(steps, "fare_gate"))).toBeNull();
+    expect(stepFact({ ...steps[0], walkMeters: undefined, walkMinutes: undefined })).toBeNull();
+  });
+  it("leaves out a first stop the route does not know", () => {
+    expect(stepFact({ ...of(steps, "board"), dataGaps: ["firstStop"] })).toBeNull();
+  });
+});
 
-  it("shows the number of stops and no Check a sign button on a ride step (s06)", () => {
-    render(<StepCard step={stepById("s06")} total={total} onCheckSign={() => {}} />);
+describe("StepBand", () => {
+  it("shows the step count, Walk and the title on a lime band for a walking step", () => {
+    render(<StepBand step={steps[0]} total={10} />);
+    expect(screen.getByText("1 / 10")).toBeTruthy();
+    expect(screen.getByText("Walk")).toBeTruthy();
+    const title = screen.getByRole("heading", { level: 1, name: steps[0].titleEn });
+    expect(title.closest("[data-tone]")?.getAttribute("data-tone")).toBe("lime");
+  });
+  it("shows the line number and name on an aubergine band for a subway step", () => {
+    const step = of(steps, "board");
+    render(<StepBand step={step} total={10} />);
+    expect(screen.getByText("Line 5")).toBeTruthy();
+    expect(screen.getByTestId("line-5").style.backgroundColor).toBeTruthy();
+    expect(screen.getByRole("heading").closest("[data-tone]")?.getAttribute("data-tone")).toBe("aubergine");
+  });
+  it("says Bus on a bus step", () => {
+    render(<StepBand step={of(busSteps, "bus_board")} total={7} />);
+    expect(screen.getByText("Bus")).toBeTruthy();
+  });
+});
 
-    expect(screen.getByText("17 stops")).toBeTruthy();
+describe("StepFoot", () => {
+  it("shows the one-line fact and Ask staff", () => {
+    renderFoot(steps[0]);
+    expect(screen.getByText("About 3 min, 200 m")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask staff" })).toBeTruthy();
+  });
+  it("opens the staff phrase full screen from Ask staff", () => {
+    renderFoot(steps[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Ask staff" }));
+    expect(within(screen.getByRole("dialog")).getByText(steps[0].staffPhrase.ko)).toBeTruthy();
+  });
+  it("offers Check a sign only on a step with a sign check", () => {
+    const handlers = renderFoot(of(steps, "board"));
+    fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+    expect(handlers.onCheckSign).toHaveBeenCalledOnce();
+    cleanup();
+    renderFoot(steps[0]);
     expect(screen.queryByRole("button", { name: "Check a sign" })).toBeNull();
   });
-
-  it("shows the exit number on an exit step (s07)", () => {
-    render(<StepCard step={stepById("s07")} total={total} onCheckSign={() => {}} />);
-
-    expect(screen.getByText("Exit 3", { selector: "p" })).toBeTruthy();
-    expect(screen.queryByText(/not available/)).toBeNull();
+  it("offers How to pay on the transit card step and the bus boarding step only", () => {
+    const handlers = renderFoot(of(steps, "transit_card"));
+    fireEvent.click(screen.getByRole("button", { name: "How to pay" }));
+    expect(handlers.onHowToPay).toHaveBeenCalledOnce();
+    cleanup();
+    renderFoot(of(busSteps, "bus_board"));
+    expect(screen.getByRole("button", { name: "How to pay" })).toBeTruthy();
+    cleanup();
+    renderFoot(of(steps, "fare_gate"));
+    expect(screen.queryByRole("button", { name: "How to pay" })).toBeNull();
   });
-
-  it("hides the exit number and asks staff when exitNo is a data gap", () => {
-    const step: RouteStep = { ...stepById("s07"), dataGaps: ["exitNo"] };
-    render(<StepCard step={step} total={total} onCheckSign={() => {}} />);
-
-    expect(screen.queryByText("Exit 3", { selector: "p" })).toBeNull();
-    const prompt = screen.getByText("Exit number not available. Ask staff:");
-    const staffPhrase = screen.getByText("3번 출구가 어디예요?");
-    expect(prompt.nextElementSibling?.contains(staffPhrase)).toBe(true);
+  it("puts the staff phrase first when the route is missing a value", () => {
+    const step: RouteStep = { ...of(steps, "exit"), exitNo: undefined, dataGaps: ["exitNo"] };
+    renderFoot(step);
+    expect(screen.getByText("Exit number not available. Ask staff:")).toBeTruthy();
+    expect(screen.getByText(step.staffPhrase.ko)).toBeTruthy();
   });
-
-  it("names every missing fact in the data gap prompt", () => {
-    const step: RouteStep = { ...stepById("s05"), dataGaps: ["trainDestination", "firstStop"] };
-    render(<StepCard step={step} total={total} onCheckSign={() => {}} />);
-
-    expect(screen.getByText("Train destination, Next stop not available. Ask staff:")).toBeTruthy();
-    expect(screen.queryByText(/^Next stop:/)).toBeNull();
+  it("names an unknown missing field as Some details and joins several", () => {
+    renderFoot({ ...steps[0], dataGaps: ["exitNo", "somethingNew"] });
+    expect(screen.getByText("Exit number, Some details not available. Ask staff:")).toBeTruthy();
   });
+});
 
-  it("shows the staff phrase on a walk step (s00)", () => {
-    render(<StepCard step={stepById("s00")} total={total} onCheckSign={() => {}} />);
-
-    expect(screen.getByText("광화문역 2번 출구가 어디예요?")).toBeTruthy();
+describe("StepNav", () => {
+  it("calls back for Back and Next", () => {
+    const handlers = { onBack: vi.fn(), onNext: vi.fn() };
+    render(<StepNav nextDisabled={false} {...handlers} />);
+    const nav = within(screen.getByRole("navigation", { name: "Steps" }));
+    fireEvent.click(nav.getByRole("button", { name: "Back" }));
+    fireEvent.click(nav.getByRole("button", { name: "Next" }));
+    expect(handlers.onBack).toHaveBeenCalledOnce();
+    expect(handlers.onNext).toHaveBeenCalledOnce();
   });
-
-  it("puts the parts in order: banner, instruction, facts, chips, staff phrase, check a sign", () => {
-    const step: RouteStep = { ...stepById("s05"), dataGaps: ["toward"] };
-    render(<StepCard step={step} total={total} onCheckSign={() => {}} />);
-
-    const ordered = [
-      screen.getByText("Step 6 of 10"),
-      screen.getByText(step.instructionEn),
-      screen.getByText(/^Next stop:/),
-      screen.getByText("마천행"),
-      screen.getByText("하남검단산행"),
-      screen.getByText("Direction not available. Ask staff:"),
-      screen.getByText("이 열차 올림픽공원역에 가나요?"),
-      screen.getByRole("button", { name: "Check a sign" }),
-    ];
-    for (let i = 1; i < ordered.length; i++) {
-      expect(ordered[i - 1].compareDocumentPosition(ordered[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
-  });
-
-  describe("bus steps", () => {
-    const busTotal = busRoute.steps.length;
-
-    it("shows each bus number once on the bus_board card (s03) when lookFor en equals ko", () => {
-      render(<StepCard step={busStepById("s03")} total={busTotal} onCheckSign={() => {}} />);
-
-      expect(screen.getAllByText("301")).toHaveLength(1);
-      expect(screen.getAllByText("3412")).toHaveLength(1);
-    });
-
-    it("hides the number of stops on the bus_stop (s01) and bus_board (s03) cards", () => {
-      for (const id of ["s01", "s03"]) {
-        render(<StepCard step={busStepById(id)} total={busTotal} onCheckSign={() => {}} />);
-        expect(screen.queryByText("24 stops")).toBeNull();
-        cleanup();
-      }
-    });
-
-    it("shows the number of stops on the bus_ride card (s04)", () => {
-      render(<StepCard step={busStepById("s04")} total={busTotal} onCheckSign={() => {}} />);
-
-      expect(screen.getByText("24 stops")).toBeTruthy();
-    });
-
-    it("does not show the Kakao bus type on bus cards", () => {
-      for (const id of ["s03", "s04"]) {
-        render(<StepCard step={busStepById(id)} total={busTotal} onCheckSign={() => {}} />);
-        expect(screen.queryByText(/간선|지선/)).toBeNull();
-        cleanup();
-      }
-    });
+  it("disables Next when told to", () => {
+    render(<StepNav nextDisabled onBack={() => {}} onNext={() => {}} />);
+    expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
