@@ -128,6 +128,10 @@ export default function DevUiPage() {
       <Card className="flex flex-col gap-gutter-sm">
         <p className="font-billboard text-billboard-xl uppercase">48 min</p>
         <p className="font-billboard text-billboard-lg uppercase">48 min</p>
+        <p className="text-fluid-title font-semibold">Fluid title</p>
+        <p className="text-fluid-body">Fluid body</p>
+        <p className="text-fluid-label text-on-surface-variant">Fluid label</p>
+        <span className="aspect-3/4 w-poster-thumb rounded-md border border-outline-variant" />
         <div className="flex h-touch overflow-hidden rounded-md">
           <span className="flex-1 bg-art-accent-deep" />
           <span className="flex-1 bg-art-accent-pale" />
