@@ -49,7 +49,7 @@ export function NavigateScreen({
   const [pickFromGuide, setPickFromGuide] = useState(false);
   const [routeOrder] = useState(() => [route.id, ...(route.alternatives ?? []).map((r) => r.id)]);
   const guiding = stage === "guide";
-  const { fix } = useGeolocation(guiding && mode === "gps");
+  const { fix } = useGeolocation(stage !== "pick" && mode === "gps");
   const { headingDeg, needsPermission, requestPermission } = useHeading();
   const segments = useMemo(() => routeSegments(route), [route]);
   const anchors = useMemo(() => route.steps.map((s) => s.anchor), [route]);
@@ -146,7 +146,7 @@ export function NavigateScreen({
       <RouteOverview
         route={route}
         destinationEn={destinationEn}
-        map={<KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={null} fit="route" />}
+        map={<KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={me} fit="route" />}
         onStart={() => {
           setPickFromGuide(false);
           setStage("guide");
