@@ -294,6 +294,14 @@ describe("NavigateScreen", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
+  it("opens the signs again after switching to another route", () => {
+    const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
+    const { rerender } = render(<NavigateScreen route={route} stepIndex={3} mode="gps" simSegmentSec={6} {...handlers} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    rerender(<NavigateScreen route={{ ...route, id: "another-route" }} stepIndex={3} mode="gps" simSegmentSec={6} {...handlers} />);
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+  });
+
   it("has no Back on the route choice before the guide starts", () => {
     setup(0, "gps", route, "pick");
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
