@@ -5,4 +5,4 @@ const meta = { title: "범위 안 (카탈로그)/AppHeader", component: AppHeade
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = { args: { title: "Road to Bias", subtitle: "Transit Guide" } };
+export const Default: Story = { args: { title: "Way to My Bias", subtitle: "Transit Guide" } };

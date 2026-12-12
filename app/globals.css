@@ -196,6 +196,10 @@
 }
 
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-on-surface);
@@ -247,10 +251,14 @@ body {
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-behavior: smooth;
+  }
+
+  .device-frame * {
     scrollbar-width: none;
   }
 
-  .device-screen::-webkit-scrollbar {
+  .device-frame *::-webkit-scrollbar {
     display: none;
   }
 }
@@ -259,5 +267,6 @@ body {
   * {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }

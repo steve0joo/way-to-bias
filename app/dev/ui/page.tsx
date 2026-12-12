@@ -14,7 +14,8 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
 import { ScreenBand } from "@/components/ui/ScreenBand";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
-import { ChatBubble } from "@/components/ui/ChatBubble";
+import { FollowUp } from "@/components/arrival/FollowUp";
+import { ChatBubble, ChatBubbleAside } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
 import { Marker, MarkerContent } from "@/components/ui/Marker";
 import { ChoiceItem, ChoiceItemContent, ChoiceItemDescription, ChoiceItemGroup, ChoiceItemMedia, ChoiceItemTitle } from "@/components/ui/ChoiceItem";
@@ -102,13 +103,35 @@ export default function DevUiPage() {
           <MarkerContent>Arrived</MarkerContent>
         </Marker>
         <ChatBubble role="assistant">Is your ticket standing or a reserved seat?</ChatBubble>
-        <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
+        <ChatBubbleAside>
+          <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
+        </ChatBubbleAside>
         <ChatBubble role="user">Standing</ChatBubble>
         <ChatBubble role="assistant">
           <TypingIndicator />
         </ChatBubble>
         <ChatComposer onSend={() => {}} placeholder="Ask about the venue…" />
       </Card>
+      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-variant bg-surface p-gutter-lg">
+        <ChatBubble role="assistant">
+          <div className="flex flex-col gap-gutter-sm">
+            <p>What does your ticket order page say: mobile, on-site pickup, or delivery?</p>
+            <FollowUp ask="ticketMethod" answer={() => {}} />
+          </div>
+        </ChatBubble>
+        <ChatBubble role="assistant">
+          <div className="flex flex-col gap-gutter-sm">
+            <p>Which date are you attending?</p>
+            <FollowUp ask="visitDate" dates={["2026-11-13", "2026-11-14", "2026-11-15"]} answer={() => {}} />
+          </div>
+        </ChatBubble>
+        <ChatBubble role="assistant">
+          <div className="flex flex-col gap-gutter-sm">
+            <p>What&apos;s your standing entry number? It&apos;s on your ticket.</p>
+            <FollowUp ask="standing_number" answer={() => {}} />
+          </div>
+        </ChatBubble>
+      </div>
       <ChoiceItemGroup>
         {[false, true].map((selected, i) => (
           <ChoiceItem key={i} selected={selected}>

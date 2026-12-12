@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import mapMock from "@/mocks/venue-map.json";
+import walkJson from "@/mocks/route.walk.json";
 import type { VenueMapResult } from "@/types/contracts";
 
 const { fetchApi, useGeolocation, KakaoMap } = vi.hoisted(() => ({
@@ -36,8 +37,26 @@ afterEach(() => {
 
 const here = { fix: { position: { lat: 37.5186, lng: 127.1175 }, accuracyM: 10 }, error: null };
 
+const walkRoute = {
+  ...walkJson,
+  summary: { ...walkJson.summary, totalMinutes: 2, walkMeters: 120 },
+  path: [{ lat: 37.5186, lng: 127.1175 }, { lat: 37.5187, lng: 127.117 }, { lat: 37.5186, lng: 127.11644 }],
+  steps: walkJson.steps.map((step) => ({ ...step, pathIndex: 2 })),
+};
+
+function serve({ route }: { route?: Promise<unknown> } = {}) {
+  fetchApi.mockImplementation((url: string) => (url === "/api/directions" ? (route ?? new Promise(() => {})) : Promise.resolve(map)));
+}
+
 function lastMapProps() {
-  return KakaoMap.mock.calls.at(-1)?.[0] as { currentAnchor: number; centerOn?: string; anchorLabels?: string[]; segments: { path: unknown[] }[] };
+  return KakaoMap.mock.calls.at(-1)?.[0] as {
+    currentAnchor: number;
+    centerOn?: string;
+    anchorLabels?: string[];
+    anchorNames?: string[];
+    onAnchorClick?: (index: number) => void;
+    segments: { path: unknown[] }[];
+  };
 }
 
 describe("VenueMapCard", () => {
@@ -66,7 +85,7 @@ describe("VenueMapCard", () => {
   });
 
   it("after a choice, marks the place, names it above the map, centers on its pin and draws a line from the fan", async () => {
-    fetchApi.mockResolvedValue(map);
+    serve();
     useGeolocation.mockReturnValue(here);
     render(<VenueMapCard venueId="kspo-dome" />);
     fireEvent.click(await screen.findByRole("button", { name: /Lockers/ }));
@@ -80,8 +99,69 @@ describe("VenueMapCard", () => {
     expect(lastMapProps().segments[0].path).toEqual([{ lat: 37.5186, lng: 127.1175 }, { lat: 37.5186, lng: 127.11644 }]);
   });
 
+  it("asks for the walking route from the fan to the chosen place and draws it in place of the straight line", async () => {
+    serve({ route: Promise.resolve(walkRoute) });
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Lockers/ }));
+    expect(fetchApi).toHaveBeenCalledWith("/api/directions", {
+      method: "POST",
+      body: {
+        origin: { label: "My location", location: { lat: 37.5186, lng: 127.1175 }, source: "gps" },
+        venueId: "kspo-dome",
+        destination: { id: "kspo-locker-peace-plaza", label: "Lockers", labelKo: "물품보관함", location: { lat: 37.5186, lng: 127.11644 } },
+      },
+    });
+    expect(await screen.findByText("About 2 min walk · 120 m")).toBeTruthy();
+    expect(lastMapProps().segments.flatMap((segment) => segment.path)).toEqual(walkRoute.path);
+  });
+
+  it("keeps the straight line and says so when the walking route can't be found", async () => {
+    serve({ route: Promise.reject(new Error("no route")) });
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Lockers/ }));
+    expect(await screen.findByText("Couldn't find a walking route. The line shows the direction.")).toBeTruthy();
+    expect(lastMapProps().segments[0].path).toEqual([{ lat: 37.5186, lng: 127.1175 }, { lat: 37.5186, lng: 127.11644 }]);
+  });
+
+  it("asks for the route once per place even as the location keeps updating", async () => {
+    serve({ route: Promise.resolve(walkRoute) });
+    useGeolocation.mockReturnValue(here);
+    const { rerender } = render(<VenueMapCard venueId="kspo-dome" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Lockers/ }));
+    await screen.findByText("About 2 min walk · 120 m");
+    useGeolocation.mockReturnValue({ fix: { position: { lat: 37.51861, lng: 127.11751 }, accuracyM: 8 }, error: null });
+    rerender(<VenueMapCard venueId="kspo-dome" />);
+    expect(fetchApi.mock.calls.filter(([url]) => url === "/api/directions")).toHaveLength(1);
+  });
+
+  it("tells the fan where they are on the map", async () => {
+    serve();
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    expect(await screen.findByText("You're the blue dot · within 10 m")).toBeTruthy();
+    cleanup();
+    useGeolocation.mockReturnValue({ fix: null, error: null });
+    render(<VenueMapCard venueId="kspo-dome" />);
+    expect(await screen.findByText("Finding your location…")).toBeTruthy();
+  });
+
+  it("chooses a place from its numbered pin on the map", async () => {
+    serve();
+    useGeolocation.mockReturnValue(here);
+    render(<VenueMapCard venueId="kspo-dome" />);
+    await screen.findByRole("group", { name: "Places" });
+    expect(lastMapProps().anchorNames).toEqual(["Hanuel Plaza", "Lockers"]);
+    act(() => lastMapProps().onAnchorClick?.(1));
+    expect(screen.getByRole("button", { name: /Lockers/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(lastMapProps().currentAnchor).toBe(1);
+    act(() => lastMapProps().onAnchorClick?.(1));
+    expect(lastMapProps().currentAnchor).toBe(-1);
+  });
+
   it("clears the choice", async () => {
-    fetchApi.mockResolvedValue(map);
+    serve();
     useGeolocation.mockReturnValue(here);
     render(<VenueMapCard venueId="kspo-dome" />);
     fireEvent.click(await screen.findByRole("button", { name: /Lockers/ }));
@@ -102,6 +182,7 @@ describe("VenueMapCard", () => {
   it("focuses the pin a citation asked for", async () => {
     fetchApi.mockResolvedValue(map);
     useGeolocation.mockReturnValue(here);
+    serve();
     render(<VenueMapCard venueId="kspo-dome" focus={{ facilityId: "kspo-locker-peace-plaza", at: 1 }} />);
     await screen.findByRole("button", { name: /Lockers/ });
     expect(screen.getByRole("button", { name: /Lockers/ }).getAttribute("aria-pressed")).toBe("true");

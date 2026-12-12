@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "outline" | "tonal" | "inverse";
 type Size = "xs" | "sm" | "md" | "lg" | "icon";
@@ -41,7 +41,7 @@ export function Button({
   disabled,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; pending?: boolean; pendingText?: ReactNode }) {
+}: ComponentProps<"button"> & { variant?: Variant; size?: Size; pending?: boolean; pendingText?: ReactNode }) {
   return (
     <button
       type={type}

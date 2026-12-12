@@ -60,7 +60,7 @@ export function stepFact(step: RouteStep): string | null {
 export function StepBand({ step, total }: { step: RouteStep; total: number }) {
   const walking = WALK_KINDS.has(step.kind);
   return (
-    <ScreenBand tone={walking ? "lime" : "aubergine"} className="flex flex-col gap-gutter-lg">
+    <ScreenBand tone={walking ? "lime" : "aubergine"} className="flex flex-col gap-gutter-sm py-gutter-lg">
       <StepProgress current={step.index + 1} total={total} label={modeLabel(step)} />
       <DisplayTitle className={`text-balance ${walking ? "" : "text-band-accent"}`}>{step.titleEn}</DisplayTitle>
     </ScreenBand>
@@ -69,13 +69,11 @@ export function StepBand({ step, total }: { step: RouteStep; total: number }) {
 
 export function StepFoot({
   step,
-  onCheckSign,
   onHowToPay,
   actions,
   children,
 }: {
   step: RouteStep;
-  onCheckSign(): void;
   onHowToPay(): void;
   actions?: ReactNode;
   children?: ReactNode;
@@ -98,11 +96,6 @@ export function StepFoot({
           {opensPayGuide(step) && (
             <Button variant="inverse" onClick={onHowToPay}>
               How to pay
-            </Button>
-          )}
-          {step.signCheck && (
-            <Button variant="inverse" onClick={onCheckSign}>
-              Check a sign
             </Button>
           )}
         </div>

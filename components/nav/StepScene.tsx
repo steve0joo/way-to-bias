@@ -82,14 +82,16 @@ const SIGN_TONES: Record<SceneSign["tone"], string> = {
   avoid: "bg-surface text-on-surface",
 };
 
-function SignMark({ mark }: { mark: "yes" | "no" }) {
+function SignMark({ mark, large }: { mark: "yes" | "no"; large: boolean }) {
   return (
     <span
-      className={`flex size-gutter-xl shrink-0 items-center justify-center rounded-full p-gutter-md text-title-md font-semibold leading-none ${
+      className={`flex ${large ? "size-10" : "size-7.5"} shrink-0 items-center justify-center rounded-full ${
         mark === "yes" ? "bg-surface text-mark-yes" : "bg-mark-no text-surface"
       }`}
     >
-      <span aria-hidden="true">{mark === "yes" ? "✓" : "✕"}</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3/5" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round">
+        {mark === "yes" ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />}
+      </svg>
       <span className="sr-only">{mark === "yes" ? "Follow" : "Not this way"}</span>
     </span>
   );
@@ -100,17 +102,17 @@ function SignPlate({ sign }: { sign: SceneSign }) {
   return (
     <li
       data-tone={sign.tone}
-      className={`flex items-center gap-gutter-md px-gutter-lg ${large ? "rounded-lg py-gutter-md" : "rounded-md py-gutter-xs"} ${SIGN_TONES[sign.tone]}`}
+      className={`flex items-center gap-gutter-md px-gutter-lg ${large ? "rounded-lg py-gutter-md" : "rounded-md py-gutter-sm"} ${SIGN_TONES[sign.tone]}`}
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-gutter-sm">
           {sign.line && <LineBullet line={sign.line} />}
-          <span className={`min-w-0 font-bold leading-tight ${large ? "text-sign" : "text-title-md"} ${sign.tone === "led" ? "text-band-accent" : ""}`}>
+          <span className={`min-w-0 font-bold leading-tight ${large ? "text-sign" : "text-title-lg"} ${sign.tone === "led" ? "text-band-accent" : ""}`}>
             {sign.en}
           </span>
         </span>
         {sign.ko && (
-          <span lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-sm"}`}>
+          <span lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-md"}`}>
             {sign.ko}
           </span>
         )}
@@ -125,7 +127,7 @@ function SignPlate({ sign }: { sign: SceneSign }) {
           {sign.exitNo}
         </span>
       )}
-      {sign.mark && <SignMark mark={sign.mark} />}
+      {sign.mark && <SignMark mark={sign.mark} large={large} />}
     </li>
   );
 }
@@ -204,7 +206,8 @@ export function SceneArt({ step }: { step: RouteStep }) {
       data-scene={kind}
       aria-hidden="true"
       viewBox={kind === "machine" ? MACHINE_VIEW_BOX : ART_VIEW_BOX[kind]}
-      className="mt-auto block h-auto w-full"
+      preserveAspectRatio="xMidYMax meet"
+      className="block min-h-0 w-full flex-1"
       style={style}
     >
       {kind === "machine" ? (
@@ -238,12 +241,14 @@ export function StepScene({
   const kind = sceneKindOf(step);
   const drawing = kind !== null && view === "scene";
   const signs = sceneSigns(step);
-  const [foldedStepId, setFoldedStepId] = useState<string | null>(null);
-  const folded = foldedStepId === step.id;
+  const [foldChoice, setFoldChoice] = useState<{ stepId: string; view: SceneView; folded: boolean } | null>(null);
+  const folded =
+    foldChoice?.stepId === step.id && foldChoice.view === view ? foldChoice.folded : kind !== null && view === "map";
+  const setFolded = (next: boolean) => setFoldChoice({ stepId: step.id, view, folded: next });
   return (
     <figure
       aria-label={drawing ? "What you'll see" : "Map"}
-      className={`relative m-0 flex flex-auto flex-col overflow-hidden rounded-xl ${
+      className={`relative m-0 flex flex-auto flex-col overflow-hidden ${
         drawing ? (OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy") : "bg-band-tint"
       }`}
     >
@@ -253,7 +258,7 @@ export function StepScene({
           type="button"
           aria-label="Show signs"
           aria-expanded={false}
-          onClick={() => setFoldedStepId(null)}
+          onClick={() => setFolded(false)}
           className="relative z-10 flex min-h-touch w-full items-center px-gutter-lg"
         >
           <span aria-hidden="true" className="h-gutter-sm w-full rounded-full bg-primary" />
@@ -270,14 +275,14 @@ export function StepScene({
             type="button"
             aria-label="Hide signs"
             aria-expanded={true}
-            onClick={() => setFoldedStepId(step.id)}
+            onClick={() => setFolded(true)}
             className="absolute inset-0 size-full"
           />
         </div>
       )}
-      <div className="relative flex flex-auto flex-col">
+      <div className="relative flex min-h-0 flex-auto flex-col">
         {drawing && (
-          <div className={`relative flex flex-auto flex-col ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
+          <div className={`relative flex min-h-0 flex-auto flex-col ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
             <SceneArt step={step} />
           </div>
         )}

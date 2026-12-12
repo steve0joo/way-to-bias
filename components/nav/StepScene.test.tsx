@@ -20,6 +20,22 @@ function renderScene(step: RouteStep, view: "map" | "scene" = "scene") {
   return onView;
 }
 
+describe("StepScene fit", () => {
+  it("shrinks the drawing to the room left under the signs and keeps it on the floor", () => {
+    renderScene(of(steps, "board"));
+    const art = screen.getByTestId("scene-art");
+    expect(art.getAttribute("preserveAspectRatio")).toBe("xMidYMax meet");
+    expect(art.classList).toContain("min-h-0");
+    expect(art.classList).toContain("flex-1");
+    expect(art.classList).not.toContain("h-auto");
+  });
+
+  it("fills the width edge to edge instead of floating as a rounded card", () => {
+    renderScene(of(steps, "board"));
+    expect(screen.getByRole("figure").classList).not.toContain("rounded-xl");
+  });
+});
+
 describe("sceneKindOf", () => {
   it("picks one drawing per step kind and none for walking and arriving", () => {
     expect(steps.map(sceneKindOf)).toEqual([null, "entrance", "machine", "gate", "platform", "board", "ride", "exit", null, null]);
@@ -100,6 +116,33 @@ describe("StepScene", () => {
     const sign = within(screen.getByRole("list", { name: "Signs to look for" })).getByRole("listitem");
     expect(sign.textContent).toBe("5Platforms타는 곳");
   });
+  it("draws the follow and avoid marks as large drawn icons sized to their sign", () => {
+    renderScene(of(steps, "board"));
+    const marks = [...screen.getAllByText("Follow"), ...screen.getAllByText("Not this way")].map((label) => label.parentElement as HTMLElement);
+    const sizes = marks.map((mark) => mark.className.split(" ").find((cls) => cls.startsWith("size-")));
+    expect(sizes).toEqual(["size-10", ...Array(marks.length - 1).fill("size-7.5")]);
+    for (const mark of marks) {
+      expect(mark.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+      expect(mark.textContent).not.toMatch(/[✓✕]/);
+      expect(mark.className).not.toMatch(/\bp-gutter/);
+    }
+  });
+
+  it("keeps the first sign largest and draws the other signs one step smaller", () => {
+    renderScene(of(steps, "board"));
+    const [first, ...rest] = screen.getAllByRole("listitem");
+    const en = (plate: HTMLElement) => plate.querySelector("span.font-bold") as HTMLElement;
+    const ko = (plate: HTMLElement) => plate.querySelector("[lang='ko']") as HTMLElement;
+    expect(en(first).className).toContain("text-sign");
+    expect(ko(first).className).toContain("text-title-lg");
+    expect(rest.length).toBeGreaterThan(0);
+    for (const plate of rest) {
+      expect(en(plate).className).toContain("text-title-lg");
+      expect(ko(plate).className).toContain("text-body-md");
+      expect(plate.className).toContain("py-gutter-sm");
+    }
+  });
+
   it("paints the drawing with the line colour from the route", () => {
     renderScene(of(steps, "board"));
     expect(screen.getByTestId("scene-art").style.getPropertyValue("--line")).toBe("#996CAC");
@@ -132,7 +175,7 @@ describe("StepScene", () => {
   });
 
   it("folds the signs into a thick line when pressed and opens them again from the line", () => {
-    renderScene(of(steps, "platform_direction"), "map");
+    renderScene(of(steps, "platform_direction"));
     fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
     expect(screen.queryByRole("list", { name: "Signs to look for" })).toBeNull();
     const line = screen.getByRole("button", { name: "Show signs" });
@@ -144,7 +187,7 @@ describe("StepScene", () => {
 
   it("lays the map under the whole frame so the folded line floats over it", () => {
     renderScene(of(steps, "platform_direction"), "map");
-    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    expect(screen.getByRole("button", { name: "Show signs" })).toBeTruthy();
     const figure = screen.getByRole("figure", { name: "Map" });
     const mapLayer = screen.getByTestId("map").parentElement!;
     expect(mapLayer.parentElement).toBe(figure);
@@ -192,11 +235,28 @@ describe("StepScene", () => {
     expect(art.textContent).toBe("65");
     expect(art.style.getPropertyValue("--line-from")).toBe("#CD7C2F");
   });
-  it("shows the map instead of the drawing in map view and still shows the signs", () => {
+  it("shows the map instead of the drawing in map view with the signs folded into the line", () => {
     renderScene(of(steps, "fare_gate"), "map");
     expect(screen.queryByTestId("scene-art")).toBeNull();
     expect(screen.getByTestId("map")).toBeTruthy();
+    expect(screen.queryByText("Platforms")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show signs" }));
     expect(screen.getByText("Platforms")).toBeTruthy();
+  });
+  it("folds the signs when switching to Map and opens them again on You'll see", () => {
+    const onView = vi.fn();
+    const step = of(steps, "board");
+    const { rerender } = render(<StepScene step={step} view="scene" onView={onView} map={<div data-testid="map" />} />);
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+    rerender(<StepScene step={step} view="map" onView={onView} map={<div data-testid="map" />} />);
+    expect(screen.queryByRole("list", { name: "Signs to look for" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show signs" })).toBeTruthy();
+    rerender(<StepScene step={step} view="scene" onView={onView} map={<div data-testid="map" />} />);
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+  });
+  it("keeps the signs open on a walking step, which only has the map", () => {
+    renderScene(steps[0], "map");
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
   });
   it("switches between Map and You'll see", () => {
     const onView = renderScene(of(steps, "fare_gate"));
