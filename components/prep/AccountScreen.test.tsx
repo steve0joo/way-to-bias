@@ -13,6 +13,10 @@ afterEach(() => {
   fetchApi.mockReset();
 });
 
+function isBefore(a: HTMLElement, b: HTMLElement) {
+  return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 const renderScreen = (over: Partial<Parameters<typeof AccountScreen>[0]> = {}) => {
   const props = { venueId: "kspo-dome" as const, query: "NOVA9", onSubscribed: vi.fn(), onSkip: vi.fn(), ...over };
   render(<AccountScreen {...props} />);
@@ -70,6 +74,26 @@ describe("AccountScreen", () => {
     expect(x.className).toContain("z-10");
   });
 
+  it("shows each account like an X profile row: why it may be official as one quiet line, not badges", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    const signals = (await screen.findAllByRole("list", { name: "Why it may be official" }))[0];
+    expect(signals.className).toContain("text-label-eyebrow");
+    expect(signals.className).toContain("text-on-surface-variant");
+    expect(signals.querySelector('[data-slot="badge"], .rounded-sm')).toBeNull();
+    expect(signals.textContent).toBe("Handle appears on the poster·Listed in this show's venue data·Recent posts found by X search");
+  });
+
+  it("keeps the account row text small but readable", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    const open = await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ });
+    expect(within(open).getByText("NOVA9 (노바나인)").className).toContain("text-body-sm");
+    expect(within(open).getByText("@NOVA9_official").className).toContain("text-label-md");
+    expect(screen.getByText(accounts.candidates[0].bio as string).className).toContain("text-label-md");
+    expect(screen.getAllByRole("link", { name: "Open on X" })[0].className).toContain("text-label-md");
+  });
+
   it("opens a post from anywhere on its row", async () => {
     fetchApi.mockResolvedValue(accounts);
     renderScreen();
@@ -80,6 +104,28 @@ describe("AccountScreen", () => {
     const link = screen.getByRole("link", { name: "Open post on X, Dec 9, 18:00 KST" });
     expect(link.getAttribute("href")).toBe(accounts.candidates[0].recentPosts[0].url);
     expect(link.className).toContain("after:absolute");
+  });
+
+  it("lays out each recent post like an X post: avatar, then name, @handle and time on one line above the text", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    const row = screen.getByRole("list", { name: "Recent posts" }).querySelector(":scope > li") as HTMLElement;
+    expect(row.querySelector('[data-slot="item-media"]')).not.toBeNull();
+    const header = row.querySelector('[data-slot="post-header"]') as HTMLElement;
+    expect(header.textContent).toBe("NOVA9 (노바나인)@NOVA9_official·Dec 9, 18:00 KST");
+    const text = within(row).getByText(accounts.candidates[0].recentPosts[0].text);
+    expect(text.className).toContain("text-body-sm");
+    expect(isBefore(header, text)).toBe(true);
+    expect(row.querySelector('[data-slot="item-actions"]')).toBeNull();
+  });
+
+  it("leaves room between the official-account question and its buttons", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    const question = screen.getByText("Is this the official account?");
+    expect(question.parentElement?.className).toContain("gap-gutter-lg");
   });
 
   it("makes Open on X on the account page a full-size target", async () => {
