@@ -125,10 +125,12 @@ export default function Home() {
 
   return (
     <div className={fillsViewport ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col"}>
-      <div className="select-none" {...longPress}>
-        <AppHeader title="Road to Bias" />
+      <div className="flex items-center justify-between gap-gutter-md bg-surface pe-page-margin">
+        <div className="min-w-0 flex-1 select-none" {...longPress}>
+          <AppHeader title="Road to Bias" />
+        </div>
+        {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
       </div>
-      {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
       <main className={fillsViewport ? "min-h-0 flex-1" : screenPadsItself ? "flex flex-1 flex-col" : "px-page-margin py-gutter-md"}>
         <PhaseScreen state={state} demo={demo} dispatch={dispatch} />
       </main>

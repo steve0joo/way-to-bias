@@ -40,6 +40,16 @@ describe("fetchNotice", () => {
     expect(f.mock.calls[0][1].redirect).toBe("manual");
   });
 
+  it("adds the page's og:image as the poster image when there is one", async () => {
+    const html = `<meta property="og:image" content="https://ticketimage.interpark.com/p.gif"><p>KSPO DOME</p>`;
+    const f = vi.fn().mockResolvedValue(page(html));
+    expect(await fetchNotice(URL_OK, { fetch: f, wholePage: true })).toEqual({
+      url: URL_OK,
+      text: "KSPO DOME",
+      posterImageUrl: "https://ticketimage.interpark.com/p.gif",
+    });
+  });
+
   it("rejects a url that is not allowed without calling fetch", async () => {
     const f = vi.fn();
     await expect(fetchNotice("https://evil.example.com/", { fetch: f })).rejects.toMatchObject({ code: "BAD_INPUT" });

@@ -31,7 +31,7 @@ function SecondsGroup<T extends number>({
         {choices.map((seconds) => (
           <Button
             key={seconds}
-            variant={seconds === value ? "primary" : "ghost"}
+            variant={seconds === value ? "primary" : "outline"}
             aria-pressed={seconds === value}
             onClick={() => onPick(seconds)}
           >

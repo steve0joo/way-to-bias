@@ -280,9 +280,22 @@ describe("NavigateScreen", () => {
   it("returns to the route choice from Routes on any step and switches to the picked route", () => {
     const { onSwitchRoute } = setup(3);
     fireEvent.click(screen.getByRole("button", { name: "Routes" }));
-    const cards = within(screen.getByRole("list", { name: "Routes" })).getAllByRole("button");
-    fireEvent.click(cards[0]);
+    const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
+    fireEvent.click(radios[1]);
     expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
+  });
+
+  it("keeps the first route order on the route choice after switching", () => {
+    const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
+    const { rerender } = render(<NavigateScreen route={route} stepIndex={0} mode="gps" simSegmentSec={6} {...handlers} />);
+    const original = screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent);
+    const previous: Route = { ...route };
+    delete previous.alternatives;
+    const [picked, ...others] = route.alternatives!;
+    rerender(<NavigateScreen route={{ ...picked, alternatives: [previous, ...others] }} stepIndex={0} mode="gps" simSegmentSec={6} {...handlers} />);
+    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    expect(radios.map((r) => r.closest("label")?.textContent)).toEqual(original);
+    expect(radios.map((r) => r.checked)).toEqual(original.map((_, i) => i === 1));
   });
 
   it("switches to sim mode with the Simulated walk toggle", () => {

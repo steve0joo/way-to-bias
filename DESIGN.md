@@ -48,8 +48,14 @@
 
 | 부품 | 용도 | 쓰지 말아야 할 때 |
 |---|---|---|
-| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본. 라임 띠 위에서는 `inverse`, 화면의 주 버튼은 `size="lg"`, 한 줄에 여러 개를 나눠 놓는 버튼은 `size="sm"` | 링크 이동은 `<a>` |
-| `Card` | 내용 묶음 | 클릭 대상 전체 카드는 아직 없다 (필요하면 요청) |
+| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본. 라임 띠 위에서는 `inverse`, 보조는 `secondary`(옅은 면+테두리), 건너뛰기·다시 하기·뒤로 같은 낮은 동작은 `outline`(테두리만). 테두리 없는 버튼은 두지 않는다. 화면의 주 버튼은 `size="lg"`, 한 줄에 여러 개를 나눠 놓는 버튼은 `size="sm"`. 기다리는 동안은 `pending`(돌아가는 표시, `aria-busy`, 누를 수 없음)과 필요하면 `pendingText`("Searching…"). 모든 변형에 호버·누름(살짝 줄어듦)·키보드 초점 테두리가 있다 (ADR-040) | 링크 이동은 `<a>` |
+| `ButtonGroup` | 한 질문에 대한 답 버튼 여러 개를 한 덩어리로 붙인다(`role="group"`, 질문 제목으로 이름). 세로가 기본이고 바깥 모서리만 둥글다. 가장 중요한 답을 맨 위에 `primary` `lg`로, 나머지는 `outline`으로 둔다 (ADR-040) | 서로 다른 일을 하는 버튼 모음, 탭 전환 (→ `Tabs`) |
+| `Card` | 내용 묶음. shadcn 슬롯 `CardHeader`·`CardTitle`(`as`로 `p`도 가능)·`CardDescription`·`CardContent`·`CardFooter`. 흰 바탕 화면에서 영역을 나눌 때는 `tone="outline"` (ADR-040) | 클릭 대상 전체 카드는 아직 없다 (필요하면 요청) |
+| `Field` | 질문 묶음 `FieldSet`+`FieldLegend`(라디오 묶음은 `role="radiogroup"`), 입력칸 아래 도움말 `FieldDescription`, 오류 `FieldError`(비면 그리지 않음) (ADR-040) | 입력칸 자체 (→ `Input`) |
+| `Separator` | 카드 안 영역 사이 가는 선, `label`을 주면 "or" 같은 짧은 말을 가운데 둔다. 기본은 장식(`aria-hidden`) (ADR-040) | 큰 영역 구분 (→ `Card`, `ScreenBand`) |
+| `Tooltip` | 작은 상태 표시나 아이콘에 붙는 짧은 설명. `TooltipTrigger`를 누르거나 마우스를 올리거나 키보드로 오면 `TooltipContent`가 열린다. 상태 점은 `StatusDot`(`live` 초록, `off` 회색) (ADR-041) | 누를 것이 들어가는 내용 (→ `BottomSheet`), 꼭 읽어야 하는 안내 (→ `Alert`) |
+| `Item` | 줄로 나뉜 목록. `ItemGroup`(이름 붙은 `ul`, 테두리와 줄 사이 선) 안에 `Item`(`li`)과 `ItemMedia`·`ItemContent`·`ItemTitle`·`ItemDescription`·`ItemActions`. 줄 전체를 누르게 하려면 `Item interactive`에 주 동작 하나만 `itemTargetClass`(줄 전체로 늘린 버튼·링크)를 주고, 그 줄 안의 다른 링크는 `itemOverTargetClass`로 위에 올린다. 호버·누름·키보드 초점이 줄 전체에 보이고 `itemChevronClass` 화살표가 조금 움직인다 (ADR-040) | 한 덩어리 내용 (→ `Card`) |
+| `Avatar` | 프로필 사진. 없거나 못 불러오면 이름 첫 글자 (ADR-040) | 사진 내용이 뜻을 갖는 그림 |
 | `KoSignChip` | ✓ 찾을 표지 / ✕ 아닌 표지 (한국어 크게 + 영어 작게). 사진에서 읽은 글자처럼 영어 뜻이 없으면 `en`을 빼고 한국어만 보인다 | 일반 라벨 (→ `Badge`) |
 | `StaffPhraseCard` | 직원에게 보여 줄 한국어 문장. 누르면 전체 화면 | 영어 안내문 |
 | `ErrorState` | 오류 한 줄 + Retry + (있으면) 직원용 문장 | 근거 없음 안내 (→ `Alert` + `StaffPhraseCard`) |
@@ -64,7 +70,7 @@
 | `StepProgress` | `6 / 10`과 단계 눈금. 오른쪽 `label`에 탈것 칩이나 `Arrived` | 비율 막대 (→ `SegmentedProgress`) |
 
 **범위 안 (카탈로그)** — PRD 화면에 필요하다.
-`ChatBubble`·`ChatComposer`·`QuickReplies`·`TypingIndicator`(A1 대화의 말풍선, 하단 입력칸, 빠른 답장, 입력 중 표시, ADR-035) · `MessageScroller`·`Message`·`Bubble`·`Marker`(shadcn 채팅 부품을 토큰으로 옮긴 것. 대화만 스크롤하는 영역과 맨 아래로 버튼, 아바타가 붙는 한 턴, 말풍선 면, 구분선·상태 줄. `ChatBubble`은 `Message`+`Bubble`로 그린다, ADR-037) · `Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 사진 찍기 또는 고르기. 시연 표지판은 저장된 이미지를 고르므로 카메라만 여는 `capture`를 두지 않는다) · `AppHeader`(화면 맨 위 로고. 길게 누르면 숨은 메뉴, PRD `시연 보조`).
+`ChatBubble`·`ChatComposer`·`QuickReplies`·`TypingIndicator`(A1 대화의 말풍선, 하단 입력칸, 빠른 답장, 입력 중 표시, ADR-035) · `MessageScroller`·`Message`·`Bubble`·`Marker`(shadcn 채팅 부품을 토큰으로 옮긴 것. 대화만 스크롤하는 영역과 맨 아래로 버튼, 아바타가 붙는 한 턴, 말풍선 면, 구분선·상태 줄. `ChatBubble`은 `Message`+`Bubble`로 그린다, ADR-037) · `Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안. 줄 모양은 `lines`, 목록·사진 자리는 `SkeletonShape`로 그린다. 색은 `bg-surface-low`) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 사진 찍기 또는 고르기. 시연 표지판은 저장된 이미지를 고르므로 카메라만 여는 `capture`를 두지 않는다) · `AppHeader`(화면 맨 위 로고. 길게 누르면 숨은 메뉴, PRD `시연 보조`).
 
 **범위 밖 (ADR-014)** — 만들어만 두었고 어느 화면에서도 쓰지 않는다. 쓰려면 PRD를 먼저 바꾼다.
 `Carousel` · `RadioCard` · `Select` · `SegmentedProgress` · `MapToggle` · `ShareCard`(네이버 연결 대신 일반 링크).

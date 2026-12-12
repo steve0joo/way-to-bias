@@ -47,6 +47,7 @@ export function NavigateScreen({
   onSwitchRoute,
 }: NavigateScreenProps) {
   const [stage, setStage] = useState<Stage>(stepIndex === 0 ? "pick" : "guide");
+  const [routeOrder] = useState(() => [route.id, ...(route.alternatives ?? []).map((r) => r.id)]);
   const guiding = stage === "guide";
   const { fix, error } = useGeolocation(guiding && mode === "gps");
   const { headingDeg, needsPermission, requestPermission } = useHeading();
@@ -122,6 +123,7 @@ export function NavigateScreen({
     return (
       <RoutePick
         route={route}
+        order={routeOrder}
         destinationEn={destinationEn}
         onSee={() => setStage("overview")}
         onChangeOrigin={onChangeOrigin}
@@ -169,12 +171,12 @@ export function NavigateScreen({
             <div className="min-w-0 flex-1">
               <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
             </div>
-            <Button variant="ghost" onClick={() => setStage("pick")}>
+            <Button variant="outline" onClick={() => setStage("pick")}>
               Routes
             </Button>
           </div>
           {needsPermission && (
-            <Button variant="ghost" onClick={() => void requestPermission()}>
+            <Button variant="outline" onClick={() => void requestPermission()}>
               Enable compass
             </Button>
           )}

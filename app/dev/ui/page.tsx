@@ -1,7 +1,14 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
+import { FieldDescription, FieldError, FieldLegend, FieldSet } from "@/components/ui/Field";
+import { Separator } from "@/components/ui/Separator";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { StatusDot, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
+import { Avatar } from "@/components/ui/Avatar";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/Item";
+import { Skeleton, SkeletonShape } from "@/components/ui/Skeleton";
 import { DisplayTitle } from "@/components/ui/DisplayTitle";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
@@ -30,10 +37,57 @@ export default function DevUiPage() {
       <ScreenBand tone="crimson" round="all" className="text-title-md font-semibold">
         On-site MD sales: booth info posted
       </ScreenBand>
+      <Card tone="outline" className="flex flex-col gap-gutter-lg">
+        <CardHeader>
+          <CardTitle>Your ticket</CardTitle>
+          <CardDescription>Card · outline</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldSet role="radiogroup">
+            <FieldLegend>What kind of ticket do you have?</FieldLegend>
+            <label className="flex items-center gap-gutter-sm text-body-md"><input type="radio" name="dev-seat" /> Standing</label>
+          </FieldSet>
+          <FieldDescription>Field description</FieldDescription>
+          <FieldError>Field error</FieldError>
+        </CardContent>
+        <Separator />
+        <Tooltip>
+          <TooltipTrigger className="text-label-md font-medium">
+            <StatusDot tone="live" />
+            Alerts on
+          </TooltipTrigger>
+          <TooltipContent>Watching @NOVA9_official for new posts. Last checked 16:02.</TooltipContent>
+        </Tooltip>
+        <CardFooter className="text-body-sm">Card footer</CardFooter>
+      </Card>
+      <ButtonGroup aria-label="Is this the official account?">
+        <Button size="lg">Yes, subscribe</Button>
+        <Button variant="outline">Back to results</Button>
+        <Button variant="outline">Skip for now</Button>
+      </ButtonGroup>
+      <Separator label="or" />
+      <ItemGroup aria-label="Item list">
+        <Item>
+          <ItemMedia>
+            <Avatar src={null} name="NOVA9" />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>NOVA9 (노바나인)</ItemTitle>
+            <ItemDescription>@NOVA9_official</ItemDescription>
+          </ItemContent>
+        </Item>
+        <Item>
+          <SkeletonShape className="size-10 rounded-full" />
+          <ItemContent>
+            <Skeleton lines={2} />
+          </ItemContent>
+        </Item>
+      </ItemGroup>
       <Card className="flex flex-col gap-gutter-md">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
+        <Button variant="outline">Outline</Button>
+        <Button pending pendingText="Searching…">Search</Button>
         <Button variant="secondary" size="sm">Small</Button>
       </Card>
       <Card className="flex flex-wrap gap-gutter-sm">

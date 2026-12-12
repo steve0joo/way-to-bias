@@ -239,7 +239,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
                 <span className="flex-1 text-body-md text-on-surface">{n.title}</span>
               </a>
             ))}
-          <Button variant="secondary" disabled={noticesLoading} onClick={refreshNotices}>
+          <Button variant="secondary" pending={noticesLoading} pendingText="Refreshing…" onClick={refreshNotices}>
             Refresh notices
           </Button>
         </div>

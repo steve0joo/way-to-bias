@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ScreenBand } from "@/components/ui/ScreenBand";
+import { StatusDot, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
 import type { Alert, AlertCategory, StockItem, StockStatus, Subscription } from "@/types/contracts";
 import { useAlertPolling } from "./useAlertPolling";
 
@@ -43,19 +44,30 @@ export function AlertBanner({ subscription, pollSeconds = 60 }: AlertBannerProps
 
   if (polling.status === "paused") {
     return (
-      <div role="status" className="flex items-center justify-between gap-gutter-sm px-section py-gutter-sm">
-        <p className="text-body-sm font-medium">Alerts paused</p>
-        <Button variant="secondary" onClick={polling.retry}>Retry</Button>
+      <div className="flex items-center gap-gutter-xs">
+        <Tooltip>
+          <TooltipTrigger className="text-label-md font-medium text-on-surface-variant">
+            <StatusDot tone="off" />
+            Alerts paused
+          </TooltipTrigger>
+          <TooltipContent>{`Couldn't check @${subscription.handle}. Tap Retry to try again.`}</TooltipContent>
+        </Tooltip>
+        <Button variant="outline" size="sm" onClick={polling.retry}>Retry</Button>
       </div>
     );
   }
 
   const latest = polling.fresh[0];
+  const checked = polling.checkedAt ? ` Last checked ${hhmm(polling.checkedAt)}.` : "";
   return (
     <>
-      <p role="status" className="px-section py-gutter-sm text-body-sm text-on-surface-variant">
-        {polling.checkedAt ? `Watching @${subscription.handle} · checked ${hhmm(polling.checkedAt)}` : `Watching @${subscription.handle}`}
-      </p>
+      <Tooltip>
+        <TooltipTrigger className="text-label-md font-medium text-on-surface">
+          <StatusDot tone="live" />
+          Alerts on
+        </TooltipTrigger>
+        <TooltipContent>{`Watching @${subscription.handle} for new posts.${checked}`}</TooltipContent>
+      </Tooltip>
       {latest && <AlertToast key={latest.id} alert={latest} handle={subscription.handle} acknowledge={polling.acknowledge} />}
     </>
   );
