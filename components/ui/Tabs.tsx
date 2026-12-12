@@ -1,4 +1,5 @@
-/** 용도: 모드 전환 세그먼트 (사진/URL 등). 카탈로그 tabs-horizontal. */
+import * as RadixTabs from "@radix-ui/react-tabs";
+
 export function Tabs({
   items,
   value,
@@ -9,19 +10,18 @@ export function Tabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div role="tablist" className="flex gap-gutter-xs rounded-full bg-surface-low p-gutter-xs">
-      {items.map((t) => (
-        <button
-          key={t.id}
-          role="tab"
-          type="button"
-          aria-selected={t.id === value}
-          onClick={() => onChange(t.id)}
-          className={`min-h-touch flex-1 rounded-full px-gutter-md text-label-md font-semibold ${t.id === value ? "bg-primary text-on-primary" : "text-on-surface-variant"}`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
+    <RadixTabs.Root value={value} onValueChange={onChange}>
+      <RadixTabs.List className="flex gap-gutter-xs rounded-full bg-surface-low p-gutter-xs">
+        {items.map((t) => (
+          <RadixTabs.Trigger
+            key={t.id}
+            value={t.id}
+            className="min-h-touch flex-1 rounded-full px-gutter-md text-label-md font-semibold text-on-surface-variant transition-colors duration-120 ease-out motion-reduce:transition-none data-[state=active]:bg-primary data-[state=active]:text-on-primary"
+          >
+            {t.label}
+          </RadixTabs.Trigger>
+        ))}
+      </RadixTabs.List>
+    </RadixTabs.Root>
   );
 }

@@ -204,7 +204,7 @@ describe("Home app shell", () => {
   it("fits the navigate screen into the viewport under the header without page margins", async () => {
     await goTo("confirm", "skip", "route");
     const main = screen.getByRole("main");
-    expect(main.parentElement?.classList.contains("h-dvh")).toBe(true);
+    expect(main.parentElement?.classList.contains("h-(--frame-height)")).toBe(true);
     expect(main.classList.contains("flex-1")).toBe(true);
     expect(main.classList.contains("min-h-0")).toBe(true);
     expect(main.classList.contains("px-page-margin")).toBe(false);
@@ -213,14 +213,14 @@ describe("Home app shell", () => {
   it("fits the arrival chat into the viewport so its composer sits at the bottom", async () => {
     await goTo("confirm", "skip", "route", "arrived");
     const main = screen.getByRole("main");
-    expect(main.parentElement?.classList.contains("h-dvh")).toBe(true);
+    expect(main.parentElement?.classList.contains("h-(--frame-height)")).toBe(true);
     expect(main.classList.contains("min-h-0")).toBe(true);
   });
 
   it("keeps page margins and page scrolling on the other screens", async () => {
     await goTo("confirm", "skip");
     const main = screen.getByRole("main");
-    expect(main.parentElement?.classList.contains("h-dvh")).toBe(false);
+    expect(main.parentElement?.classList.contains("h-(--frame-height)")).toBe(false);
     expect(main.classList.contains("px-page-margin")).toBe(true);
   });
 });

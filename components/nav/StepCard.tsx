@@ -71,11 +71,13 @@ export function StepFoot({
   step,
   onCheckSign,
   onHowToPay,
+  actions,
   children,
 }: {
   step: RouteStep;
   onCheckSign(): void;
   onHowToPay(): void;
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const gapLabels = dataGapLabels(step.dataGaps);
@@ -92,6 +94,7 @@ export function StepFoot({
       )}
       <div className="flex flex-wrap justify-end gap-gutter-sm">
         <StaffPhraseCard ko={step.staffPhrase.ko} en={step.staffPhrase.en} trigger="button" />
+        {actions}
         {opensPayGuide(step) && (
           <Button variant="inverse" onClick={onHowToPay}>
             How to pay

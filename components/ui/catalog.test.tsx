@@ -45,8 +45,8 @@ describe("범위 안 부품", () => {
   it("Tabs select", () => {
     const onChange = vi.fn();
     render(<Tabs value="a" onChange={onChange} items={[{ id: "a", label: "A" }, { id: "b", label: "B" }]} />);
-    expect(screen.getByRole("tab", { name: "A" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("tab", { name: "B" }));
+    expect(screen.getByRole("tab", { name: "A" }).getAttribute("data-state")).toBe("active");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "B" }), { button: 0, ctrlKey: false });
     expect(onChange).toHaveBeenCalledWith("b");
   });
   it("Toggle switch", () => {

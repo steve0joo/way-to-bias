@@ -8,6 +8,7 @@ const { readNoticeBodies } = vi.hoisted(() => ({ readNoticeBodies: vi.fn(async (
 vi.mock("@/lib/notices/readBodies", () => ({ readNoticeBodies }));
 vi.mock("@/lib/notice/client", async (orig) => ({ ...(await orig<object>()), fetchNotice }));
 
+import { costlyRouteLimiter } from "@/lib/http/rateLimit";
 import { POST } from "./route";
 
 const post = (body: unknown, url = "http://localhost/api/qa") =>
@@ -19,6 +20,7 @@ const NOL = "https://nol.yanolja.com/ticket/products/26007138";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  costlyRouteLimiter.reset();
   answerQuestion.mockReset();
   fetchNotice.mockReset();
 });
@@ -114,5 +116,39 @@ describe("POST /api/qa with official notices", () => {
     });
     expect(answerQuestion.mock.calls[0][0].officialNotices).toEqual([saved]);
     expect(readNoticeBodies).toHaveBeenCalledWith([saved]);
+  });
+});
+
+describe("POST /api/qa rate limit", () => {
+  const from = (ip: string) =>
+    POST(new Request("http://localhost/api/qa", { method: "POST", headers: { "x-forwarded-for": ip }, body: JSON.stringify({ venueId: "kspo-dome", question: "Where is the restroom?" }) }));
+
+  it("answers 429 with retry hints once an address passes its quota, without calling Claude", async () => {
+    answerQuestion.mockResolvedValue(answer);
+    for (let i = 0; i < 10; i++) expect((await from("9.9.9.9")).status).toBe(200);
+    const res = await from("9.9.9.9");
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    const error = (await res.json()).error;
+    expect(error.code).toBe("RATE_LIMITED");
+    expect(error.retryable).toBe(true);
+    expect(error.staffPhrase.ko).toBeTruthy();
+    expect(answerQuestion).toHaveBeenCalledTimes(10);
+  });
+
+  it("keeps other addresses unaffected", async () => {
+    answerQuestion.mockResolvedValue(answer);
+    for (let i = 0; i < 11; i++) await from("9.9.9.9");
+    expect((await from("8.8.8.8")).status).toBe(200);
+  });
+
+  it("counts requests rejected for bad input too", async () => {
+    for (let i = 0; i < 10; i++) await POST(new Request("http://localhost/api/qa", { method: "POST", headers: { "x-forwarded-for": "7.7.7.7" }, body: "{}" }));
+    expect((await from("7.7.7.7")).status).toBe(429);
+  });
+
+  it("leaves MOCK_MODE untouched", async () => {
+    vi.stubEnv("MOCK_MODE", "1");
+    for (let i = 0; i < 12; i++) expect((await from("9.9.9.9")).status).toBe(200);
   });
 });

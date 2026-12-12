@@ -124,7 +124,7 @@ export default function Home() {
   const screenPadsItself = state.phase !== "origin" || !state.venueId;
 
   return (
-    <div className={fillsViewport ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col"}>
+    <div className={fillsViewport ? "flex h-(--frame-height) flex-col" : "flex min-h-(--frame-height) flex-col"}>
       <div className="flex items-center justify-between gap-gutter-md bg-surface pe-page-margin">
         <div className="min-w-0 flex-1 select-none" {...longPress}>
           <AppHeader title="Road to Bias" />

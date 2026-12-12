@@ -1,6 +1,11 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { DEVICE_FRAME_ID } from "./DeviceFrame";
 
-/** 용도: 아래에서 올라오는 시트 (표지판 판정 S1, 알림 상세). 카탈로그 gps-bottom-sheet. */
+const subscribeNever = () => () => {};
+const findDeviceFrame = () => document.getElementById(DEVICE_FRAME_ID) ?? undefined;
+const findNothing = () => undefined;
+
 export function BottomSheet({
   open,
   onClose,
@@ -12,16 +17,23 @@ export function BottomSheet({
   title: string;
   children: ReactNode;
 }) {
-  if (!open) return null;
+  const frame = useSyncExternalStore(subscribeNever, findDeviceFrame, findNothing);
+
   return (
-    <div className="fixed inset-0 z-40 flex items-end bg-scrim">
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[85vh] w-full overflow-y-auto rounded-t-screen bg-surface-container p-section">
-        <div className="mb-gutter-lg flex items-center justify-between">
-          <h2 className="font-display text-title-lg font-semibold text-on-surface">{title}</h2>
-          <button type="button" onClick={onClose} className="min-h-touch px-gutter-md text-body-md font-medium text-primary">Close</button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal container={frame}>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=open]:animate-scrim-in data-[state=closed]:animate-scrim-out" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-x-0 bottom-0 z-40 max-h-[85%] w-full overflow-y-auto rounded-t-screen bg-surface-container p-section pb-sheet-bottom data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out"
+        >
+          <div className="mb-gutter-lg flex items-center justify-between">
+            <Dialog.Title className="font-display text-title-lg font-semibold text-on-surface">{title}</Dialog.Title>
+            <Dialog.Close className="min-h-touch px-gutter-md text-body-md font-medium text-primary">Close</Dialog.Close>
+          </div>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

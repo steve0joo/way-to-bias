@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KakaoMap } from "@/components/map/KakaoMap";
-import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { advanceByFix } from "@/lib/geo/advance";
@@ -49,7 +48,7 @@ export function NavigateScreen({
   const [stage, setStage] = useState<Stage>(stepIndex === 0 ? "pick" : "guide");
   const [routeOrder] = useState(() => [route.id, ...(route.alternatives ?? []).map((r) => r.id)]);
   const guiding = stage === "guide";
-  const { fix, error } = useGeolocation(guiding && mode === "gps");
+  const { fix } = useGeolocation(guiding && mode === "gps");
   const { headingDeg, needsPermission, requestPermission } = useHeading();
   const segments = useMemo(() => routeSegments(route), [route]);
   const anchors = useMemo(() => route.steps.map((s) => s.anchor), [route]);
@@ -105,6 +104,11 @@ export function NavigateScreen({
       ? { position: fix.position, accuracyM: fix.accuracyM, headingDeg }
       : null;
 
+  function changeMode(sim: boolean) {
+    if (sim) setViewChoice({ step: stepIndex, view: "map" });
+    onMode(sim ? "sim" : "gps");
+  }
+
   function openSignCheck() {
     lastSignResultRef.current = null;
     setSheetStep(stepIndex);
@@ -148,33 +152,27 @@ export function NavigateScreen({
     <div className="flex h-full flex-col">
       <StepBand step={step} total={route.steps.length} />
       <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto pb-gutter-md pt-gutter-md">
-        {mode === "gps" && error && (
-          <div className="flex items-center gap-gutter-sm px-gutter-md">
-            <div className="flex-1">
-              <Alert title="Location is off" />
-            </div>
-            <Button variant="secondary" onClick={() => onMode("sim")}>
-              Try Simulated walk
-            </Button>
-          </div>
-        )}
         <div className="flex min-h-80 flex-1 shrink-0 flex-col px-gutter-md">
           <StepScene
             step={step}
-            view={viewChoice?.step === stepIndex ? viewChoice.view : "scene"}
+            view={viewChoice?.step === stepIndex ? viewChoice.view : mode === "sim" ? "map" : "scene"}
             onView={(view) => setViewChoice({ step: stepIndex, view })}
             map={<KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={me} />}
           />
         </div>
-        <StepFoot step={step} onCheckSign={openSignCheck} onHowToPay={() => setPayStep(stepIndex)}>
-          <div className="flex items-center gap-gutter-sm">
-            <div className="min-w-0 flex-1">
-              <Toggle label="Simulated walk" checked={mode === "sim"} onChange={(on) => onMode(on ? "sim" : "gps")} />
+        <StepFoot
+          step={step}
+          onCheckSign={openSignCheck}
+          onHowToPay={() => setPayStep(stepIndex)}
+          actions={
+            <div className="shrink-0">
+              <Toggle label="Simulated walk" checked={mode === "sim"} onChange={changeMode} />
             </div>
-            <Button variant="outline" onClick={() => setStage("pick")}>
-              Routes
-            </Button>
-          </div>
+          }
+        >
+          <Button variant="outline" onClick={() => setStage("pick")}>
+            Routes
+          </Button>
           {needsPermission && (
             <Button variant="outline" onClick={() => void requestPermission()}>
               Enable compass
