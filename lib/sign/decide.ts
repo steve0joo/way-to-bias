@@ -51,11 +51,22 @@ const LINE_KEYS: KeyReader = {
   keysOfName: (name) => [...lineKeys(name.ko, "line"), ...lineKeys(name.en, "line")],
 };
 
+const stopNameKey = (text: string) => normalizeName(text).replace(/[.|]/g, "");
+
 const BUS_KEYS: KeyReader = {
-  keysOfText: (text) => (text.role === "line" || text.role === "other" ? busNumbers(text.text) : null),
-  keysOfPiece: busNumbers,
+  keysOfText: (text) => {
+    if (text.role === "line") return busNumbers(text.text);
+    if (text.role === "other") return [...busNumbers(text.text), stopNameKey(text.text)];
+    if (text.role === "destination") return [stopNameKey(text.text)];
+    return null;
+  },
+  keysOfPiece: (piece) => [...busNumbers(piece), stopNameKey(piece)],
   keysOfName: (name) => busNumbers(name.ko),
 };
+
+function stopNameKeys(target: SignCheckTarget): string[] {
+  return [stopNameKey(target.atStation.ko), stopNameKey(target.atStation.en)].filter((key) => key !== "");
+}
 
 function keyReaderFor(kind: SignCheckTarget["kind"]): KeyReader {
   if (kind === "exit") return EXIT_KEYS;
@@ -137,13 +148,6 @@ function nameOnSign(
 function directionSentence(arrow: NonNullable<ReadText["arrow"]>, name: string): string {
   if (arrow === "left" || arrow === "right") return `Go ${arrow}, the side marked ${name}.`;
   return `Follow the ${arrow} arrow marked ${name}.`;
-}
-
-function photoEvidence(texts: ModelReadText[], legible: boolean): string {
-  if (!legible) return "The photo could not be read.";
-  const read = texts.filter((t) => t.role !== "instruction").map((t) => `"${t.text}"`);
-  if (read.length === 0) return "No sign text was read apart from instructions, which are not used.";
-  return `The sign reads ${read.join(", ")}.`;
 }
 
 type NextAction = { nextActionEn: string; needsStaff: boolean };
@@ -265,6 +269,16 @@ function markerAction(verdict: SignVerdict, items: Classified[], target: SignChe
 function busStopAction(verdict: SignVerdict, items: Classified[], target: SignCheckTarget): NextAction {
   const wanted = target.follow[0].ko;
   if (verdict === "FOLLOW") {
+    const busKeys = keysOf(target.follow, BUS_KEYS);
+    const busListed = items.some(
+      (c) => c.readText.match === "follow" && busNumbers(c.readText.text).some((key) => busKeys.has(key)),
+    );
+    if (!busListed) {
+      return {
+        nextActionEn: `This is the ${label(target.atStation)} stop. Stops with the same name can be on both sides of the road. Check the direction on the map or ask the driver.`,
+        needsStaff: false,
+      };
+    }
     const found = foundFollowName(items, target, BUS_KEYS).ko;
     return {
       nextActionEn: `Bus ${found} is listed on this stop sign. Stops with the same name can be on both sides of the road. Check the direction on the map or ask the driver.`,
@@ -291,7 +305,7 @@ function nextActionFor(verdict: SignVerdict, items: Classified[], target: SignCh
 
 export function decideSign(reading: ModelSignReading, target: SignCheckTarget): SignCheckResult {
   const reader = keyReaderFor(target.kind);
-  const followKeys = keysOf(target.follow, reader);
+  const followKeys = new Set([...keysOf(target.follow, reader), ...(reader === BUS_KEYS ? stopNameKeys(target) : [])]);
   const avoidKeys = keysOf(reader === EXIT_KEYS || reader === BUS_KEYS ? [] : target.avoid, reader);
 
   const items: Classified[] = reading.legible
@@ -318,7 +332,7 @@ export function decideSign(reading: ModelSignReading, target: SignCheckTarget): 
     verdict,
     headlineEn: HEADLINES[verdict],
     readTexts,
-    evidence: { fromPhotoEn: photoEvidence(reading.texts, reading.legible), fromRouteDataEn: target.evidenceEn },
+    evidence: { fromRouteDataEn: target.evidenceEn },
     ignored,
     nextActionEn,
     ...(needsStaff && { staffPhrase: signCheckStaffPhrase(target) }),

@@ -57,6 +57,7 @@
   --color-staff-bg: #083400;
   --color-staff-text: #87ea5c;
   --color-location: #0097c7;
+  --color-device-frame: #000000;
 
   --color-art-accent-deep: #e3cc2c;
   --color-art-accent-pale: #fff6bf;
@@ -97,6 +98,9 @@
   --text-display-md-mobile: 1.375rem;
   --text-sign: 1.25rem;
   --text-staff: 1.75rem;
+  --text-fluid-title: clamp(1rem, 4.8vw, 1.25rem);
+  --text-fluid-body: clamp(0.875rem, 3.9vw, 1rem);
+  --text-fluid-label: clamp(0.75rem, 3.3vw, 0.8125rem);
 
   --radius-sm: 6px;
   --radius-md: 12px;
@@ -113,6 +117,7 @@
   --spacing-page-margin: 16px;
   --spacing-touch: 44px;
   --spacing-touch-lg: 56px;
+  --spacing-poster-thumb: clamp(3.5rem, 18vw, 5rem);
   --spacing-sheet-bottom: calc(var(--spacing-section) + env(safe-area-inset-bottom, 0px));
 
   --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
@@ -206,10 +211,15 @@
 }
 
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-on-surface);
   font-family: var(--font-sans);
+  overflow-wrap: break-word;
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
@@ -217,11 +227,17 @@ body {
   :root {
     --frame-height: 100dvh;
   }
+
+  :lang(ko) {
+    word-break: keep-all;
+  }
 }
 
 @media (min-width: 640px) {
   :root {
-    --frame-height: min(844px, calc(100dvh - 2 * var(--spacing-section)));
+    --frame-bezel: 8px;
+    --frame-status-bar: var(--spacing-gutter-lg);
+    --frame-height: min(844px, calc(100dvh - 2 * var(--spacing-section) - 2 * var(--frame-bezel) - var(--frame-status-bar)));
   }
 
   body {
@@ -237,9 +253,11 @@ body {
     flex: none;
     width: 390px;
     height: var(--frame-height);
+    box-sizing: content-box;
+    padding-top: var(--frame-status-bar);
     overflow: hidden;
     contain: layout;
-    border: 8px solid var(--color-primary);
+    border: var(--frame-bezel) solid var(--color-device-frame);
     border-radius: var(--radius-screen);
     background: var(--color-background);
   }
@@ -247,6 +265,16 @@ body {
   .device-screen {
     height: 100%;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+  }
+
+  .device-frame * {
+    scrollbar-width: none;
+  }
+
+  .device-frame *::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -254,5 +282,6 @@ body {
   * {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }

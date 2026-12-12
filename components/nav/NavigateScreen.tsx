@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KakaoMap } from "@/components/map/KakaoMap";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { advanceByFix } from "@/lib/geo/advance";
@@ -34,6 +35,16 @@ export type NavigateScreenProps = {
 type SimState = { fromStep: number; frame: SimFrame };
 type Stage = "pick" | "overview" | "guide";
 
+function MoreIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="currentColor">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  );
+}
+
 export function NavigateScreen({
   route,
   stepIndex,
@@ -46,9 +57,10 @@ export function NavigateScreen({
   onSwitchRoute,
 }: NavigateScreenProps) {
   const [stage, setStage] = useState<Stage>(stepIndex === 0 ? "pick" : "guide");
+  const [pickFromGuide, setPickFromGuide] = useState(false);
   const [routeOrder] = useState(() => [route.id, ...(route.alternatives ?? []).map((r) => r.id)]);
   const guiding = stage === "guide";
-  const { fix } = useGeolocation(guiding && mode === "gps");
+  const { fix } = useGeolocation(stage !== "pick" && mode === "gps");
   const { headingDeg, needsPermission, requestPermission } = useHeading();
   const segments = useMemo(() => routeSegments(route), [route]);
   const anchors = useMemo(() => route.steps.map((s) => s.anchor), [route]);
@@ -56,6 +68,7 @@ export function NavigateScreen({
   const [sim, setSim] = useState<SimState | null>(null);
   const [sheetStep, setSheetStep] = useState<number | null>(null);
   const [payStep, setPayStep] = useState<number | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [viewChoice, setViewChoice] = useState<{ step: number; view: SceneView } | null>(null);
   const lastSignResultRef = useRef<SignCheckResult | null>(null);
   const onStepRef = useRef(onStep);
@@ -131,7 +144,11 @@ export function NavigateScreen({
         destinationEn={destinationEn}
         onSee={() => setStage("overview")}
         onChangeOrigin={onChangeOrigin}
-        onSwitchRoute={onSwitchRoute}
+        onSwitchRoute={(index) => {
+          setPickFromGuide(false);
+          onSwitchRoute(index);
+        }}
+        onBack={pickFromGuide ? () => setStage("guide") : undefined}
       />
     );
   }
@@ -141,8 +158,11 @@ export function NavigateScreen({
       <RouteOverview
         route={route}
         destinationEn={destinationEn}
-        map={<KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={null} fit="route" />}
-        onStart={() => setStage("guide")}
+        map={<KakaoMap segments={segments} anchors={anchors} currentAnchor={stepIndex} me={me} fit="route" />}
+        onStart={() => {
+          setPickFromGuide(false);
+          setStage("guide");
+        }}
         onBack={() => setStage("pick")}
       />
     );
@@ -151,8 +171,8 @@ export function NavigateScreen({
   return (
     <div className="flex h-full flex-col">
       <StepBand step={step} total={route.steps.length} />
-      <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto pb-gutter-md pt-gutter-md">
-        <div className="flex min-h-80 flex-1 shrink-0 flex-col px-gutter-md">
+      <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto">
+        <div className="flex min-h-80 flex-1 flex-col">
           <StepScene
             step={step}
             view={viewChoice?.step === stepIndex ? viewChoice.view : mode === "sim" ? "map" : "scene"}
@@ -162,29 +182,70 @@ export function NavigateScreen({
         </div>
         <StepFoot
           step={step}
-          onCheckSign={openSignCheck}
           onHowToPay={() => setPayStep(stepIndex)}
           actions={
-            <div className="shrink-0">
-              <Toggle label="Simulated walk" checked={mode === "sim"} onChange={changeMode} />
-            </div>
-          }
-        >
-          <Button variant="outline" onClick={() => setStage("pick")}>
-            Routes
-          </Button>
-          {needsPermission && (
-            <Button variant="outline" onClick={() => void requestPermission()}>
-              Enable compass
+            <Button
+              variant="tonal"
+              aria-label="More"
+              aria-haspopup="dialog"
+              size="icon"
+              onClick={() => setOptionsOpen(true)}
+            >
+              <MoreIcon />
             </Button>
-          )}
-        </StepFoot>
+          }
+        />
       </div>
       <StepNav
         nextDisabled={isLastStep}
         onBack={() => (stepIndex === 0 ? setStage("overview") : onStep(stepIndex - 1))}
         onNext={() => onStep(stepIndex + 1)}
       />
+      <BottomSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="Trip options">
+        <div className="flex flex-col gap-gutter-md">
+          <Toggle
+            label="Simulated walk"
+            description="Practice the route without moving"
+            checked={mode === "sim"}
+            onChange={(on) => {
+              setOptionsOpen(false);
+              changeMode(on);
+            }}
+          />
+          {step.signCheck && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setOptionsOpen(false);
+                openSignCheck();
+              }}
+            >
+              Check a sign
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            onClick={() => {
+              setOptionsOpen(false);
+              setPickFromGuide(true);
+              setStage("pick");
+            }}
+          >
+            Routes
+          </Button>
+          {needsPermission && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setOptionsOpen(false);
+                void requestPermission();
+              }}
+            >
+              Enable compass
+            </Button>
+          )}
+        </div>
+      </BottomSheet>
       {payStep === stepIndex && (
         <PayGuideSheet
           open

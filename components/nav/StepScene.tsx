@@ -1,8 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Toast } from "@/components/ui/Toast";
 import { signCue } from "@/lib/nav/signCue";
 import type { LineRef, RouteStep, StepKind } from "@/types/contracts";
-import { LineBullet } from "./LineBullet";
+import { fitLabel } from "./fitText";
+import { LineBullet, lineMark } from "./LineBullet";
 import { known } from "./routeSummary";
 import { ART, ART_VIEW_BOX, type ArtKind } from "./sceneArtData";
 
@@ -26,6 +26,7 @@ const SCENE_BY_KIND: Partial<Record<StepKind, SceneKind>> = {
 const OUTDOOR_SCENES = new Set<SceneKind>(["entrance", "busStop", "busBoard"]);
 const LED_KINDS = new Set<StepKind>(["board", "ride", "bus_ride"]);
 const MAX_STRIP_DOTS = 30;
+const STRIP_LABEL_WIDTH = 145;
 const MACHINE_VIEW_BOX = "0 0 366 300";
 
 export function sceneKindOf(step: RouteStep): SceneKind | null {
@@ -82,14 +83,16 @@ const SIGN_TONES: Record<SceneSign["tone"], string> = {
   avoid: "bg-surface text-on-surface",
 };
 
-function SignMark({ mark }: { mark: "yes" | "no" }) {
+function SignMark({ mark, large }: { mark: "yes" | "no"; large: boolean }) {
   return (
     <span
-      className={`flex size-gutter-xl shrink-0 items-center justify-center rounded-full p-gutter-md text-title-md font-semibold leading-none ${
+      className={`flex ${large ? "size-10" : "size-7.5"} shrink-0 items-center justify-center rounded-full ${
         mark === "yes" ? "bg-surface text-mark-yes" : "bg-mark-no text-surface"
       }`}
     >
-      <span aria-hidden="true">{mark === "yes" ? "✓" : "✕"}</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3/5" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round">
+        {mark === "yes" ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />}
+      </svg>
       <span className="sr-only">{mark === "yes" ? "Follow" : "Not this way"}</span>
     </span>
   );
@@ -100,19 +103,19 @@ function SignPlate({ sign, exitKo }: { sign: SceneSign; exitKo?: string }) {
   return (
     <li
       data-tone={sign.tone}
-      className={`flex items-center gap-gutter-md px-gutter-lg ${large ? "rounded-lg py-gutter-md" : "rounded-md py-gutter-xs"} ${SIGN_TONES[sign.tone]}`}
+      className={`flex items-center gap-gutter-md px-gutter-lg ${large ? "rounded-lg py-gutter-md" : "rounded-md py-gutter-sm"} ${SIGN_TONES[sign.tone]}`}
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-gutter-sm">
           {sign.line && <LineBullet line={sign.line} />}
-          <span className={`min-w-0 font-bold leading-tight ${large ? "text-sign" : "text-title-md"} ${sign.tone === "led" ? "text-band-accent" : ""}`}>
+          <span className={`min-w-0 font-bold leading-tight ${large ? "text-sign" : "text-title-lg"} ${sign.tone === "led" ? "text-band-accent" : ""}`}>
             {sign.en}
           </span>
         </span>
         {[sign.ko, exitKo].map(
           (ko) =>
             ko && (
-              <span key={ko} lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-sm"}`}>
+              <span key={ko} lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-md"}`}>
                 {ko}
               </span>
             ),
@@ -129,7 +132,7 @@ function SignPlate({ sign, exitKo }: { sign: SceneSign; exitKo?: string }) {
           <span className="text-display-md-mobile tabular-nums">{sign.exitNo}</span>
         </span>
       )}
-      {sign.mark && <SignMark mark={sign.mark} />}
+      {sign.mark && <SignMark mark={sign.mark} large={large} />}
     </li>
   );
 }
@@ -153,15 +156,17 @@ function StopStrip({ step }: { step: RouteStep }) {
       <circle cx="322" cy="54" r="10" strokeWidth="5" className="fill-surface stroke-primary" />
       {step.station && (
         <>
-          <text x="30" y="80" fontSize="13" fontWeight="700" className="fill-primary">{step.station.en}</text>
-          {step.station.ko !== step.station.en && <text x="30" y="93" fontSize="10.5" lang="ko" className="fill-primary">{step.station.ko}</text>}
+          <text x="30" y="80" fontSize="13" fontWeight="700" className="fill-primary">{fitLabel(step.station.en, 13, STRIP_LABEL_WIDTH)}</text>
+          {step.station.ko !== step.station.en && (
+            <text x="30" y="93" fontSize="10.5" lang="ko" className="fill-primary">{fitLabel(step.station.ko, 10.5, STRIP_LABEL_WIDTH)}</text>
+          )}
         </>
       )}
       {step.alightAt && (
         <>
-          <text x="336" y="80" textAnchor="end" fontSize="13" fontWeight="700" className="fill-primary">{step.alightAt.en}</text>
+          <text x="336" y="80" textAnchor="end" fontSize="13" fontWeight="700" className="fill-primary">{fitLabel(step.alightAt.en, 13, STRIP_LABEL_WIDTH)}</text>
           {step.alightAt.ko !== step.alightAt.en && (
-            <text x="336" y="93" textAnchor="end" fontSize="10.5" lang="ko" className="fill-primary">{step.alightAt.ko}</text>
+            <text x="336" y="93" textAnchor="end" fontSize="10.5" lang="ko" className="fill-primary">{fitLabel(step.alightAt.ko, 10.5, STRIP_LABEL_WIDTH)}</text>
           )}
         </>
       )}
@@ -206,15 +211,16 @@ export function SceneArt({ step }: { step: RouteStep }) {
       data-scene={kind}
       aria-hidden="true"
       viewBox={kind === "machine" ? MACHINE_VIEW_BOX : ART_VIEW_BOX[kind]}
-      className="absolute inset-x-0 bottom-0 h-auto w-full"
+      preserveAspectRatio="xMidYMax meet"
+      className="block min-h-0 w-full flex-1"
       style={style}
     >
       {kind === "machine" ? (
         <MachineArt />
       ) : (
         ART[kind]({
-          lineId: step.line?.id,
-          fromLineId: step.fromLine?.id,
+          lineId: step.line && lineMark(step.line),
+          fromLineId: step.fromLine && lineMark(step.fromLine),
           exitNo: known(step, "exitNo") ? step.exitNo : undefined,
           buses: (step.buses ?? []).map((bus) => bus.name),
           strip: <StopStrip step={step} />,
@@ -241,39 +247,57 @@ export function StepScene({
   const drawing = kind !== null && view === "scene";
   const signs = sceneSigns(step);
   const cue = signCue(step);
-  const [replay, setReplay] = useState(0);
+  const [foldChoice, setFoldChoice] = useState<{ stepId: string; view: SceneView; folded: boolean } | null>(null);
+  const folded =
+    foldChoice?.stepId === step.id && foldChoice.view === view ? foldChoice.folded : kind !== null && view === "map";
+  const setFolded = (next: boolean) => setFoldChoice({ stepId: step.id, view, folded: next });
   return (
-    <figure aria-label={drawing ? "What you'll see" : "Map"} className="relative m-0 min-h-0 flex-1 overflow-hidden rounded-xl bg-band-tint">
-      <div className="absolute inset-0 isolate">{map}</div>
-      {drawing && (
-        <div className={`absolute inset-0 ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
-          <SceneArt step={step} />
-        </div>
+    <figure
+      aria-label={drawing ? "What you'll see" : "Map"}
+      className={`relative m-0 flex flex-auto flex-col overflow-hidden ${
+        drawing ? (OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy") : "bg-band-tint"
+      }`}
+    >
+      <div className={`absolute inset-0 isolate ${drawing ? "invisible" : ""}`}>{map}</div>
+      {signs.length > 0 && folded && (
+        <button
+          type="button"
+          aria-label="Show signs"
+          aria-expanded={false}
+          onClick={() => setFolded(false)}
+          className="relative z-10 flex min-h-touch w-full items-center px-gutter-lg"
+        >
+          <span aria-hidden="true" className="h-gutter-sm w-full rounded-full bg-primary" />
+        </button>
       )}
-      {signs.length > 0 && (
-        <>
-          <Toast key={`${step.index}:${replay}`} label="Signs" className="absolute inset-x-gutter-lg top-gutter-lg">
-            {cue.actionEn && (
-              <p className="mb-gutter-sm w-fit rounded-full bg-surface px-gutter-lg py-gutter-xs text-label-md font-semibold text-on-surface">
-                {cue.actionEn}
-              </p>
-            )}
-            <ul aria-label="Signs to look for" className="flex flex-col gap-gutter-sm">
-              {signs.map((sign) => (
-                <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} exitKo={sign.exitNo ? cue.exitKo : undefined} />
-              ))}
-            </ul>
-          </Toast>
+      {signs.length > 0 && !folded && (
+        <div className="relative z-10 px-gutter-lg pt-gutter-lg">
+          {cue.actionEn && (
+            <p className="mb-gutter-sm w-fit rounded-full bg-surface px-gutter-lg py-gutter-xs text-label-md font-semibold text-on-surface">
+              {cue.actionEn}
+            </p>
+          )}
+          <ul aria-label="Signs to look for" className="flex flex-col gap-gutter-sm">
+            {signs.map((sign) => (
+              <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} exitKo={sign.exitNo ? cue.exitKo : undefined} />
+            ))}
+          </ul>
           <button
             type="button"
-            aria-label="Show signs again"
-            onClick={() => setReplay((n) => n + 1)}
-            className="absolute bottom-gutter-md left-gutter-md min-h-touch rounded-full bg-surface px-gutter-lg text-label-md font-semibold text-on-surface"
-          >
-            Signs
-          </button>
-        </>
+            aria-label="Hide signs"
+            aria-expanded={true}
+            onClick={() => setFolded(true)}
+            className="absolute inset-0 size-full"
+          />
+        </div>
       )}
+      <div className="relative flex min-h-0 flex-auto flex-col">
+        {drawing && (
+          <div className={`relative flex min-h-0 flex-auto flex-col ${OUTDOOR_SCENES.has(kind) ? "bg-band-papaya" : "bg-band-candy"}`}>
+            <SceneArt step={step} />
+          </div>
+        )}
+      </div>
       {kind !== null && (
         <div role="group" aria-label="View" className="absolute bottom-gutter-md right-gutter-md flex rounded-full bg-surface p-gutter-xs">
           {(["map", "scene"] as const).map((option) => (

@@ -36,7 +36,7 @@
 | 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` `mark-yes` `mark-no` | 표지판 판정, ✓/✕ 칩, 배지. `not-this-way`·`both`·`neutral` 값은 시안에 없어 시안의 색 안에서 정했다 |
 | 띠 | `band-{lime,tint,candy,papaya,crimson,aubergine,accent}` + `on-band-*` | `ScreenBand`의 바탕과 글자. `band-accent`(노랑)는 짙은 띠 위의 강조 글자 |
 | 그림 | `art-{accent,aubergine,papaya,candy,steel,ink}-*` | 단계 그림(`components/nav/StepScene`)과 결제 안내 그림의 음영 색. 시안 SVG에서 옮긴 값이다. 그림 밖에서는 쓰지 않는다 |
-| 그 밖 | `scrim` `staff-bg` `staff-text` `location` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 |
+| 그 밖 | `scrim` `staff-bg` `staff-text` `location` `device-frame` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 / 넓은 화면에서 앱을 감싸는 휴대폰 프레임 테두리(`#000000`, 시안에 없는 값으로 휴대폰처럼 검은색이다. 사용자 결정 2026-12-12) |
 | 글꼴 | `font-billboard` `font-display` `font-sans` `font-ko` | Anton(OFL, 화면 제목 전용) / Inter / Inter / Noto Sans KR |
 | 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-billboard`(32px), `text-billboard-lg`(44px, 전체 경로의 총 시간), `text-billboard-xl`(56px, 고른 경로의 분 수), `text-sign`(20px), `text-staff`(28px) | 화면 제목이 가장 크다 |
 | 모서리 | `rounded-sm/md/lg/xl/screen` | 6 / 12 / 24 / 36 / 44px. 카드 `lg`, 그림 영역 `xl`, 화면을 덮는 띠 `screen`, 버튼과 입력칸은 `rounded-full` |
@@ -48,7 +48,7 @@
 
 | 부품 | 용도 | 쓰지 말아야 할 때 |
 |---|---|---|
-| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본. 라임 띠 위에서는 `inverse`, 보조는 `secondary`(옅은 면+테두리), 건너뛰기·다시 하기·뒤로 같은 낮은 동작은 `outline`(테두리만). 테두리 없는 버튼은 두지 않는다. 화면의 주 버튼은 `size="lg"`, 한 줄에 여러 개를 나눠 놓는 버튼은 `size="sm"`. 기다리는 동안은 `pending`(돌아가는 표시, `aria-busy`, 누를 수 없음)과 필요하면 `pendingText`("Searching…"). 모든 변형에 호버·누름(살짝 줄어듦)·키보드 초점 테두리가 있다 (ADR-040) | 링크 이동은 `<a>` |
+| `Button` | 모든 버튼. `primary` 한 화면에 하나가 기본. 라임 띠 위에서는 `inverse`, 보조는 `secondary`(옅은 면+테두리), 건너뛰기·다시 하기·뒤로 같은 낮은 동작은 `outline`(테두리만). 한 줄에 다른 버튼과 나란히 놓이는 보조 동작(Ask staff, More)은 `tonal`(옅은 면만, 테두리 없음)로 둔다. `tonal` 말고는 테두리 없는 버튼을 두지 않는다. 화면의 주 버튼은 `size="lg"`, 한 줄에 여러 개를 나눠 놓는 버튼은 `size="sm"`, 라벨 옆의 작은 보조 버튼은 `size="xs"`(12px 글자), 아이콘만 있는 버튼은 `size="icon"`(44×44 원). 기다리는 동안은 `pending`(돌아가는 표시, `aria-busy`, 누를 수 없음)과 필요하면 `pendingText`("Searching…"). 모든 변형에 호버·누름(살짝 줄어듦)·키보드 초점 테두리가 있다 (ADR-040) | 링크 이동은 `<a>` |
 | `ButtonGroup` | 한 질문에 대한 답 버튼 여러 개를 한 덩어리로 붙인다(`role="group"`, 질문 제목으로 이름). 세로가 기본이고 바깥 모서리만 둥글다. 가장 중요한 답을 맨 위에 `primary` `lg`로, 나머지는 `outline`으로 둔다 (ADR-040) | 서로 다른 일을 하는 버튼 모음, 탭 전환 (→ `Tabs`) |
 | `Card` | 내용 묶음. shadcn 슬롯 `CardHeader`·`CardTitle`(`as`로 `p`도 가능)·`CardDescription`·`CardContent`·`CardFooter`. 흰 바탕 화면에서 영역을 나눌 때는 `tone="outline"` (ADR-040) | 클릭 대상 전체 카드는 아직 없다 (필요하면 요청) |
 | `Field` | 질문 묶음 `FieldSet`+`FieldLegend`(라디오 묶음은 `role="radiogroup"`), 입력칸 아래 도움말 `FieldDescription`, 오류 `FieldError`(비면 그리지 않음) (ADR-040) | 입력칸 자체 (→ `Input`) |

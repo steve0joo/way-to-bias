@@ -4,12 +4,11 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
 import { DisplayTitle } from "@/components/ui/DisplayTitle";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { ScreenBand } from "@/components/ui/ScreenBand";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle, itemChevronClass, itemOverTargetClass, itemTargetClass } from "@/components/ui/Item";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, itemChevronClass, itemOverTargetClass, itemTargetClass } from "@/components/ui/Item";
 import { ChevronRightIcon, ExternalLinkIcon } from "@/components/ui/icons";
 import { SkeletonShape } from "@/components/ui/Skeleton";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
@@ -141,21 +140,32 @@ function Searching({ q }: { q: string }) {
         <p className="text-body-md font-semibold text-on-surface">Searching X for “{q}”…</p>
         <p className="text-body-sm text-on-surface-variant">Checking profiles, checkmarks and recent posts.</p>
       </div>
-      <ul data-testid="account-skeleton" aria-hidden="true" className="flex flex-col divide-y divide-outline-variant overflow-hidden rounded-lg border border-outline-variant">
+      <ItemGroup data-testid="account-skeleton" aria-hidden="true">
         {[0, 1, 2].map((row) => (
-          <li key={row} data-slot="skeleton-row" className="flex items-start gap-gutter-md p-gutter-lg">
-            <SkeletonShape className="size-10 rounded-full" />
-            <div className="flex flex-1 flex-col gap-gutter-sm">
-              <SkeletonShape className="h-4 w-1/2 rounded-sm" />
-              <SkeletonShape className="h-3 w-1/3 rounded-sm" />
-              <div className="flex gap-gutter-xs">
-                <SkeletonShape className="h-5 w-24 rounded-sm" />
-                <SkeletonShape className="h-5 w-16 rounded-sm" />
+          <Item key={row} data-slot="skeleton-row">
+            <ItemMedia>
+              <SkeletonShape className="size-10 rounded-full" />
+            </ItemMedia>
+            <ItemContent className="gap-gutter-xs">
+              <div className="flex flex-col gap-gutter-xs">
+                <SkeletonShape className="h-4 w-1/2 rounded-sm" />
+                <SkeletonShape className="h-3 w-1/3 rounded-sm" />
               </div>
-            </div>
-          </li>
+              <div className="flex flex-col gap-gutter-xs">
+                <SkeletonShape className="h-3 w-full rounded-sm" />
+                <SkeletonShape className="h-3 w-2/3 rounded-sm" />
+              </div>
+              <SkeletonShape className="h-3 w-3/4 rounded-sm" />
+              <div className="flex min-h-touch items-center">
+                <SkeletonShape className="h-3 w-20 rounded-sm" />
+              </div>
+            </ItemContent>
+            <ItemActions className="self-center">
+              <SkeletonShape className="size-5 rounded-sm" />
+            </ItemActions>
+          </Item>
         ))}
-      </ul>
+      </ItemGroup>
     </section>
   );
 }
@@ -166,17 +176,18 @@ function CandidateItem({ candidate: c, onOpen }: { candidate: XAccountCandidate;
       <ItemMedia>
         <Avatar src={c.avatarUrl} name={c.displayName} />
       </ItemMedia>
-      <ItemContent className="gap-gutter-sm">
-        <button type="button" onClick={onOpen} className={`flex min-h-touch flex-col justify-center ${itemTargetClass}`}>
-          <ItemTitle>{c.displayName}</ItemTitle>
-          <ItemDescription>@{c.handle}</ItemDescription>
+      <ItemContent className="gap-gutter-xs">
+        <button type="button" onClick={onOpen} className={`flex flex-col text-start ${itemTargetClass}`}>
+          <span className="text-body-sm font-semibold leading-snug text-on-surface [overflow-wrap:break-word]">{c.displayName}</span>
+          <span className="text-label-md leading-snug text-on-surface-variant [overflow-wrap:anywhere]">@{c.handle}</span>
         </button>
-        {c.bio && <p className="line-clamp-2 text-body-sm text-on-surface">{c.bio}</p>}
+        {c.bio && <p className="line-clamp-2 text-label-md leading-normal text-on-surface">{c.bio}</p>}
         {c.signalsEn.length > 0 && (
-          <ul aria-label="Why it may be official" className="flex flex-wrap gap-gutter-xs">
-            {c.signalsEn.map((s) => (
-              <li key={s}>
-                <Badge tone="brand">{s}</Badge>
+          <ul aria-label="Why it may be official" className="flex flex-wrap gap-x-gutter-xs text-label-eyebrow leading-normal text-on-surface-variant">
+            {c.signalsEn.map((s, i) => (
+              <li key={s} className="flex gap-x-gutter-xs">
+                {s}
+                {i < c.signalsEn.length - 1 && <span aria-hidden="true">·</span>}
               </li>
             ))}
           </ul>
@@ -185,7 +196,7 @@ function CandidateItem({ candidate: c, onOpen }: { candidate: XAccountCandidate;
           href={c.profileUrl}
           target="_blank"
           rel="noreferrer"
-          className={`flex min-h-touch items-center gap-gutter-xs self-start text-body-sm font-medium underline underline-offset-4 hover:text-on-surface-variant ${itemOverTargetClass}`}
+          className={`flex min-h-touch items-center gap-gutter-xs self-start text-label-md font-medium underline underline-offset-4 hover:text-on-surface-variant ${itemOverTargetClass}`}
         >
           Open on X
           <ExternalLinkIcon className="size-4" />
@@ -240,26 +251,35 @@ function CandidateDetail({
               const time = formatPostTime(p.createdAt);
               return (
                 <Item key={p.id} interactive>
-                  <ItemContent>
-                    <p className="text-body-md leading-relaxed text-on-surface [overflow-wrap:anywhere]">{p.text}</p>
-                    <ItemDescription className="flex items-center gap-gutter-xs">
-                      <time dateTime={p.createdAt}>{time}</time>
+                  <ItemMedia>
+                    <Avatar src={c.avatarUrl} name={c.displayName} />
+                  </ItemMedia>
+                  <ItemContent className="gap-gutter-xs">
+                    <p data-slot="post-header" className="flex min-w-0 items-baseline gap-gutter-xs text-label-md text-on-surface-variant">
+                      <span className="truncate text-body-sm font-semibold text-on-surface">{c.displayName}</span>
+                      <span className="shrink-3 truncate">@{c.handle}</span>
                       <span aria-hidden="true">·</span>
-                      <a href={p.url} target="_blank" rel="noreferrer" aria-label={`Open post on X, ${time}`} className={`font-medium text-on-surface underline underline-offset-4 ${itemTargetClass}`}>
-                        Open post
-                      </a>
-                    </ItemDescription>
+                      <time dateTime={p.createdAt} className="shrink-0">{time}</time>
+                    </p>
+                    <p className="text-body-sm leading-normal text-on-surface [overflow-wrap:anywhere]">{p.text}</p>
+                    <a
+                      href={p.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open post on X, ${time}`}
+                      className={`flex items-center gap-gutter-xs self-start pt-gutter-xs text-label-md font-medium text-on-surface-variant underline underline-offset-4 ${itemTargetClass}`}
+                    >
+                      Open post
+                      <ExternalLinkIcon className="size-4" />
+                    </a>
                   </ItemContent>
-                  <ItemActions className="self-center">
-                    <ExternalLinkIcon className={`size-5 text-on-surface-variant ${itemChevronClass}`} />
-                  </ItemActions>
                 </Item>
               );
             })}
           </ItemGroup>
         )}
       </section>
-      <div className="mt-auto flex flex-col gap-gutter-sm pt-gutter-md">
+      <div className="mt-auto flex flex-col gap-gutter-lg pt-gutter-md">
         <DisplayTitle id={questionId}>Is this the official account?</DisplayTitle>
         <ButtonGroup aria-labelledby={questionId}>
           <Button size="lg" onClick={onSubscribe}>Yes, subscribe</Button>

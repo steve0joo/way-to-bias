@@ -14,6 +14,7 @@ import type { ApiError, Origin, Place, PlaceSearchResult, Route, VenueId } from 
 export type OriginScreenProps = {
   venueId: VenueId;
   onRoute(origin: Origin, route: Route): void;
+  onBack(): void;
 };
 
 type ApiErrorBody = ApiError["error"];
@@ -47,7 +48,7 @@ function toErrorBody(e: unknown): ApiErrorBody {
   return e instanceof ApiRequestError ? e.error : UNEXPECTED;
 }
 
-export function OriginScreen({ venueId, onRoute }: OriginScreenProps) {
+export function OriginScreen({ venueId, onRoute, onBack }: OriginScreenProps) {
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SearchState>({ status: "idle" });
@@ -96,6 +97,9 @@ export function OriginScreen({ venueId, onRoute }: OriginScreenProps) {
 
   return (
     <div className="flex flex-col gap-section">
+      <Button variant="outline" size="sm" className="self-start" onClick={() => onBack()}>
+        Back
+      </Button>
       <ScreenBand round="all">
         <ol className="flex flex-col">
           <RouteStop label="From" last={false}>
@@ -177,9 +181,9 @@ export function OriginScreen({ venueId, onRoute }: OriginScreenProps) {
                   <PinIcon />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-title-md font-medium text-on-surface">{place.label}</span>
+                  <span className="text-title-md font-medium text-on-surface">{place.label}</span>
                   {place.labelKo !== place.label && (
-                    <span lang="ko" className="truncate font-ko text-body-sm text-on-surface-variant">{place.labelKo}</span>
+                    <span lang="ko" className="font-ko text-body-sm text-on-surface-variant">{place.labelKo}</span>
                   )}
                 </span>
                 <span className="text-on-surface-variant">
@@ -210,7 +214,14 @@ export function OriginScreen({ venueId, onRoute }: OriginScreenProps) {
                 className={`inline-flex items-center gap-gutter-sm pl-gutter-md ${loading ? "disabled:opacity-100" : ""}`}
                 onClick={() => void requestRoute(origin)}
               >
-                {loading ? <SpinnerIcon /> : <SubwayIcon />}
+                <span aria-hidden="true" className="inline-flex size-gutter-xl shrink-0 items-center justify-center">
+                  <span className={loading ? "hidden" : "inline-flex"}>
+                    <SubwayIcon />
+                  </span>
+                  <span className={loading ? "inline-flex" : "hidden"}>
+                    <SpinnerIcon />
+                  </span>
+                </span>
                 {origin.label}
               </Button>
             );

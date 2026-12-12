@@ -7,6 +7,7 @@ import { AccountScreen } from "@/components/prep/AccountScreen";
 import { Badge } from "@/components/ui/Badge";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { BellIcon, MapIcon, MegaphoneIcon } from "@/components/ui/icons";
 import { Card } from "@/components/ui/Card";
 import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
@@ -88,12 +89,18 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(key));
   const [initialSearch] = useState(() => pendingNotices(key));
   const [noticesLoading, setNoticesLoading] = useState(Boolean(initialSearch));
+  const [noticesError, setNoticesError] = useState(false);
   useEffect(() => {
     if (!initialSearch) return;
     let active = true;
     initialSearch.then((found) => {
-      if (active) setNotices(found);
-    }, () => undefined).finally(() => {
+      if (active) {
+        setNotices(found);
+        setNoticesError(false);
+      }
+    }, () => {
+      if (active) setNoticesError(true);
+    }).finally(() => {
       if (active) setNoticesLoading(false);
     });
     return () => { active = false; };
@@ -106,8 +113,12 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
 
   function refreshNotices() {
     setNoticesLoading(true);
+    setNoticesError(false);
     requestNotices(concert)
-      .then(setNotices, () => undefined)
+      .then((found) => {
+        setNotices(found);
+        setNoticesError(false);
+      }, () => setNoticesError(true))
       .finally(() => setNoticesLoading(false));
   }
 
@@ -152,7 +163,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className="flex-1">
           <MessageScrollerViewport>
-            <MessageScrollerContent aria-label="Arrival chat" className="gap-gutter-sm px-page-margin py-gutter-md">
+            <MessageScrollerContent aria-label="Arrival chat" className="gap-gutter-md px-page-margin pt-gutter-lg pb-gutter-lg">
               <MessageScrollerItem>
                 <Marker variant="separator">
                   <MarkerContent>Arrived</MarkerContent>
@@ -168,7 +179,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
                   )}
                 </ChatBubble>
               </MessageScrollerItem>
-              <MessageScrollerItem className="flex flex-col gap-gutter-sm">
+              <MessageScrollerItem className="flex flex-col gap-gutter-md">
                 <ArrivalGuideThread
                   venueId={venueId}
                   poster={poster}
@@ -192,7 +203,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
                 </MessageScrollerItem>
               )}
               {turns.map((turn) => (
-                <MessageScrollerItem key={turn.id} messageId={`turn-${turn.id}`} scrollAnchor className="flex flex-col gap-gutter-sm">
+                <MessageScrollerItem key={turn.id} messageId={`turn-${turn.id}`} scrollAnchor className="flex flex-col gap-gutter-md">
                   <ChatBubble role="user">{turn.question}</ChatBubble>
                   <ChatBubble role="assistant">
                     {turn.reply.kind === "asking" && <TypingIndicator />}
@@ -213,11 +224,11 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
         </MessageScroller>
       </MessageScrollerProvider>
 
-      <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
-        <div className="grid grid-cols-3 gap-gutter-xs">
-          <Button variant="secondary" size="sm" onClick={() => setSheet("map")}>Map</Button>
-          <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}>Notices</Button>
-          <Button variant="secondary" size="sm" onClick={() => setSheet("alerts")}>Alerts</Button>
+      <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin pt-gutter-sm pb-gutter-md">
+        <div className="grid grid-cols-3 gap-gutter-sm">
+          <Button variant="secondary" size="sm" onClick={() => setSheet("map")}><MapIcon className="size-4 shrink-0" />Map</Button>
+          <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}><MegaphoneIcon className="size-4 shrink-0" />Notices</Button>
+          <Button variant="secondary" size="sm" onClick={() => setSheet("alerts")}><BellIcon className="size-4 shrink-0" />Alerts</Button>
         </div>
         <ChatComposer onSend={ask} placeholder="Ask about the venue…" />
       </div>
@@ -229,7 +240,10 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
       <BottomSheet open={sheet === "notices"} onClose={closeSheet} title="Official notices">
         <div className="flex flex-col gap-gutter-sm">
           {noticesLoading && <Skeleton lines={2} />}
-          {!noticesLoading && notices.length === 0 && (
+          {!noticesLoading && noticesError && (
+            <p role="alert" className="text-body-sm text-error">Couldn&apos;t retrieve the concert and venue information. Retry the search.</p>
+          )}
+          {!noticesLoading && !noticesError && notices.length === 0 && (
             <p className="text-body-sm text-on-surface-variant">Couldn&apos;t find official notices.</p>
           )}
           {!noticesLoading &&
@@ -281,10 +295,10 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
 
 function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }: { answer: AgentReply; venue?: Venue; dates?: string[]; onShowOnMap(facilityId: string): void; onFollowUp(question: string): void; onRoute?(origin: Origin, route: Route): void }) {
   if (answer.status === "capabilities") {
-    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+    return <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>;
   }
   if (answer.status === "scope") {
-    return <p className="text-body-md text-on-surface">{answer.text}</p>;
+    return <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>;
   }
   if (answer.action === "nearby" && venue) {
     return <NearbyAnswer venue={venue} kind={answer.query ?? "other"} onShowOnMap={onShowOnMap} />;
@@ -292,7 +306,7 @@ function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }:
   if (answer.action === "change_start" && venue) {
     return (
       <div className="flex flex-col gap-gutter-sm">
-        <p className="text-body-md text-on-surface">{answer.text}</p>
+        <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>
         <RouteToPlace key={answer.query} venue={venue} query={answer.query ?? ""} onRoute={onRoute} />
       </div>
     );
@@ -301,12 +315,12 @@ function AgentAnswer({ answer, venue, dates, onShowOnMap, onFollowUp, onRoute }:
     <div className="flex flex-col gap-gutter-sm">
       {answer.ask ? (
         <>
-          <p className="text-body-md text-on-surface">{answer.text}</p>
+          <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>
           <FollowUp ask={answer.ask} dates={dates} answer={(_change, label) => onFollowUp(label)} />
         </>
       ) : answer.grounded ? (
         <>
-          <p className="text-body-md text-on-surface">{answer.text}</p>
+          <p className="text-body-md text-on-surface whitespace-pre-line">{answer.text}</p>
           {answer.citations.map((c) => (
             <Evidence key={`${c.kind}:${c.refId}:${c.quote}`} citation={c} venue={venue} onShowOnMap={onShowOnMap} />
           ))}

@@ -99,6 +99,25 @@ describe("ArrivalScreen", () => {
     expect(viewport.contains(screen.getByRole("button", { name: "Map" }))).toBe(false);
   });
 
+  it("lines the chat up with the bottom dock at the page margin", () => {
+    renderScreen();
+    const chat = screen.getByRole("log", { name: "Arrival chat" });
+    expect(chat.className.split(" ")).toEqual(expect.arrayContaining(["px-page-margin", "pt-gutter-lg", "pb-gutter-lg", "gap-gutter-md"]));
+    const dock = screen.getByLabelText("Message").closest("form")!.parentElement as HTMLElement;
+    expect(dock.className.split(" ")).toEqual(expect.arrayContaining(["px-page-margin", "pt-gutter-sm", "pb-gutter-md"]));
+    const pills = screen.getByRole("button", { name: "Map" }).parentElement as HTMLElement;
+    expect(pills.className).toContain("gap-gutter-sm");
+  });
+
+  it("labels Map, Notices and Alerts with an icon beside the word", () => {
+    renderScreen();
+    for (const name of ["Map", "Notices", "Alerts"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.textContent).toBe(name);
+      expect(button.querySelector("svg[aria-hidden]")).toBeTruthy();
+    }
+  });
+
   it("opens the thread with an Arrived marker above the greeting", () => {
     renderScreen();
     const marker = screen.getByText("Arrived").closest("[data-slot=marker]") as HTMLElement;

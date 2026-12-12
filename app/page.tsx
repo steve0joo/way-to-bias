@@ -10,6 +10,7 @@ import { RouteCompleteScreen } from "@/components/nav/RouteCompleteScreen";
 import { AccountScreen } from "@/components/prep/AccountScreen";
 import { PosterScreen } from "@/components/prep/PosterScreen";
 import { AppHeader } from "@/components/ui/AppHeader";
+import { scrollScreenToTop } from "@/components/ui/DeviceFrame";
 import type { AppAction } from "@/lib/state/reducer";
 import type { DemoSettings } from "@/lib/state/storage";
 import { useAppState } from "@/lib/state/useAppState";
@@ -82,6 +83,7 @@ function PhaseScreen({
     <OriginScreen
       venueId={venueId}
       onRoute={(origin, nextRoute) => dispatch({ type: "routeReady", origin, route: nextRoute })}
+      onBack={() => dispatch({ type: "originBackRequested" })}
     />
   );
 }
@@ -117,6 +119,11 @@ export default function Home() {
   const { state, dispatch, demo, setDemo, reset } = useAppState();
   const [menuOpen, setMenuOpen] = useState(false);
   const longPress = useLongPress(() => setMenuOpen(true));
+  const phase = state?.phase;
+
+  useEffect(() => {
+    if (phase) scrollScreenToTop();
+  }, [phase]);
 
   if (state === null) return null;
 
@@ -127,7 +134,7 @@ export default function Home() {
     <div className={fillsViewport ? "flex h-(--frame-height) flex-col" : "flex min-h-(--frame-height) flex-col"}>
       <div className="flex items-center justify-between gap-gutter-md bg-surface pe-page-margin">
         <div className="min-w-0 flex-1 select-none" {...longPress}>
-          <AppHeader title="Road to Bias" />
+          <AppHeader title="Way to My Bias" />
         </div>
         {state.subscription && <AlertBanner subscription={state.subscription} pollSeconds={demo.alertPollSec} />}
       </div>

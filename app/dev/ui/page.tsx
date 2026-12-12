@@ -15,7 +15,8 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { KoSignChip } from "@/components/ui/KoSignChip";
 import { ScreenBand } from "@/components/ui/ScreenBand";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
-import { ChatBubble } from "@/components/ui/ChatBubble";
+import { FollowUp } from "@/components/arrival/FollowUp";
+import { ChatBubble, ChatBubbleAside } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
 import { Marker, MarkerContent } from "@/components/ui/Marker";
 import { ChoiceItem, ChoiceItemContent, ChoiceItemDescription, ChoiceItemGroup, ChoiceItemMedia, ChoiceItemTitle } from "@/components/ui/ChoiceItem";
@@ -94,6 +95,7 @@ export default function DevUiPage() {
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="outline">Outline</Button>
+        <Button variant="tonal">Tonal</Button>
         <Button pending pendingText="Searching…">Search</Button>
         <Button variant="secondary" size="sm">Small</Button>
       </Card>
@@ -107,13 +109,35 @@ export default function DevUiPage() {
           <MarkerContent>Arrived</MarkerContent>
         </Marker>
         <ChatBubble role="assistant">Is your ticket standing or a reserved seat?</ChatBubble>
-        <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
+        <ChatBubbleAside>
+          <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
+        </ChatBubbleAside>
         <ChatBubble role="user">Standing</ChatBubble>
         <ChatBubble role="assistant">
           <TypingIndicator />
         </ChatBubble>
         <ChatComposer onSend={() => {}} placeholder="Ask about the venue…" />
       </Card>
+      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-variant bg-surface p-gutter-lg">
+        <ChatBubble role="assistant">
+          <div className="flex flex-col gap-gutter-sm">
+            <p>What does your ticket order page say: mobile, on-site pickup, or delivery?</p>
+            <FollowUp ask="ticketMethod" answer={() => {}} />
+          </div>
+        </ChatBubble>
+        <ChatBubble role="assistant">
+          <div className="flex flex-col gap-gutter-sm">
+            <p>Which date are you attending?</p>
+            <FollowUp ask="visitDate" dates={["2026-11-13", "2026-11-14", "2026-11-15"]} answer={() => {}} />
+          </div>
+        </ChatBubble>
+        <ChatBubble role="assistant">
+          <div className="flex flex-col gap-gutter-sm">
+            <p>What&apos;s your standing entry number? It&apos;s on your ticket.</p>
+            <FollowUp ask="standing_number" answer={() => {}} />
+          </div>
+        </ChatBubble>
+      </div>
       <ChoiceItemGroup>
         {[false, true].map((selected, i) => (
           <ChoiceItem key={i} selected={selected}>
@@ -133,6 +157,10 @@ export default function DevUiPage() {
       <Card className="flex flex-col gap-gutter-sm">
         <p className="font-billboard text-billboard-xl uppercase">48 min</p>
         <p className="font-billboard text-billboard-lg uppercase">48 min</p>
+        <p className="text-fluid-title font-semibold">Fluid title</p>
+        <p className="text-fluid-body">Fluid body</p>
+        <p className="text-fluid-label text-on-surface-variant">Fluid label</p>
+        <span className="aspect-3/4 w-poster-thumb rounded-md border border-outline-variant" />
         <div className="flex h-touch overflow-hidden rounded-md">
           <span className="flex-1 bg-art-accent-deep" />
           <span className="flex-1 bg-art-accent-pale" />

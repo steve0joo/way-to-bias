@@ -7,6 +7,7 @@ export const NOTICE_CATEGORY_LABEL: Record<NoticeCategory, string> = {
   ticket: "Tickets",
   md: "MD",
   schedule: "Schedule",
+  facility: "Venue info",
   other: "Notice",
 };
 

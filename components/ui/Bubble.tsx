@@ -4,7 +4,7 @@ type Variant = "default" | "muted" | "outline";
 
 const variants: Record<Variant, string> = {
   default: "max-w-[80%] *:data-[slot=bubble-content]:bg-primary-container *:data-[slot=bubble-content]:text-on-primary-container",
-  muted: "max-w-full *:data-[slot=bubble-content]:bg-surface-low *:data-[slot=bubble-content]:text-on-surface",
+  muted: "w-full max-w-full *:data-[slot=bubble-content]:bg-surface-low *:data-[slot=bubble-content]:text-on-surface",
   outline: "max-w-full *:data-[slot=bubble-content]:border-outline-variant *:data-[slot=bubble-content]:bg-surface *:data-[slot=bubble-content]:text-on-surface",
 };
 
@@ -27,7 +27,7 @@ export function BubbleContent({ className = "", ...props }: ComponentProps<"div"
   return (
     <div
       data-slot="bubble-content"
-      className={`w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-gutter-md py-gutter-sm text-body-md break-words ${className}`}
+      className={`max-w-full min-w-0 overflow-hidden rounded-lg border border-transparent px-gutter-lg py-gutter-md text-body-md break-words ${className}`}
       {...props}
     />
   );

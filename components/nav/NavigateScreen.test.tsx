@@ -136,6 +136,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const openMore = () => fireEvent.click(screen.getByRole("button", { name: "More" }));
+const openCheckSign = () => {
+  openMore();
+  fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+};
+
 describe("NavigateScreen", () => {
   it("fills the height its parent gives it instead of the whole viewport", () => {
     const { root } = setup(0);
@@ -167,10 +173,12 @@ describe("NavigateScreen", () => {
     expect(screen.getByText("4 / 10")).toBeTruthy();
   });
 
-  it("does not follow GPS or walk the simulation before the guide starts", () => {
+  it("waits for the route overview before asking for GPS", () => {
     const geolocation = installGeolocation();
     setup(0, "gps", route, "pick");
     expect(geolocation.watchPosition).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    expect(geolocation.watchPosition).toHaveBeenCalledOnce();
   });
 
   it("pins Back and Next at the bottom outside any scrolling area", () => {
@@ -179,6 +187,18 @@ describe("NavigateScreen", () => {
     expect(controls.closest(".overflow-y-auto")).toBeNull();
     expect(screen.getByRole("button", { name: "Back" }).closest("nav")).toBe(controls);
     expect(screen.getByRole("button", { name: "Next" }).closest("nav")).toBe(controls);
+  });
+
+  it("lets the drawing fill the width and the room between the band and the step actions", () => {
+    setup(3);
+    const figure = screen.getByRole("figure");
+    const sceneSlot = figure.parentElement as HTMLElement;
+    expect(sceneSlot.classList).not.toContain("px-gutter-md");
+    expect(sceneSlot.classList).toContain("flex-1");
+    expect(sceneSlot.classList).not.toContain("shrink-0");
+    const scroller = sceneSlot.parentElement as HTMLElement;
+    expect(scroller.classList).not.toContain("pt-gutter-md");
+    expect(scroller.classList).not.toContain("pb-gutter-md");
   });
 
   it("returns to the whole route with Back on the first step", () => {
@@ -271,10 +291,44 @@ describe("NavigateScreen", () => {
 
   it("returns to the route choice from Routes on any step and switches to the picked route", () => {
     const { onSwitchRoute } = setup(3);
+    openMore();
     fireEvent.click(screen.getByRole("button", { name: "Routes" }));
     const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
     fireEvent.click(radios[1]);
     expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
+  });
+
+  it("returns from the route choice opened by Routes to the same step with Back", () => {
+    const { onStep } = setup(3);
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
+  it("drops Back once another route is picked so the new route is seen before it starts", () => {
+    const { onSwitchRoute } = setup(3);
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    const radios = within(screen.getByRole("radiogroup", { name: "Routes" })).getAllByRole("radio");
+    fireEvent.click(radios[1]);
+    expect(onSwitchRoute).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("opens the signs again after coming back from the route choice", () => {
+    setup(3);
+    fireEvent.click(screen.getByRole("button", { name: "Hide signs" }));
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("list", { name: "Signs to look for" })).toBeTruthy();
+  });
+
+  it("has no Back on the route choice before the guide starts", () => {
+    setup(0, "gps", route, "pick");
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
   it("keeps the first route order on the route choice after switching", () => {
@@ -292,20 +346,111 @@ describe("NavigateScreen", () => {
 
   it("switches to sim mode with the Simulated walk toggle", () => {
     const { onMode } = setup(0);
+    openMore();
     fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
     expect(onMode).toHaveBeenCalledExactlyOnceWith("sim");
   });
 
-  it("puts the Simulated walk toggle in the same row as Ask staff", () => {
+  it("keeps the step actions to Ask staff and More, and tucks the trip tools into More", () => {
     setup(0);
-    const row = screen.getByRole("button", { name: "Ask staff" }).parentElement;
-    expect(within(row as HTMLElement).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask staff" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Routes" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Simulated walk" })).toBeNull();
+    openMore();
+    const sheet = screen.getByRole("dialog", { name: "Trip options" });
+    expect(within(sheet).getByRole("button", { name: "Routes" })).toBeTruthy();
+    expect(within(sheet).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
+  });
+
+  it("puts Simulated walk first in the trip options", () => {
+    setup(0);
+    openMore();
+    const sheet = screen.getByRole("dialog", { name: "Trip options" });
+    const walk = within(sheet).getByRole("switch", { name: "Simulated walk" });
+    const routes = within(sheet).getByRole("button", { name: "Routes" });
+    expect(walk.compareDocumentPosition(routes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("offers Check a sign in the trip options only on a step with a sign check, and closes the options when chosen", () => {
+    setup(4);
+    expect(screen.queryByRole("button", { name: "Check a sign" })).toBeNull();
+    openMore();
+    const sheet = screen.getByRole("dialog", { name: "Trip options" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Check a sign" }));
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+    expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
+    cleanup();
+    setup(0);
+    openMore();
+    expect(within(screen.getByRole("dialog", { name: "Trip options" })).queryByRole("button", { name: "Check a sign" })).toBeNull();
+  });
+
+  it("shows More as a round three-dot icon button that keeps its name for screen readers", () => {
+    setup(0);
+    const more = screen.getByRole("button", { name: "More" });
+    expect(more.textContent).toBe("");
+    expect(more.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+    expect(more.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(more.className).toContain("size-touch");
+  });
+
+  it("draws Ask staff and More as tonal buttons with a soft fill and no outline", () => {
+    setup(0);
+    for (const name of ["Ask staff", "More"]) {
+      const cls = screen.getByRole("button", { name }).className;
+      expect(cls).toContain("bg-secondary-container");
+      expect(cls.split(" ")).not.toContain("border");
+    }
+  });
+
+  it("shows the walking fact as a label that is not shaped like a button", () => {
+    setup(0);
+    const fact = screen.getByText(/^About /);
+    expect(fact.className).toContain("bg-secondary-container");
+    expect(fact.className).not.toContain("bg-primary-container");
+    expect(screen.getByRole("button", { name: "Ask staff" }).className).toContain("text-label-eyebrow");
+    expect(fact.className).toContain("rounded-md");
+    expect(fact.className).toContain("font-semibold");
+    expect(fact.className).toContain("text-label-eyebrow");
+  });
+
+  it("insets the step actions by the same margin as Back and Next", () => {
+    setup(0);
+    const nav = screen.getByRole("navigation", { name: "Steps" });
+    const foot = screen.getByText(/^About /).parentElement?.parentElement as HTMLElement;
+    expect(nav.className).toContain("px-section");
+    expect(foot.className).toContain("px-section");
+  });
+
+  it("puts the walking fact in the same row as Ask staff and More", () => {
+    setup(0);
+    const fact = screen.getByText(/^About /);
+    const row = fact.parentElement as HTMLElement;
+    expect(within(row).getByRole("button", { name: "Ask staff" })).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "More" })).toBeTruthy();
+  });
+
+  it("closes the options once Routes is chosen", () => {
+    setup(0);
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+  });
+
+  it("closes the options and shows the map when Simulated walk is turned on", () => {
+    setup(4);
+    openMore();
+    fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+    expect(screen.getByRole("figure", { name: "Map" })).toBeTruthy();
   });
 
   it("switches the step view to the map when Simulated walk is turned on", () => {
     setup(4);
     fireEvent.click(screen.getByRole("button", { name: "You'll see" }));
     expect(screen.getByRole("figure", { name: "What you'll see" })).toBeTruthy();
+    openMore();
     fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
     expect(screen.getByRole("figure", { name: "Map" })).toBeTruthy();
   });
@@ -319,8 +464,20 @@ describe("NavigateScreen", () => {
     const requestPermission = vi.fn().mockResolvedValue("granted");
     vi.stubGlobal("DeviceOrientationEvent", { requestPermission });
     setup(0);
+    expect(screen.queryByRole("button", { name: "Enable compass" })).toBeNull();
+    openMore();
     fireEvent.click(screen.getByRole("button", { name: "Enable compass" }));
     expect(requestPermission).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+  });
+
+  it("shows the GPS position on the route overview map before the walk starts", () => {
+    setup(0, "gps", route, "pick");
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    expect(mapProps.last?.me).toBeNull();
+    sendFix(37.5, 127.0, 12);
+    expect(mapProps.last?.fit).toBe("route");
+    expect(mapProps.last?.me).toEqual({ position: { lat: 37.5, lng: 127.0 }, accuracyM: 12, headingDeg: null });
   });
 
   it("passes the step anchors, the current step and the GPS fix to the map", () => {
@@ -358,7 +515,7 @@ describe("NavigateScreen", () => {
 
     it("keeps the sheet open on FOLLOW and moves to the next step only when the sheet closes", () => {
       const { onStep } = setupWalk(4, "sim");
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
       expect(onStep).not.toHaveBeenCalled();
@@ -368,7 +525,7 @@ describe("NavigateScreen", () => {
 
     it("does not move on close when the last sheet result is not FOLLOW", () => {
       const { onStep } = setupWalk(4, "sim");
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       fireEvent.click(screen.getByRole("button", { name: "Give NOT_THIS_WAY" }));
       fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
@@ -378,7 +535,7 @@ describe("NavigateScreen", () => {
 
     it("does not move on FOLLOW in GPS mode", () => {
       const { onStep } = setupWalk(4, "gps");
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
       expect(onStep).not.toHaveBeenCalled();
@@ -387,7 +544,7 @@ describe("NavigateScreen", () => {
     it("passes the step sign check target and staff phrase to the sheet from Check a sign", () => {
       setupWalk(4, "sim");
       expect(screen.queryByTestId("sign-check-sheet")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
       expect(sheetProps.last?.open).toBe(true);
       expect(sheetProps.last?.target).toEqual(route.steps[4].signCheck);
@@ -396,6 +553,7 @@ describe("NavigateScreen", () => {
 
     it("calls onMode gps from the toggle and keeps the step", () => {
       const { onMode, onStep } = setupWalk(2, "sim");
+      openMore();
       fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
       expect(onMode).toHaveBeenCalledExactlyOnceWith("gps");
       expect(onStep).not.toHaveBeenCalled();

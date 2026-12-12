@@ -88,11 +88,17 @@ vi.mock("@/components/alerts/AlertBanner", () => ({
   ),
 }));
 
+let pageScroll: ReturnType<typeof vi.spyOn<Window, "scrollTo">>;
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  pageScroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  pageScroll.mockRestore();
+});
 
 async function goTo(...buttons: string[]) {
   render(<Home />);
@@ -108,7 +114,7 @@ describe("Home app shell", () => {
   it("shows the poster screen first under the app header", async () => {
     render(<Home />);
     expect(await screen.findByRole("heading", { name: "Poster" })).toBeTruthy();
-    expect(screen.getByText("Road to Bias")).toBeTruthy();
+    expect(screen.getByText("Way to My Bias")).toBeTruthy();
   });
 
   it("confirm shows the account screen with the poster's account query", async () => {
@@ -173,7 +179,7 @@ describe("Home app shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "subscribe" }));
     const banner = screen.getByText("AlertBanner @NOVA9_official pollSeconds 60");
     const origin = screen.getByRole("heading", { name: "Origin" });
-    expect(isBefore(screen.getByText("Road to Bias"), banner)).toBe(true);
+    expect(isBefore(screen.getByText("Way to My Bias"), banner)).toBe(true);
     expect(isBefore(banner, origin)).toBe(true);
   });
 
@@ -217,6 +223,18 @@ describe("Home app shell", () => {
     expect(main.classList.contains("min-h-0")).toBe(true);
   });
 
+  it("starts every page at the top", async () => {
+    await goTo();
+    pageScroll.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+    await screen.findByRole("heading", { name: "Account" });
+    expect(pageScroll).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    pageScroll.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "skip" }));
+    await screen.findByRole("heading", { name: "Origin" });
+    expect(pageScroll).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+  });
+
   it("keeps page margins and page scrolling on the other screens", async () => {
     await goTo("confirm", "skip");
     const main = screen.getByRole("main");
@@ -230,7 +248,7 @@ describe("Home presenter menu", () => {
   afterEach(() => vi.useRealTimers());
 
   function pressLogo(ms: number, end: "pointerUp" | "pointerCancel" = "pointerUp") {
-    const logo = screen.getByText("Road to Bias");
+    const logo = screen.getByText("Way to My Bias");
     fireEvent.pointerDown(logo);
     act(() => {
       vi.advanceTimersByTime(ms);
@@ -255,7 +273,7 @@ describe("Home presenter menu", () => {
 
   it("does not open the presenter menu when pointercancel arrives while pressing", async () => {
     await goTo();
-    const logo = screen.getByText("Road to Bias");
+    const logo = screen.getByText("Way to My Bias");
     fireEvent.pointerDown(logo);
     act(() => {
       vi.advanceTimersByTime(300);
