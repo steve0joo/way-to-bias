@@ -63,6 +63,10 @@ describe("appReducer", () => {
     expect(next).toEqual({ ...arrived, subscription });
   });
 
+  it("originBackRequested moves from origin back to account", () => {
+    expect(appReducer({ ...initialState, phase: "origin", venueId: "kspo-dome" }, { type: "originBackRequested" }).phase).toBe("account");
+  });
+
   it("accountSkipped moves to origin", () => {
     const account: AppState = { ...initialState, phase: "account", venueId: "kspo-dome" };
     expect(appReducer(account, { type: "accountSkipped" }).phase).toBe("origin");

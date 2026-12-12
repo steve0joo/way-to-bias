@@ -50,9 +50,9 @@ function defaultHandler(url: string): Response {
   throw new Error(`unexpected ${url}`);
 }
 
-function renderScreen() {
+function renderScreen(onBack = vi.fn()) {
   const onRoute = vi.fn();
-  render(<OriginScreen venueId="kspo-dome" onRoute={onRoute} />);
+  render(<OriginScreen venueId="kspo-dome" onRoute={onRoute} onBack={onBack} />);
   return onRoute;
 }
 
@@ -72,6 +72,13 @@ afterEach(() => {
 });
 
 describe("OriginScreen", () => {
+  it("goes back to the previous screen with Back", () => {
+    const onBack = vi.fn();
+    renderScreen(onBack);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(onBack).toHaveBeenCalledExactlyOnceWith();
+  });
+
   it("names the venue the route goes to above the question", () => {
     renderScreen();
     const band = screen.getByText("To").closest("[data-tone]");

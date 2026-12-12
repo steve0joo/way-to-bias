@@ -9,6 +9,7 @@ export type AppAction =
   | { type: "routeSwitched"; index: number }
   | { type: "modeChanged"; mode: MoveMode }
   | { type: "originChangeRequested" }
+  | { type: "originBackRequested" }
   | { type: "arrived" }
   | { type: "routeFinished" }
   | { type: "reset" };
@@ -60,6 +61,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, mode: action.mode };
     case "originChangeRequested":
       return { ...state, phase: "origin", origin: undefined, route: undefined, stepIndex: 0 };
+    case "originBackRequested":
+      return { ...state, phase: "account" };
     case "arrived":
       return { ...state, phase: "arrived" };
     case "routeFinished":
