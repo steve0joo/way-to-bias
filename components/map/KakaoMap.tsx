@@ -20,6 +20,18 @@ function tokenColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+function fitSegments({ kakao, map }: LoadedMap, segments: PathSegment[]): void {
+  const points = segments.flatMap((segment) => segment.path);
+  if (points.length === 0) return;
+  const bounds = new kakao.maps.LatLngBounds();
+  points.forEach((point) => bounds.extend(new kakao.maps.LatLng(point.lat, point.lng)));
+  map.setBounds(bounds);
+}
+
+function panToPoint({ kakao, map }: LoadedMap, point: LatLng): void {
+  map.panTo(new kakao.maps.LatLng(point.lat, point.lng));
+}
+
 function anchorPoint(isCurrent: boolean): HTMLDivElement {
   const point = document.createElement("div");
   point.dataset.point = isCurrent ? "current" : "step";
@@ -34,11 +46,13 @@ export function KakaoMap({
   anchors,
   currentAnchor,
   me,
+  fit,
 }: {
   segments: PathSegment[];
   anchors: LatLng[];
   currentAnchor: number;
   me: MapMe | null;
+  fit?: "route";
 }) {
   const [loaded, setLoaded] = useState<LoadedMap | null>(null);
   const [failed, setFailed] = useState(false);
@@ -46,8 +60,14 @@ export function KakaoMap({
 
   const focus = me?.position ?? anchors[currentAnchor] ?? anchors[0] ?? SEOUL_CITY_HALL;
   const focusRef = useRef(focus);
+  const fitRoute = fit === "route";
+  const reapplyViewRef = useRef<(target: LoadedMap) => void>(() => {});
   useEffect(() => {
     focusRef.current = focus;
+    reapplyViewRef.current = (target) => {
+      if (fitRoute) fitSegments(target, segments);
+      else panToPoint(target, focus);
+    };
   });
 
   useEffect(() => {
@@ -107,9 +127,25 @@ export function KakaoMap({
   const focusLat = focus.lat;
   const focusLng = focus.lng;
   useEffect(() => {
-    if (!loaded) return;
-    loaded.map.panTo(new loaded.kakao.maps.LatLng(focusLat, focusLng));
-  }, [loaded, focusLat, focusLng]);
+    if (!loaded || fitRoute) return;
+    panToPoint(loaded, { lat: focusLat, lng: focusLng });
+  }, [loaded, fitRoute, focusLat, focusLng]);
+
+  useEffect(() => {
+    if (!loaded || !fitRoute) return;
+    fitSegments(loaded, segments);
+  }, [loaded, fitRoute, segments]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!loaded || !container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      loaded.map.relayout();
+      reapplyViewRef.current(loaded);
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [loaded]);
 
   const meLat = me?.position.lat;
   const meLng = me?.position.lng;

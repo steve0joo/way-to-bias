@@ -43,6 +43,15 @@ describe("AccountScreen", () => {
     expect(fetchApi).not.toHaveBeenCalled();
   });
 
+  it("titles the list with the search and the picked account with the question", async () => {
+    fetchApi.mockResolvedValue(accounts);
+    renderScreen();
+    expect(screen.getByRole("heading", { level: 1, name: "Find the official account" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /NOVA9 \(노바나인\)/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "Is this the official account?" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Find the official account" })).toBeNull();
+  });
+
   it("shows recent posts and subscribes after the fan confirms", async () => {
     fetchApi.mockResolvedValue(accounts);
     const p = renderScreen();

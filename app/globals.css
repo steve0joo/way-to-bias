@@ -1,72 +1,109 @@
 @import "tailwindcss";
 
-/*
- * 디자인 토큰 정본 (ADR-013). Iris Blue Venue 어두운 테마만 쓴다.
- * 출처: docs/design/code_596029.html 의 dark-* 토큰. 색을 직접 쓰지 말고 이 이름만 쓴다.
- * 노선 색은 토큰이 아니라 노선 데이터의 값을 인라인 스타일로 쓴다.
- */
 @theme {
   --color-*: initial;
 
-  /* surface */
-  --color-background: #14121b;
-  --color-surface: #14121b;
-  --color-surface-lowest: #0e0d16;
-  --color-surface-low: #1c1a24;
-  --color-surface-container: #201e28;
-  --color-surface-high: #2a2933;
-  --color-surface-highest: #35333e;
-  --color-surface-bright: #3a3842;
-  --color-on-surface: #e5e0ee;
-  --color-on-surface-variant: #c9c4d8;
-  --color-outline: #928ea1;
-  --color-outline-variant: #474555;
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-lowest: #ffffff;
+  --color-surface-low: #edf2ea;
+  --color-surface-container: #ffffff;
+  --color-surface-high: #ffffff;
+  --color-surface-highest: #edf2ea;
+  --color-surface-bright: #edf2ea;
+  --color-on-surface: #083400;
+  --color-on-surface-variant: #58717a;
+  --color-outline: #58717a;
+  --color-outline-variant: rgb(8 52 0 / 0.22);
+  --color-scrim: rgb(8 52 0 / 0.62);
 
-  /* brand */
-  --color-primary: #c8bfff;
-  --color-on-primary: #2d009d;
-  --color-primary-container: #6246ea;
-  --color-on-primary-container: #ffffff;
-  --color-secondary-container: #493f85;
-  --color-on-secondary-container: #b9affe;
-  --color-error: #ffb4ab;
-  --color-on-error: #690005;
-  --color-error-container: #93000a;
-  --color-on-error-container: #ffdad6;
+  --color-primary: #083400;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #87ea5c;
+  --color-on-primary-container: #083400;
+  --color-secondary-container: #edf2ea;
+  --color-on-secondary-container: #083400;
+  --color-error: #cf2929;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffd5f0;
+  --color-on-error-container: #370305;
 
-  /* 판정 색 4가지 고정 (PRD 디자인). follow/not-this-way는 Iris direction-* 값 */
-  --color-verdict-follow-bg: #162b1e;
-  --color-verdict-follow-text: #6ee79a;
-  --color-verdict-not-this-way-bg: #2e181b;
-  --color-verdict-not-this-way-text: #fca5a5;
-  --color-verdict-both-bg: #332914;
-  --color-verdict-both-text: #e5b84b;
-  --color-verdict-neutral-bg: #2a2933;
-  --color-verdict-neutral-text: #c9c4d8;
+  --color-verdict-follow-bg: #87ea5c;
+  --color-verdict-follow-text: #083400;
+  --color-verdict-not-this-way-bg: #ffd5f0;
+  --color-verdict-not-this-way-text: #cf2929;
+  --color-verdict-both-bg: #ffea4b;
+  --color-verdict-both-text: #083400;
+  --color-verdict-neutral-bg: #edf2ea;
+  --color-verdict-neutral-text: #083400;
+  --color-mark-yes: #008026;
+  --color-mark-no: #cf2929;
 
-  /* 글꼴 */
-  --font-display: var(--font-red-hat-display), var(--font-noto-sans-kr), sans-serif;
-  --font-sans: var(--font-instrument-sans), var(--font-noto-sans-kr), sans-serif;
+  --color-band-lime: #87ea5c;
+  --color-on-band-lime: #083400;
+  --color-band-tint: #edf2ea;
+  --color-on-band-tint: #083400;
+  --color-band-candy: #ffd5f0;
+  --color-on-band-candy: #083400;
+  --color-band-papaya: #ffbd89;
+  --color-on-band-papaya: #083400;
+  --color-band-crimson: #370305;
+  --color-on-band-crimson: #ffffff;
+  --color-band-aubergine: #2a0831;
+  --color-on-band-aubergine: #ffffff;
+  --color-band-accent: #ffea4b;
+  --color-on-band-accent: #083400;
+
+  --color-staff-bg: #083400;
+  --color-staff-text: #87ea5c;
+  --color-location: #0097c7;
+
+  --color-art-accent-deep: #e3cc2c;
+  --color-art-accent-pale: #fff6bf;
+  --color-art-aubergine-deep: #14031a;
+  --color-art-aubergine-mid: #45164f;
+  --color-art-aubergine-soft: #5f2a6b;
+  --color-art-papaya-deep: #f7a268;
+  --color-art-papaya-pale: #ffd9b8;
+  --color-art-candy-deep: #f7b9e0;
+  --color-art-candy-deeper: #eea5d3;
+  --color-art-candy-pale: #ffe9f7;
+  --color-art-steel: #9fb1b7;
+  --color-art-steel-soft: #b4c3c9;
+  --color-art-steel-pale: #c9d6da;
+  --color-art-steel-paler: #dfe6e8;
+  --color-art-steel-palest: #e6eef0;
+  --color-art-ink-soft: #0e4a05;
+  --color-art-ink-softer: #1c6410;
+
+  --font-billboard: var(--font-anton), var(--font-noto-sans-kr), sans-serif;
+  --font-display: var(--font-inter), var(--font-noto-sans-kr), sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-sans-kr), sans-serif;
   --font-ko: var(--font-noto-sans-kr), sans-serif;
 
+  --text-billboard: 2rem;
+  --text-billboard--line-height: 1;
+  --text-billboard-lg: 2.75rem;
+  --text-billboard-lg--line-height: 0.9;
+  --text-billboard-xl: 3.5rem;
+  --text-billboard-xl--line-height: 0.9;
   --text-label-eyebrow: 0.75rem;
   --text-label-md: 0.8125rem;
   --text-body-sm: 0.875rem;
   --text-body-md: 1rem;
-  --text-title-md: 1.125rem;
-  --text-title-lg: 1.25rem;
-  --text-headline-md: 1.5rem;
-  --text-display-md-mobile: 1.75rem;
-  --text-sign: 1.5rem;
-  --text-staff: 2rem;
+  --text-title-md: 1rem;
+  --text-title-lg: 1.125rem;
+  --text-headline-md: 1.25rem;
+  --text-display-md-mobile: 1.375rem;
+  --text-sign: 1.25rem;
+  --text-staff: 1.75rem;
 
-  /* 모서리 */
   --radius-sm: 6px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-lg: 24px;
+  --radius-xl: 36px;
+  --radius-screen: 44px;
 
-  /* 간격 */
   --spacing-gutter-xs: 4px;
   --spacing-gutter-sm: 8px;
   --spacing-gutter-md: 12px;
@@ -75,10 +112,26 @@
   --spacing-section: 24px;
   --spacing-page-margin: 16px;
   --spacing-touch: 44px;
+  --spacing-touch-lg: 56px;
 
-  /* 모션 */
   --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  --animate-toast-in: toast-in 240ms var(--ease-surface-enter);
+  --animate-toast-out: toast-out 200ms var(--ease-surface-exit) forwards;
+
+  @keyframes toast-in {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+
+  @keyframes toast-out {
+    to {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+  }
 }
 
 body {

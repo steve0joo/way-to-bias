@@ -15,7 +15,7 @@ export function Input({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-touch rounded-md border border-outline-variant bg-surface-lowest px-gutter-lg text-body-md text-on-surface placeholder:text-outline"
+        className="min-h-touch rounded-full border border-outline-variant bg-surface-low px-gutter-xl text-body-md text-on-surface placeholder:text-outline"
         {...props}
       />
     </div>

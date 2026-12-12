@@ -12,7 +12,7 @@ export function Evidence({ citation: c, venue, onShowOnMap }: { citation: Citati
       <blockquote lang="ko" className="border-l-2 border-outline-variant pl-gutter-sm text-body-md">{c.quote}</blockquote>
       {source && <p className="text-body-sm text-on-surface-variant">{`${source.sourceLabel} · checked ${source.checkedAt}`}</p>}
       {c.url && (
-        <a href={c.url} target="_blank" rel="noreferrer" className="text-body-sm font-semibold text-primary">
+        <a href={c.url} target="_blank" rel="noreferrer" className="text-body-sm font-medium text-primary">
           {c.kind === "x_post" ? "Open on X" : c.kind === "official_notice" ? "Open notice" : "Open source"}
         </a>
       )}

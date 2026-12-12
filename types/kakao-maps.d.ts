@@ -3,9 +3,15 @@ export interface KakaoLatLng {
   getLng(): number;
 }
 
+export interface KakaoLatLngBounds {
+  extend(p: KakaoLatLng): void;
+}
+
 export interface KakaoMapInstance {
   panTo(position: KakaoLatLng): void;
   setCenter(position: KakaoLatLng): void;
+  setBounds(b: KakaoLatLngBounds): void;
+  relayout(): void;
 }
 
 export interface KakaoOverlay {
@@ -48,6 +54,7 @@ export interface KakaoCustomOverlay extends KakaoOverlay {
 export interface KakaoMaps {
   load(callback: () => void): void;
   LatLng: new (lat: number, lng: number) => KakaoLatLng;
+  LatLngBounds: new () => KakaoLatLngBounds;
   Map: new (container: HTMLElement, options: { center: KakaoLatLng; level: number }) => KakaoMapInstance;
   Polyline: new (options: KakaoPolylineOptions) => KakaoOverlay;
   Circle: new (options: KakaoCircleOptions) => KakaoOverlay;

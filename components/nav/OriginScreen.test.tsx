@@ -72,6 +72,48 @@ afterEach(() => {
 });
 
 describe("OriginScreen", () => {
+  it("names the venue the route goes to above the question", () => {
+    renderScreen();
+    const band = screen.getByText("To").closest("[data-tone]");
+    expect(band?.getAttribute("data-tone")).toBe("lime");
+    expect(band?.textContent).toContain("KSPO DOME");
+    expect(screen.getByRole("heading", { level: 1, name: "Where are you starting?" })).toBeTruthy();
+  });
+
+  it("leaves the From stop open until a start is picked", () => {
+    renderScreen();
+    const band = screen.getByText("From").closest("[data-tone]");
+    expect(band?.textContent).toContain("Choose a start");
+  });
+
+  it("puts the picked preset in the From stop and marks its chip while the route loads", async () => {
+    stubFetch(() => new Promise<Response>(() => {}));
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Hongdae" }));
+
+    expect(await screen.findByText("Finding a subway route…")).toBeTruthy();
+    const band = screen.getByText("From").closest("[data-tone]");
+    expect(band?.textContent).toContain("Hongdae");
+    expect(band?.textContent).not.toContain("Choose a start");
+    expect(screen.getByRole("button", { name: "Hongdae" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Gangnam" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("shows the loading chip as busy and lets go of it when the route fails", async () => {
+    let resolve: (r: Response) => void = () => {};
+    stubFetch(() => new Promise<Response>((r) => (resolve = r)));
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Gangnam" }));
+
+    const chip = await screen.findByRole("button", { name: "Gangnam", busy: true });
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Hongdae" }).getAttribute("aria-busy")).toBe("false");
+
+    resolve(jsonResponse(noRoute, 404));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Gangnam" }).getAttribute("aria-busy")).toBe("false");
+  });
+
   it("shows the five preset chips in PRD order", () => {
     renderScreen();
     const presets = within(screen.getByRole("group", { name: "Popular starts" })).getAllByRole("button");

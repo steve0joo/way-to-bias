@@ -16,7 +16,7 @@ export function RadioCard({
         <label key={o.value} className={`flex min-h-touch cursor-pointer items-center gap-gutter-md rounded-lg border p-gutter-lg ${o.value === value ? "border-primary bg-surface-container" : "border-outline-variant bg-surface-low"}`}>
           <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} className="accent-primary-container" />
           <span>
-            <span className="block text-body-md font-semibold text-on-surface">{o.label}</span>
+            <span className="block text-body-md font-medium text-on-surface">{o.label}</span>
             {o.description && <span className="block text-body-sm text-on-surface-variant">{o.description}</span>}
           </span>
         </label>

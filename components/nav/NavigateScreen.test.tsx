@@ -2,15 +2,14 @@ import { StrictMode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import routeJson from "@/mocks/route.gwanghwamun-kspo.json";
-import walkRouteJson from "@/mocks/route.walk.json";
 import type { KoText, MoveMode, Route, SignCheckResult, SignCheckTarget } from "@/types/contracts";
 import type { MapMe } from "@/components/map/KakaoMap";
 import { NavigateScreen } from "./NavigateScreen";
 
-const mapProps = vi.hoisted(() => ({ last: null as null | { anchors: unknown[]; currentAnchor: number; me: MapMe | null } }));
+const mapProps = vi.hoisted(() => ({ last: null as null | { anchors: unknown[]; currentAnchor: number; me: MapMe | null; fit?: "route" } }));
 
 vi.mock("@/components/map/KakaoMap", () => ({
-  KakaoMap: (props: { anchors: unknown[]; currentAnchor: number; me: MapMe | null }) => {
+  KakaoMap: (props: { anchors: unknown[]; currentAnchor: number; me: MapMe | null; fit?: "route" }) => {
     mapProps.last = props;
     return <div data-testid="kakao-map" />;
   },
@@ -75,12 +74,18 @@ function sendDenied() {
   });
 }
 
-function setup(stepIndex: number, mode: MoveMode = "gps", followed: Route = route) {
+function startGuide() {
+  fireEvent.click(screen.getByRole("button", { name: "See route" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+}
+
+function setup(stepIndex: number, mode: MoveMode = "gps", followed: Route = route, stage: "guide" | "pick" = "guide") {
   const handlers = { onStep: vi.fn(), onMode: vi.fn(), onArrived: vi.fn(), onChangeOrigin: vi.fn(), onSwitchRoute: vi.fn() };
   const screenAt = (i: number) => (
     <NavigateScreen route={followed} stepIndex={i} mode={mode} simSegmentSec={6} {...handlers} />
   );
   const utils = render(screenAt(stepIndex));
+  if (stepIndex === 0 && stage === "guide") startGuide();
   return { ...handlers, root: utils.container.firstElementChild, rerenderAt: (i: number) => utils.rerender(screenAt(i)) };
 }
 
@@ -103,6 +108,7 @@ function setupWalk(initialStep: number, mode: MoveMode) {
     );
   }
   render(<Walk />);
+  if (initialStep === 0) startGuide();
   return handlers;
 }
 
@@ -113,7 +119,7 @@ function wait(ms: number) {
 }
 
 function currentStepText() {
-  return screen.getByText(/^Step \d+ of 10$/).textContent;
+  return screen.getByText(/^\d+ \/ 10$/).textContent;
 }
 
 beforeEach(() => {
@@ -137,19 +143,66 @@ describe("NavigateScreen", () => {
     expect(root?.classList.contains("h-dvh")).toBe(false);
   });
 
-  it("pins Back and Next at the bottom outside the scrolling step panel", () => {
-    const { root } = setup(0);
+  it("opens on the route choice and starts the guide after the whole route", () => {
+    setup(0, "gps", route, "pick");
+    expect(screen.getByRole("heading", { level: 1, name: "Pick your route" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Steps" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    expect(screen.getByRole("heading", { level: 1, name: "48 min" })).toBeTruthy();
+    expect(mapProps.last?.fit).toBe("route");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByText("1 / 10")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: route.steps[0].titleEn })).toBeTruthy();
+  });
+
+  it("goes back from the whole route to the route choice", () => {
+    setup(0, "gps", route, "pick");
+    fireEvent.click(screen.getByRole("button", { name: "See route" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Pick your route" })).toBeTruthy();
+  });
+
+  it("opens straight on the guide when the fan is already past the first step", () => {
+    setup(3);
+    expect(screen.getByText("4 / 10")).toBeTruthy();
+  });
+
+  it("does not follow GPS or walk the simulation before the guide starts", () => {
+    const geolocation = installGeolocation();
+    setup(0, "gps", route, "pick");
+    expect(geolocation.watchPosition).not.toHaveBeenCalled();
+  });
+
+  it("pins Back and Next at the bottom outside any scrolling area", () => {
+    setup(0);
     const controls = screen.getByRole("navigation", { name: "Steps" });
-    expect(root?.lastElementChild).toBe(controls);
     expect(controls.closest(".overflow-y-auto")).toBeNull();
     expect(screen.getByRole("button", { name: "Back" }).closest("nav")).toBe(controls);
     expect(screen.getByRole("button", { name: "Next" }).closest("nav")).toBe(controls);
   });
 
-  it("shows the current step out of the total with Back disabled on the first step", () => {
-    setup(0);
-    expect(screen.getByText("Step 1 of 10")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
+  it("returns to the whole route with Back on the first step", () => {
+    const { onStep } = setup(0);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(onStep).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+  });
+
+  it("shows the drawing by default and the map when the fan asks for it", () => {
+    setup(3);
+    expect(screen.getByTestId("scene-art")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Map" }));
+    expect(screen.queryByTestId("scene-art")).toBeNull();
+  });
+
+  it("opens the pay guide from How to pay on the transit card step with the route fare", () => {
+    setup(2);
+    fireEvent.click(screen.getByRole("button", { name: "How to pay" }));
+    const guide = screen.getByRole("dialog", { name: "How to pay" });
+    expect(within(guide).getByRole("tab", { name: "Which" }).getAttribute("aria-selected")).toBe("true");
+    expect(within(guide).getByText("₩1,750")).toBeTruthy();
+    fireEvent.click(within(guide).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "How to pay" })).toBeNull();
   });
 
   it("moves to the next step with Next", () => {
@@ -218,49 +271,18 @@ describe("NavigateScreen", () => {
     expect(screen.getByRole("button", { name: "Try Simulated walk" })).toBeTruthy();
   });
 
-  it("calls onChangeOrigin from Change start", () => {
-    const { onChangeOrigin } = setup(0);
+  it("calls onChangeOrigin from Change start on the route choice", () => {
+    const { onChangeOrigin } = setup(0, "gps", route, "pick");
     fireEvent.click(screen.getByRole("button", { name: "Change start" }));
     expect(onChangeOrigin).toHaveBeenCalledExactlyOnceWith();
   });
 
-  describe("Other routes", () => {
-    it("shows Other routes on every step when the route has alternatives", () => {
-      const { rerenderAt } = setup(0);
-      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
-      rerenderAt(5);
-      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
-      rerenderAt(9);
-      expect(screen.getByRole("button", { name: "Other routes" })).toBeTruthy();
-    });
-
-    it("hides Other routes when the route has no alternatives", () => {
-      setup(0, "gps", walkRouteJson as Route);
-      expect(screen.queryByRole("button", { name: "Other routes" })).toBeNull();
-    });
-
-    it("hides Other routes when the alternatives are empty", () => {
-      setup(0, "gps", { ...route, alternatives: [] });
-      expect(screen.queryByRole("button", { name: "Other routes" })).toBeNull();
-    });
-
-    it("opens the Other routes sheet and switches to the bus route once, closing the sheet", () => {
-      const { onSwitchRoute } = setup(3);
-      fireEvent.click(screen.getByRole("button", { name: "Other routes" }));
-      const sheet = screen.getByRole("dialog", { name: "Other routes" });
-      fireEvent.click(within(sheet).getByRole("button", { name: /Bus/ }));
-      expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
-      expect(screen.queryByRole("dialog", { name: "Other routes" })).toBeNull();
-    });
-
-    it("closes the sheet with Close without switching the route", () => {
-      const { onSwitchRoute } = setup(3);
-      fireEvent.click(screen.getByRole("button", { name: "Other routes" }));
-      const sheet = screen.getByRole("dialog", { name: "Other routes" });
-      fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
-      expect(screen.queryByRole("dialog", { name: "Other routes" })).toBeNull();
-      expect(onSwitchRoute).not.toHaveBeenCalled();
-    });
+  it("returns to the route choice from Routes on any step and switches to the picked route", () => {
+    const { onSwitchRoute } = setup(3);
+    fireEvent.click(screen.getByRole("button", { name: "Routes" }));
+    const cards = within(screen.getByRole("list", { name: "Routes" })).getAllByRole("button");
+    fireEvent.click(cards[0]);
+    expect(onSwitchRoute).toHaveBeenCalledExactlyOnceWith(0);
   });
 
   it("switches to sim mode with the Simulated walk toggle", () => {
@@ -294,11 +316,11 @@ describe("NavigateScreen", () => {
     it("walks from step 0 to step 1 after one segment and pauses at the step 4 sign check", () => {
       setupWalk(0, "sim");
       wait(6000);
-      expect(currentStepText()).toBe("Step 2 of 10");
+      expect(currentStepText()).toBe("2 / 10");
       wait(6000);
-      expect(currentStepText()).toBe("Step 5 of 10");
+      expect(currentStepText()).toBe("5 / 10");
       wait(30000);
-      expect(currentStepText()).toBe("Step 5 of 10");
+      expect(currentStepText()).toBe("5 / 10");
     });
 
     it("moves from step 4 to step 5 with Next and pauses again at the board decision point", () => {
@@ -306,7 +328,7 @@ describe("NavigateScreen", () => {
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(onStep).toHaveBeenCalledExactlyOnceWith(5);
       wait(30000);
-      expect(currentStepText()).toBe("Step 6 of 10");
+      expect(currentStepText()).toBe("6 / 10");
       expect(onStep).toHaveBeenCalledOnce();
     });
 
@@ -353,7 +375,7 @@ describe("NavigateScreen", () => {
       fireEvent.click(screen.getByRole("switch", { name: "Simulated walk" }));
       expect(onMode).toHaveBeenCalledExactlyOnceWith("gps");
       expect(onStep).not.toHaveBeenCalled();
-      expect(currentStepText()).toBe("Step 3 of 10");
+      expect(currentStepText()).toBe("3 / 10");
     });
 
     it("shows the simulated position on the map with no accuracy", () => {

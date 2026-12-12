@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function Alert({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div role="note" className="rounded-lg border border-outline-variant bg-surface-container p-gutter-lg">
-      <p className="text-body-md font-semibold text-on-surface">{title}</p>
+      <p className="text-body-md font-medium text-on-surface">{title}</p>
       {children && <p className="mt-gutter-xs text-body-sm text-on-surface-variant">{children}</p>}
     </div>
   );

@@ -63,7 +63,7 @@ components/
 ├── prep/                     # A. PosterScreen, AccountScreen
 ├── arrival/                  # A. ArrivalScreen
 ├── alerts/                   # A. AlertBanner
-├── nav/                      # C. OriginScreen, NavigateScreen, StepCard, SignCheckSheet, OtherRoutesSheet, DemoMenu
+├── nav/                      # C. OriginScreen, NavigateScreen, RoutePick, RouteOverview, StepCard, StepScene, PayGuideSheet, SignCheckSheet, DemoMenu
 └── map/                      # C. KakaoMap, BlueDot
 lib/
 ├── llm/                      # A. claude.ts (공용 호출 함수). B도 쓴다
@@ -1083,8 +1083,12 @@ C의 `app/page.tsx`가 `phase`에 따라 아래 컴포넌트를 그리고, 콜�
 | `components/arrival/ArrivalScreen.tsx` | A | `{ venueId: VenueId; poster?: PosterReadResult; subscription?: Subscription; noticeUrl?: string; onSubscribed(sub: Subscription): void }` (A1에서 구독하면 `onSubscribed`로 셸의 `AppState.subscription`을 바꾼다. 그래야 알림 폴링이 시작된다. `noticeUrl`은 `AppState.noticeUrl`을 넘긴다, ADR-017) |
 | `components/alerts/AlertBanner.tsx` | A | `{ subscription?: Subscription; pollSeconds?: number }` (구독한 뒤 셸이 헤더 바로 아래에 붙인다. 스스로 폴링한다. `pollSeconds` 기본값 60, 숨은 메뉴에서 30/60을 고른다) |
 | `components/nav/OriginScreen.tsx` | C | `{ venueId: VenueId; onRoute(origin: Origin, route: Route): void }` |
-| `components/nav/NavigateScreen.tsx` | C | `{ route: Route; stepIndex: number; mode: MoveMode; simSegmentSec: number; onStep(i: number): void; onMode(m: MoveMode): void; onArrived(): void; onChangeOrigin(): void; onSwitchRoute(index: number): void }` ("Other routes"는 "Simulated walk" 토글 다음, "Change start" 바로 앞의 secondary 버튼이다. `route.alternatives`가 없거나 비면 숨긴다. 시트에서 고르면 시트를 닫고 `onSwitchRoute(index)`를 부르고, Close는 시트만 닫는다) |
-| `components/nav/OtherRoutesSheet.tsx` | C | `{ route: Route; open: boolean; onClose(): void; onPick(index: number): void }` (NavigateScreen 안에서 연다. 맨 위에 따라가는 경로를 "Current"로 두고 고를 수 없게 한다. `onPick`만 부르고 스스로 닫지 않는다) |
+| `components/nav/NavigateScreen.tsx` | C | `{ route: Route; stepIndex: number; mode: MoveMode; simSegmentSec: number; onStep(i: number): void; onMode(m: MoveMode): void; onArrived(): void; onChangeOrigin(): void; onSwitchRoute(index: number): void }` (props는 그대로다. 화면 안 상태로 경로 추천 → 전체 경로 → 단계 안내를 차례로 보인다. `stepIndex`가 0이면 경로 추천부터, 0보다 크면 단계 안내부터 연다. 경로 추천과 전체 경로에서는 GPS와 Simulated walk를 돌리지 않는다. 단계 안내의 "Routes"는 경로 추천으로, 첫 단계의 Back은 전체 경로로 돌아간다. Back/Next는 스크롤 영역 밖 아래에 고정한다. 목적지 이름은 `getVenue(route.venueId)`에서 읽는다) |
+| `components/nav/RoutePick.tsx` | C | `{ route: Route; destinationEn: string; onSee(): void; onChangeOrigin(): void; onSwitchRoute(index: number): void }` (경로 추천. `OtherRoutesSheet`를 대신한다. 따라가는 경로가 맨 위 짙은 카드이고 `route.alternatives`를 누르면 `onSwitchRoute`를 부른다. `criteria`, `summary.totalMinutes·transfers·walkMeters·fareWon`을 보인다. `fareWon`이 없으면 요금 칸을 비운다) |
+| `components/nav/RouteOverview.tsx` | C | `{ route: Route; destinationEn: string; map: ReactNode; onStart(): void; onBack(): void }` (전체 경로. 위는 `KakaoMap fit="route"`, 아래는 `routeSummary.routeTimeline(route)`이 `steps`로 만든 구간 목록) |
+| `components/nav/StepCard.tsx` | C | `StepBand { step; total }`(색 띠·`n / total`·제목), `StepFoot { step; onCheckSign(); onHowToPay(); children? }`(사실 한 줄, Ask staff·How to pay·Check a sign. `dataGaps`가 있으면 직원용 문장을 앞세운다), `StepNav { nextDisabled; onBack(); onNext() }` |
+| `components/nav/StepScene.tsx` | C | `{ step: RouteStep; view: "map" \| "scene"; onView(v): void; map: ReactNode }` (단계 종류별 SVG 그림과 표지, `Map / You'll see` 전환. 그림은 `sceneArtData.tsx`에 있고 시안 SVG를 토큰 색으로 옮긴 것이다. `line`, `fromLine`, `exitNo`, `buses`, `stopsTotal`, `station`, `alightAt`만 채우고 `dataGaps`에 든 값은 그리지 않는다. `walk`와 `arrive`는 그림이 없어 지도만 보인다) |
+| `components/nav/PayGuideSheet.tsx` | C | `{ open: boolean; initialTopic: PayGuideTopic; fareWon?: Route["summary"]["fareWon"]; onClose(): void }` (`transit_card`는 `which`, `bus_board`는 `bus` 탭으로 연다. 문장은 `getPayGuide()` 그대로이고 아래에 출처 이름과 확인 날짜를 보인다. 사진은 없고 그림은 SVG다) |
 | `components/nav/SignCheckSheet.tsx` | C | `{ target: SignCheckTarget; staffPhrase: KoText; open: boolean; onClose(): void; onResult(r: SignCheckResult): void }` (NavigateScreen 안에서 연다) |
 | `components/nav/DemoMenu.tsx` | C | `{ open: boolean; onClose(): void; settings: DemoSettings; onChange(s: DemoSettings): void; onReset(): void }` (`DemoSettings`는 아래 `상태 관리`. 제목 "Presenter menu", 그룹 "Simulated segment length"(3 s / 6 s / 12 s)와 "Alert check interval"(30 s / 60 s), secondary 버튼 Reset. Reset 뒤에는 닫고, 시간을 고른 뒤에는 열어 둔다) |
 | `components/ui/*` | C | 공통 부품: `Button`, `Card`, `KoSignChip`(✓/✕ 표지 글자), `StaffPhraseCard`(전체 화면 한국어 문장), `ErrorState`. 색·글꼴·간격은 토큰 파일(ADR-013)만 쓰고, 부품 목록은 `/dev/ui`에서 확인한다 |

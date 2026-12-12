@@ -47,7 +47,7 @@ function SignCheckResultView({
     <div className="flex flex-col gap-section">
       <VerdictBanner verdict={result.verdict} />
       <section className="flex flex-col gap-gutter-sm">
-        <h3 className="text-title-md font-bold text-on-surface">From the photo</h3>
+        <h3 className="text-title-md font-semibold text-on-surface">From the photo</h3>
         <ul className="flex flex-col gap-gutter-sm">
           {result.readTexts.map((readText, index) => (
             <ReadTextRow key={index} readText={readText} index={index} />
@@ -56,7 +56,7 @@ function SignCheckResultView({
         <p className="text-body-md text-on-surface-variant">{result.evidence.fromPhotoEn}</p>
       </section>
       <section className="flex flex-col gap-gutter-sm">
-        <h3 className="text-title-md font-bold text-on-surface">From route data</h3>
+        <h3 className="text-title-md font-semibold text-on-surface">From route data</h3>
         <p className="text-body-md text-on-surface-variant">{result.evidence.fromRouteDataEn}</p>
       </section>
       {result.ignored.length > 0 && (
@@ -69,7 +69,7 @@ function SignCheckResultView({
           ))}
         </ul>
       )}
-      <p className="text-body-md font-semibold text-on-surface">{result.nextActionEn}</p>
+      <p className="text-body-md font-medium text-on-surface">{result.nextActionEn}</p>
       <StaffPhraseCard ko={phrase.ko} en={phrase.en} />
       <Button variant="ghost" onClick={onRetake}>Retake photo</Button>
     </div>
