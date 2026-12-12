@@ -55,61 +55,15 @@ describe("PosterScreen", () => {
     expect(screen.queryByRole("heading", { name: "Find your venue" })).toBeNull();
   });
 
-  it("confirms a matched venue with the notice URL when one is given", async () => {
+  it("asks for no ticket link after a photo and confirms without one", async () => {
     fetchApi.mockResolvedValue(matched);
     const onConfirmed = vi.fn();
     render(<PosterScreen onConfirmed={onConfirmed} />);
     upload();
     await screen.findByText("Is this your venue?");
-    fireEvent.change(screen.getByLabelText("Ticket page link (optional)"), {
-      target: { value: " https://nol.yanolja.com/ticket/products/1 " },
-    });
+    expect(screen.queryByLabelText(/Ticket page link/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onConfirmed).toHaveBeenCalledWith("kspo-dome", matched, "https://nol.yanolja.com/ticket/products/1");
-  });
-
-  it("starts the notice agent for the confirmed concert without waiting for it", async () => {
-    fetchApi.mockResolvedValueOnce(matched).mockReturnValueOnce(new Promise(() => {}));
-    const onConfirmed = vi.fn();
-    render(<PosterScreen onConfirmed={onConfirmed} />);
-    upload();
-    await screen.findByText("Is this your venue?");
-    fireEvent.change(screen.getByLabelText("Ticket page link (optional)"), {
-      target: { value: "https://nol.yanolja.com/ticket/products/1" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onConfirmed).toHaveBeenCalled();
-    expect(fetchApi).toHaveBeenLastCalledWith("/api/notices", {
-      method: "POST",
-      body: {
-        venueId: "kspo-dome",
-        artist: matched.extracted.artist,
-        eventTitle: matched.extracted.eventTitle,
-        dates: matched.extracted.dates,
-        noticeUrl: "https://nol.yanolja.com/ticket/products/1",
-      },
-    });
-  });
-
-  it("confirms without a notice URL when the field is empty", async () => {
-    fetchApi.mockResolvedValue(matched);
-    const onConfirmed = vi.fn();
-    render(<PosterScreen onConfirmed={onConfirmed} />);
-    upload();
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
     expect(onConfirmed).toHaveBeenCalledWith("kspo-dome", matched, undefined);
-  });
-
-  it("blocks a ticket link from a site that is not supported", async () => {
-    fetchApi.mockResolvedValue(matched);
-    const onConfirmed = vi.fn();
-    render(<PosterScreen onConfirmed={onConfirmed} />);
-    upload();
-    await screen.findByText("Is this your venue?");
-    fireEvent.change(screen.getByLabelText("Ticket page link (optional)"), { target: { value: "https://evil.example.com/" } });
-    expect(screen.getByText("That link isn't a ticket page I can read. Paste the ticket page from NOL, Interpark or Melon Ticket, or upload the poster.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onConfirmed).not.toHaveBeenCalled();
   });
 
   it("lets the fan pick a candidate venue or start over", async () => {
@@ -300,14 +254,13 @@ describe("PosterScreen drop area", () => {
     expect(card.querySelector('[data-slot="card-footer"]')?.textContent).toContain(matched.evidenceEn);
   });
 
-  it("puts the ticket questions and the ticket page link together in their own card", async () => {
+  it("puts the ticket questions in their own card", async () => {
     fetchApi.mockResolvedValue(matched);
     render(<PosterScreen onConfirmed={vi.fn()} />);
     upload();
     await screen.findByText("Is this your venue?");
     const card = screen.getByRole("heading", { level: 2, name: /Your ticket/ }).closest('[data-slot="card"]') as HTMLElement;
     expect(card.contains(screen.getByRole("radiogroup", { name: "What kind of ticket do you have?" }))).toBe(true);
-    expect(card.contains(screen.getByLabelText("Ticket page link (optional)"))).toBe(true);
     expect(card.textContent).toContain("Optional");
   });
 
@@ -335,9 +288,19 @@ describe("PosterScreen with a ticket link", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
     await screen.findByText("Is this your venue?");
     expect(fetchApi).toHaveBeenCalledWith("/api/poster", { method: "POST", body: { noticeUrl: NOL } });
-    expect((screen.getByLabelText("Ticket page link (optional)") as HTMLInputElement).value).toBe(NOL);
+    expect(screen.queryByLabelText(/Ticket page link/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(onConfirmed).toHaveBeenCalledWith("kspo-dome", matched, NOL);
+    expect(fetchApi).toHaveBeenLastCalledWith("/api/notices", {
+      method: "POST",
+      body: {
+        venueId: "kspo-dome",
+        artist: matched.extracted.artist,
+        eventTitle: matched.extracted.eventTitle,
+        dates: matched.extracted.dates,
+        noticeUrl: NOL,
+      },
+    });
   });
 
   it("blocks a link from a site that isn't supported", () => {

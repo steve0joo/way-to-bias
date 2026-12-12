@@ -65,9 +65,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
     };
   }, [preview]);
 
-  const noticeCheck = checkTicketLink(noticeUrl);
-  const noticeProblem = noticeCheck.kind === "problem" ? noticeCheck.message : null;
-  const confirmedNoticeUrl = noticeCheck.kind === "ok" ? noticeCheck.url : undefined;
+  const confirmedNoticeUrl = noticeUrl || undefined;
 
   const sitesId = useId();
   const problemId = useId();
@@ -130,7 +128,6 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   }
 
   function confirm(venueId: VenueId, poster: PosterReadResult) {
-    if (noticeProblem) return;
     const concert = concertFromPoster(venueId, poster, confirmedNoticeUrl);
     saveProfile(concertKey(concert), profile);
     void requestNotices(concert).catch(() => undefined);
@@ -145,9 +142,6 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
           fromLink={view.fromLink}
           posterImage={posterImageOf(view.poster, view.fromLink, preview)}
           ticketInfo={<TicketInfo profile={profile} onChange={setProfile} />}
-          noticeUrl={noticeUrl}
-          noticeProblem={noticeProblem}
-          onNoticeUrl={setNoticeUrl}
           onConfirm={confirm}
           onRestart={restart}
         />
@@ -228,9 +222,6 @@ function PosterResult({
   fromLink,
   posterImage,
   ticketInfo,
-  noticeUrl,
-  noticeProblem,
-  onNoticeUrl,
   onConfirm,
   onRestart,
 }: {
@@ -238,13 +229,9 @@ function PosterResult({
   fromLink: boolean;
   posterImage?: PosterImage;
   ticketInfo: React.ReactNode;
-  noticeUrl: string;
-  noticeProblem: string | null;
-  onNoticeUrl(v: string): void;
   onConfirm(venueId: VenueId, poster: PosterReadResult): void;
   onRestart(): void;
 }) {
-  const noticeProblemId = useId();
   const venue = poster.venueId ? getVenue(poster.venueId) : undefined;
   const restartLabel = fromLink ? "Try another link" : "Try another poster";
   return (
@@ -276,20 +263,6 @@ function PosterResult({
             </CardHeader>
             <CardContent className="flex flex-col gap-section">
               {ticketInfo}
-              <Separator />
-              <div className="flex flex-col gap-gutter-xs">
-                <Input
-                  label="Ticket page link (optional)"
-                  value={noticeUrl}
-                  readOnly={fromLink}
-                  onChange={onNoticeUrl}
-                  inputMode="url"
-                  aria-invalid={noticeProblem ? true : undefined}
-                  aria-describedby={noticeProblem ? noticeProblemId : undefined}
-                  placeholder="https://nol.yanolja.com/ticket/products/…"
-                />
-                <FieldError id={noticeProblemId}>{noticeProblem}</FieldError>
-              </div>
             </CardContent>
           </Card>
         )}
@@ -304,7 +277,7 @@ function PosterResult({
               <p className="text-body-md">{venue.address.en}</p>
             </div>
             <div className="mt-auto flex flex-col gap-gutter-xs">
-              <Button variant="inverse" size="lg" onClick={() => onConfirm(venue.id, poster)} disabled={Boolean(noticeProblem)}>Confirm</Button>
+              <Button variant="inverse" size="lg" onClick={() => onConfirm(venue.id, poster)}>Confirm</Button>
               <Button variant="outline" onClick={onRestart}>{restartLabel}</Button>
             </div>
           </>
@@ -316,7 +289,7 @@ function PosterResult({
               {poster.candidates.map((id) => {
                 const v = getVenue(id);
                 return (
-                  <Button key={id} variant="inverse" size="lg" onClick={() => onConfirm(id, poster)} disabled={Boolean(noticeProblem)}>
+                  <Button key={id} variant="inverse" size="lg" onClick={() => onConfirm(id, poster)}>
                     {v?.name.en ?? id}
                   </Button>
                 );
