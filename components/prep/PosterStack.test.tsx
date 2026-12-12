@@ -14,6 +14,12 @@ function dataTransfer({ files = [] as File[], text = "" } = {}) {
 
 const area = () => screen.getByTestId("poster-drop-area");
 
+function loadImage(img: HTMLElement, width: number, height: number) {
+  Object.defineProperty(img, "naturalWidth", { value: width });
+  Object.defineProperty(img, "naturalHeight", { value: height });
+  fireEvent.load(img);
+}
+
 describe("PosterStack", () => {
   it("reads an image dropped on the stack", () => {
     const onFile = vi.fn();
@@ -69,6 +75,21 @@ describe("PosterStack", () => {
   it("hides the empty-card prompt once a preview is shown", () => {
     render(<PosterStack previewSrc="blob:poster" onFile={vi.fn()} onLink={vi.fn()} />);
     expect(screen.queryByText("Add your poster")).toBeNull();
+  });
+
+  it("shows the title poster at the top of a very tall detail page", () => {
+    render(<PosterStack previewSrc="blob:detail" onFile={vi.fn()} onLink={vi.fn()} />);
+    const preview = screen.getByRole("img", { name: "Your poster" });
+    loadImage(preview, 750, 20445);
+    expect(preview.classList).toContain("object-top");
+  });
+
+  it("keeps a normal poster centred in the preview", () => {
+    render(<PosterStack previewSrc="blob:poster" onFile={vi.fn()} onLink={vi.fn()} />);
+    const preview = screen.getByRole("img", { name: "Your poster" });
+    loadImage(preview, 1000, 1400);
+    expect(preview.classList).toContain("object-center");
+    expect(preview.classList).not.toContain("object-top");
   });
 
   it("draws the cards flat, with no shadows", () => {

@@ -342,6 +342,19 @@ describe("PosterScreen with a ticket link", () => {
     expect(poster.getAttribute("referrerpolicy")).toBe("no-referrer");
   });
 
+  it("shows the title poster at the top when the ticket page's image is a tall detail page", async () => {
+    fetchApi.mockResolvedValue({ ...matched, posterImageUrl: "https://ticketimage.interpark.com/detail.jpg" });
+    render(<PosterScreen onConfirmed={vi.fn()} />);
+    pasteLink(NOL);
+    fireEvent.click(screen.getByRole("button", { name: "Use this link" }));
+    const poster = await screen.findByRole("img", { name: "Poster from the ticket page" });
+    expect(poster.classList).toContain("object-center");
+    Object.defineProperty(poster, "naturalWidth", { value: 750 });
+    Object.defineProperty(poster, "naturalHeight", { value: 20445 });
+    fireEvent.load(poster);
+    expect(poster.classList).toContain("object-top");
+  });
+
   it("lists what was read without a picture when the page has no poster or it won't load", async () => {
     fetchApi.mockResolvedValueOnce(matched);
     render(<PosterScreen onConfirmed={vi.fn()} />);
