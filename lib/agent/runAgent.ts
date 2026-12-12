@@ -56,6 +56,14 @@ type Evidence = { notices: OfficialNotice[]; bodies: Record<string, string>; pag
 export async function runAgent(req: AgentRequest & { venue: Venue }, deps: AgentDeps): Promise<AgentReply> {
   const fan = cleanProfile(req.fan, req.dates);
   const latestFanText = req.messages.at(-1)?.role === "fan" ? req.messages.at(-1)?.text ?? "" : "";
+  if (/^(?:i\s+)?(?:really\s+)?(?:have|need|got)\s+to\s+pee(?:\s+(?:really\s+)?(?:badly|bad|now|urgently))?[.!?]*$/iu.test(latestFanText.trim())) {
+    return { text: "Checking nearby restrooms…", action: "nearby", query: "restroom",
+      grounded: false, citations: [], fan, foundNotices: [], toolsUsed: [] };
+  }
+  if (isMathPuzzle(latestFanText)) {
+    return { text: "I can help with concert travel, entry and venue facilities. Math puzzles are outside my scope.",
+      status: "scope", grounded: false, citations: [], fan, foundNotices: [], toolsUsed: [] };
+  }
   const codingRequest = classifyCodingRequest(latestFanText);
   if (codingRequest) {
     const text = codingRequest === "goods"
@@ -75,7 +83,9 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
     return { text: "I can use this venue's mapped facilities, event details from your poster, official notices and ticket pages you share, and the route planner. I can't see your personal ticket order or booking method unless you tell me or share its page.",
       status: "capabilities", grounded: false, citations: [], fan, foundNotices: [], toolsUsed: [] };
   }
-  const ticketPickupContext = req.messages.filter((m) => m.role === "fan").slice(-4).some((m) =>
+  const goodsQuestion = isGoodsDateFollowUp(req.messages) ? req.messages.at(-3)!.text : latestFanText;
+  const goodsRequest = asksAboutGoods(goodsQuestion);
+  const ticketPickupContext = !goodsRequest && req.messages.filter((m) => m.role === "fan").slice(-4).some((m) =>
     /\b(?:ticket\s*(?:pick[ -]?up|collection)|pick(?:ing)?\s+up\s+(?:my\s+)?ticket|collect(?:ing)?\s+(?:my\s+)?ticket|get\s+(?:my\s+)?ticket|receive\s+(?:my\s+)?ticket|how\s+(?:do|can)\s+i\s+(?:get|receive)\s+(?:my\s+)?ticket|box office|will[ -]?call)\b|티켓(?:을|은|은요)?\s*(?:수령|찾|어떻게\s*(?:받|수령))|현장\s*수령|발권/iu.test(m.text),
   );
   const notices = (req.officialNotices ?? []).slice(0, MAX_NOTICES);
@@ -110,9 +120,11 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
   // Merchandise is show-specific and usually absent from permanent venue data.
   // Search deterministically before asking the model to answer, rather than
   // depending on the model to choose the search tool on every turn.
-  const goodsRequest = asksAboutGoods(latestFanText) || isGoodsDateFollowUp(req.messages);
-  const hasGoodsNotice = evidence.notices.some((n) => n.category === "md");
-  if (goodsRequest && !hasGoodsNotice) {
+  const md = notices.filter(isMerchNotice);
+  if (goodsRequest && md.length) {
+    evidence.bodies = await deps.readBodies(md).catch(() => ({}));
+  }
+  if (goodsRequest && !merchExcerpts(md, evidence.bodies, goodsQuestion).complete) {
     evidence.searched = true;
     const dates = fan.visitDate ? [fan.visitDate] : req.dates;
     const found = await deps.findNotices({
@@ -126,22 +138,20 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
       evidence.failed = true;
       return [];
     });
-    const fresh = found.filter((n) => !evidence.notices.some((existing) => existing.id === n.id));
-    evidence.notices.push(...fresh);
+    for (const notice of found) {
+      const index = notices.findIndex(n => n.id === notice.id);
+      if (index < 0) notices.push(notice);
+      else notices[index] = { ...notice, quotes: [...new Set([...notice.quotes, ...notices[index].quotes])] };
+    }
   }
   const tools = agentTools(req, deps, evidence);
 
-  // Keep the useful number question for fans who have already confirmed standing.
-  // Seat questions remain contextual so general venue questions can be answered directly.
-  if (fan.seat === "standing" && !fan.standingNumber && !req.messages.some(m => m.role === "agent" && m.text === ASK_TEXT.standing_number)) {
-    return { text: ASK_TEXT.standing_number, ask: "standing_number", status: "clarify", grounded: false,
-      citations: [], fan, foundNotices: [], toolsUsed: [] };
+  const unread = notices.filter(n => !evidence.bodies[n.id] && (!goodsRequest || !md.some(old => old.id === n.id)));
+  if (goodsRequest) unread.sort((a, b) => Number(isMerchNotice(b)) - Number(isMerchNotice(a)));
+  if (unread.length) {
+    Object.assign(evidence.bodies, await deps.readBodies(unread).catch(() => ({})));
   }
-
-  if (evidence.notices.length) {
-    evidence.bodies = await deps.readBodies(evidence.notices).catch(() => ({}));
-    evidence.failed = evidence.notices.slice(0, 5).some(n => !evidence.bodies[n.id]);
-  }
+  evidence.failed ||= (goodsRequest ? notices.filter(isMerchNotice) : notices.slice(0, 5)).some(n => !evidence.bodies[n.id]);
   const items = [...buildRefs(req.venue, posts, evidence.page, evidence.notices, evidence.bodies).values()]
     .map(r => ({ kind: r.kind, id: r.id, createdAt: r.createdAt, text: r.texts.join(ITEM_SEPARATOR) }));
   const { venueId, artist, eventTitle, dates, noticeUrl, phase, currentStep, pendingQuestion } = req;
@@ -166,10 +176,14 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
     toolsUsed: [...new Set([...calls.map(c => c.name), ...(evidence.searched ? ["search_official_notices"] : [])])], grounded: false, citations: [],
   };
   const ask = draft.ask;
-  if (ask && ask !== "none" && needed(ask, nextFan, dates)) {
+  const numberQuestion = ask === "standing_number" ||
+    (ask === "clarify" && /standing (?:entry )?number|입장\s*번호/iu.test(draft.questionEn ?? ""));
+  const irrelevantNumber = numberQuestion && !asksAboutAdmission(latestFanText);
+  if (ask && ask !== "none" && !irrelevantNumber && needed(ask, nextFan, dates)) {
     return { ...base, ask, status: "clarify", text: ask === "clarify" ? draft.questionEn?.trim() || ASK_TEXT.clarify : ASK_TEXT[ask] };
   }
-  if (draft.action && draft.action !== "none" && actionAllowed(draft.action, latestFanText)) {
+  const merchAction = goodsRequest && draft.action === "nearby" && notices.some(isMerchNotice);
+  if (!merchAction && draft.action && draft.action !== "none" && actionAllowed(draft.action, latestFanText)) {
     const text = { nearby: "Checking mapped facilities…", change_start: "Choose your starting point.",
       current_step: "Your current route", check_sign: "Check a sign on your route" }[draft.action];
     return { ...base, text, action: draft.action, query: draft.query?.slice(0,80) };
@@ -185,8 +199,12 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
     if (!conflict && (!audit || audit.supported.includes(0))) return { ...base, text, grounded: true, citations };
   }
   if (!conflict && goodsRequest) {
-    const goodsAnswer = officialGoodsFallback(evidence.notices, evidence.bodies, refs, fan.visitDate);
-    if (goodsAnswer) return { ...base, status: "answer", text: goodsAnswer.text, grounded: true, citations: goodsAnswer.citations };
+    const { excerpts, complete } = merchExcerpts(notices.filter(isMerchNotice), evidence.bodies, goodsQuestion);
+    const verified = checkCitations(excerpts, refs);
+    if (verified.length) {
+      const intro = complete ? "From the official merch guide:" : "I could only verify part of the merch information. Check the linked notice for details:";
+      return { ...base, text: [intro, ...verified.map(c => c.quote)].join("\n"), grounded: true, citations: verified };
+    }
   }
   const ticketPickupPhrase: KoText = { ko: "현장 수령 티켓을 예매했는데 티켓 수령 부스와 본인 확인 장소가 어디인가요?", en: "I have an on-site pickup ticket. Where are the ticket pickup booth and ID check?" };
   return { ...base, status: conflict ? "conflict" : evidence.failed ? "unavailable" : "missing",
@@ -195,48 +213,49 @@ export async function runAgent(req: AgentRequest & { venue: Venue }, deps: Agent
     staffPhrase: ticketPickupContext && nextFan.ticketMethod === "pickup" ? ticketPickupPhrase : staffPhraseOf(draft.staffPhrase) };
 }
 
-function officialGoodsFallback(
-  notices: OfficialNotice[],
-  bodies: Record<string, string>,
-  refs: ReturnType<typeof buildRefs>,
-  visitDate?: string,
-): { text: string; citations: NonNullable<AgentReply["citations"]> } | null {
-  for (const notice of notices.filter((item) => item.category === "md")) {
-    const sources = [notice.title, ...notice.quotes, bodies[notice.id] ?? ""];
-    const source = sources.join("\n");
-    const locationMatch = source.match(/(?:official\s+)?(?:merch(?:andise)?|goods)\s+(?:pickup\s+)?booth\s+(?:in|at)\s+([^.\n]+)/iu)
-      ?? source.match(/(?:공식\s*)?(?:MD|굿즈)\s*(?:수령|픽업)?\s*부스(?:는|이|가)?\s*([^.。\n]+)/iu);
-    if (!locationMatch) continue;
-
-    const locationQuote = locationMatch[0].trim();
-    const location = locationMatch[1].trim().replace(/[,;]+$/, "");
-    const purchaseQuote = findSourceQuote(sources, /Weverse[^.\n]{0,350}PICKUP tag\./iu)
-      ?? findSourceQuote(sources, /PICKUP 태그[^。\n]*/iu);
-    const productQuote = findSourceQuote(sources, /Please refer to the product details page for more information\./iu)
-      ?? findSourceQuote(sources, /상품 상세[^。\n]*(?:확인|참고)[^。\n]*/iu);
-    const draftCitations: DraftCitation[] = [
-      { kind: "official_notice", refId: notice.id, quote: locationQuote },
-      ...(purchaseQuote ? [{ kind: "official_notice" as const, refId: notice.id, quote: purchaseQuote }] : []),
-      ...(productQuote ? [{ kind: "official_notice" as const, refId: notice.id, quote: productQuote }] : []),
-    ];
-    const citations = checkCitations(draftCitations, refs);
-    if (!citations.length) continue;
-
-    const dateMatch = visitDate?.match(/^\d{4}-(\d{2})-(\d{2})$/);
-    const datePrefix = dateMatch ? `For ${new Date(Date.UTC(2000, Number(dateMatch[1]) - 1, 1)).toLocaleString("en-US", { month: "long", timeZone: "UTC" })} ${Number(dateMatch[2])}, ` : "";
-    const lines = [`${datePrefix}the official merch pickup booth is at ${location}.`];
-    if (purchaseQuote) lines.push(`To buy: ${purchaseQuote}`);
-    if (productQuote) lines.push(`For product details: ${productQuote}`);
-    return { text: lines.join("\n"), citations };
-  }
-  return null;
+function isMerchNotice(n: OfficialNotice) {
+  return n.category === "md" && !/(?:album|앨범)\s*(?:pickup|수령|픽업)/iu.test(n.title);
 }
 
-function findSourceQuote(sources: string[], pattern: RegExp): string | undefined {
-  for (const source of sources) {
-    const match = source.match(pattern);
-    if (match) return match[0].trim();
+// Return exact source excerpts even when the generated answer fails verification.
+function merchExcerpts(notices: OfficialNotice[], bodies: Record<string, string>, question: string) {
+  const targets: RegExp[] = [];
+  if (/price|how much|cost|가격|얼마/iu.test(question)) targets.push(/₩\s*\d|\d[\d,]*\s*(?:원|KRW)|KRW\s*\d/iu);
+  if (/what.*(?:sold|available|items|sell|buy)|list|종류|품목|목록|뭐|무엇/iu.test(question)) targets.push(/items?:|products?:|light\s*stick|shirt|hoodie|photocard|keyring|응원봉|티셔츠|포토카드|키링|품목|\d원|KRW/iu);
+  if (/\b(?:buy|purchase|on[- ]site sales?)\b|현장\s*(?:구매|판매)|어디서\s*사/iu.test(question)) {
+    targets.push(/\b(?:buy|purchase|sales?|selling)\b|구매|판매/iu);
   }
+  if (/where|어디|위치/iu.test(question)) targets.push(/booth|location|gate|부스|위치|게이트/iu);
+  if (/when|hours|what time|시간|언제/iu.test(question)) targets.push(/\d\s*(?::\d\d|am|pm|시)/iu);
+  if (!targets.length) targets.push(/booth|pickup tag|products?:|KRW|light\s*stick|부스|태그|응원봉|판매|수령|\d원/iu);
+  const lines = notices.flatMap(n => [...n.quotes, bodies[n.id] ?? ""].flatMap(source =>
+    source.split(/\n|(?<=[.!?])\s+/u).map(quote => ({ kind: "official_notice" as const, refId: n.id, quote: quote.trim() }))
+  )).filter(c => c.quote && c.quote.length <= 500);
+  const excerpts: DraftCitation[] = [];
+  for (const target of targets) {
+    const hit = lines.find(c => target.test(c.quote));
+    if (hit && !excerpts.includes(hit)) excerpts.push(hit);
+  }
+  const complete = targets.every(t => excerpts.some(c => t.test(c.quote)));
+  for (const line of lines) {
+    if (excerpts.length >= 4) break;
+    if ((targets.some(t => t.test(line.quote)) || /PICKUP tag|product details page|수령 부스|pickup booth/iu.test(line.quote))
+        && !excerpts.some(c => c.quote === line.quote)) excerpts.push(line);
+  }
+  if (!excerpts.length && notices.length) {
+    excerpts.push({ kind: "official_notice", refId: notices[0].id, quote: notices[0].title });
+  }
+  return { excerpts, complete };
+}
+
+function isMathPuzzle(text: string): boolean {
+  return /수학\s*문제|수열.{0,50}(?:빈칸|다음\s*항|규칙)|\bmath(?:s)? (?:problem|puzzle)|\b(?:missing|next) (?:number|term) in (?:the |this )?sequence/iu.test(text)
+    || /(?:\d+\s*[,，]\s*){3,}\(?\s*\?\s*\)?/u.test(text);
+}
+
+function asksAboutAdmission(text: string): boolean {
+  if (/\b(?:merch(?:andise)?|goods|restrooms?|toilets?|booths?|ticket pickup)\b|굿즈|화장실|부스|티켓\s*수령/iu.test(text)) return false;
+  return /\b(?:line up|queue|queuing|queueing|enter|entry time|admission|standing line|get in)\b|입장|줄\s*(?:서|을\s*서|어디)|대기열/iu.test(text);
 }
 
 function classifyCodingRequest(text: string): "goods" | "general" | null {
@@ -249,7 +268,7 @@ function classifyCodingRequest(text: string): "goods" | "general" | null {
 }
 
 function asksAboutGoods(text: string): boolean {
-  return /\b(?:md|merch(?:andise)?|goods)\b|굿즈|상품|기념품/iu.test(text);
+  return /\b(?:md|merch(?:andise)?|goods|light\s*stick)\b|md(?=[가-힣])|굿즈|응원봉|상품|기념품/iu.test(text);
 }
 
 function isMobileTicketOnly(text: string): boolean {
@@ -267,7 +286,7 @@ function isGoodsDateFollowUp(messages: AgentRequest["messages"]): boolean {
 
 function actionAllowed(action: JourneyAction, text: string): boolean {
   switch (action) {
-    case "nearby": return /\b(?:where|nearest|nearby|restroom|toilet|locker|entrance|information desk|ticket booth|goods booth)\b|어디|화장실|물품보관|안내센터|입구|티켓부스|굿즈부스/iu.test(text);
+    case "nearby": return /\b(?:where|nearest|nearby|pee|bathroom|restroom|toilet|locker|entrance|information desk|ticket booth|goods booth)\b|어디|화장실|물품보관|안내센터|입구|티켓부스|굿즈부스/iu.test(text);
     case "change_start": return /\b(?:directions?|route|go to|get to|travel to|navigate)\b|길찾기|가는\s*법|어떻게\s*가|가고\s*싶/iu.test(text);
     case "current_step": return /\b(?:current|next)\s+(?:route\s+)?step\b|지금\s*단계|다음\s*단계|현재\s*경로/iu.test(text);
     case "check_sign": return /\b(?:sign|platform|which way|direction)\b|표지판|승강장|방향|어느\s*쪽/iu.test(text);
