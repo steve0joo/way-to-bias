@@ -88,11 +88,17 @@ vi.mock("@/components/alerts/AlertBanner", () => ({
   ),
 }));
 
+let pageScroll: ReturnType<typeof vi.spyOn<Window, "scrollTo">>;
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  pageScroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  pageScroll.mockRestore();
+});
 
 async function goTo(...buttons: string[]) {
   render(<Home />);
@@ -215,6 +221,18 @@ describe("Home app shell", () => {
     const main = screen.getByRole("main");
     expect(main.parentElement?.classList.contains("h-(--frame-height)")).toBe(true);
     expect(main.classList.contains("min-h-0")).toBe(true);
+  });
+
+  it("starts every page at the top", async () => {
+    await goTo();
+    pageScroll.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+    await screen.findByRole("heading", { name: "Account" });
+    expect(pageScroll).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    pageScroll.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "skip" }));
+    await screen.findByRole("heading", { name: "Origin" });
+    expect(pageScroll).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
   });
 
   it("keeps page margins and page scrolling on the other screens", async () => {

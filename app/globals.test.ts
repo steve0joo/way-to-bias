@@ -11,6 +11,11 @@ describe("globals.css", () => {
     expect(css).not.toMatch(/overflow-wrap:\s*anywhere/);
   });
 
+  it("scrolls the page smoothly unless reduced motion is asked for", () => {
+    expect(css).toMatch(/html\s*\{[^}]*scroll-behavior:\s*smooth/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{[\s\S]*scroll-behavior:\s*auto !important/);
+  });
+
   describe("device frame", () => {
     const rule = (selector: string) => css.match(new RegExp(`\\${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
 
@@ -30,10 +35,17 @@ describe("globals.css", () => {
       expect(rule(".device-frame")).toMatch(/padding-top:\s*var\(--frame-status-bar\)/);
     });
 
-    it("scrolls the screen like a phone: no desktop scrollbar, no scroll chaining to the page", () => {
-      expect(rule(".device-screen")).toMatch(/scrollbar-width:\s*none/);
+    it("gives no scrollbar any width inside the phone frame", () => {
+      expect(css).toMatch(/\.device-frame \*\s*\{[^}]*scrollbar-width:\s*none/);
+      expect(css).toMatch(/\.device-frame \*::-webkit-scrollbar\s*\{[^}]*display:\s*none/);
+    });
+
+    it("scrolls smoothly inside the phone screen", () => {
+      expect(rule(".device-screen")).toMatch(/scroll-behavior:\s*smooth/);
+    });
+
+    it("does not chain the phone screen's scrolling to the page", () => {
       expect(rule(".device-screen")).toMatch(/overscroll-behavior:\s*contain/);
-      expect(css).toMatch(/\.device-screen::-webkit-scrollbar\s*\{[^}]*display:\s*none/);
     });
   });
 });

@@ -10,6 +10,7 @@ import { RouteCompleteScreen } from "@/components/nav/RouteCompleteScreen";
 import { AccountScreen } from "@/components/prep/AccountScreen";
 import { PosterScreen } from "@/components/prep/PosterScreen";
 import { AppHeader } from "@/components/ui/AppHeader";
+import { scrollScreenToTop } from "@/components/ui/DeviceFrame";
 import type { AppAction } from "@/lib/state/reducer";
 import type { DemoSettings } from "@/lib/state/storage";
 import { useAppState } from "@/lib/state/useAppState";
@@ -118,6 +119,11 @@ export default function Home() {
   const { state, dispatch, demo, setDemo, reset } = useAppState();
   const [menuOpen, setMenuOpen] = useState(false);
   const longPress = useLongPress(() => setMenuOpen(true));
+  const phase = state?.phase;
+
+  useEffect(() => {
+    if (phase) scrollScreenToTop();
+  }, [phase]);
 
   if (state === null) return null;
 
