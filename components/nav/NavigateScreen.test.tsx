@@ -137,6 +137,10 @@ afterEach(() => {
 });
 
 const openMore = () => fireEvent.click(screen.getByRole("button", { name: "More" }));
+const openCheckSign = () => {
+  openMore();
+  fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+};
 
 describe("NavigateScreen", () => {
   it("fills the height its parent gives it instead of the whole viewport", () => {
@@ -347,6 +351,29 @@ describe("NavigateScreen", () => {
     expect(within(sheet).getByRole("switch", { name: "Simulated walk" })).toBeTruthy();
   });
 
+  it("puts Simulated walk first in the trip options", () => {
+    setup(0);
+    openMore();
+    const sheet = screen.getByRole("dialog", { name: "Trip options" });
+    const walk = within(sheet).getByRole("switch", { name: "Simulated walk" });
+    const routes = within(sheet).getByRole("button", { name: "Routes" });
+    expect(walk.compareDocumentPosition(routes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("offers Check a sign in the trip options only on a step with a sign check, and closes the options when chosen", () => {
+    setup(4);
+    expect(screen.queryByRole("button", { name: "Check a sign" })).toBeNull();
+    openMore();
+    const sheet = screen.getByRole("dialog", { name: "Trip options" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Check a sign" }));
+    expect(screen.queryByRole("dialog", { name: "Trip options" })).toBeNull();
+    expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
+    cleanup();
+    setup(0);
+    openMore();
+    expect(within(screen.getByRole("dialog", { name: "Trip options" })).queryByRole("button", { name: "Check a sign" })).toBeNull();
+  });
+
   it("shows More as a round three-dot icon button that keeps its name for screen readers", () => {
     setup(0);
     const more = screen.getByRole("button", { name: "More" });
@@ -476,7 +503,7 @@ describe("NavigateScreen", () => {
 
     it("keeps the sheet open on FOLLOW and moves to the next step only when the sheet closes", () => {
       const { onStep } = setupWalk(4, "sim");
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
       expect(onStep).not.toHaveBeenCalled();
@@ -486,7 +513,7 @@ describe("NavigateScreen", () => {
 
     it("does not move on close when the last sheet result is not FOLLOW", () => {
       const { onStep } = setupWalk(4, "sim");
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       fireEvent.click(screen.getByRole("button", { name: "Give NOT_THIS_WAY" }));
       fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
@@ -496,7 +523,7 @@ describe("NavigateScreen", () => {
 
     it("does not move on FOLLOW in GPS mode", () => {
       const { onStep } = setupWalk(4, "gps");
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       fireEvent.click(screen.getByRole("button", { name: "Give FOLLOW" }));
       fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
       expect(onStep).not.toHaveBeenCalled();
@@ -505,7 +532,7 @@ describe("NavigateScreen", () => {
     it("passes the step sign check target and staff phrase to the sheet from Check a sign", () => {
       setupWalk(4, "sim");
       expect(screen.queryByTestId("sign-check-sheet")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
+      openCheckSign();
       expect(screen.getByTestId("sign-check-sheet")).toBeTruthy();
       expect(sheetProps.last?.open).toBe(true);
       expect(sheetProps.last?.target).toEqual(route.steps[4].signCheck);

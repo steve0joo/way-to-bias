@@ -182,7 +182,6 @@ export function NavigateScreen({
         </div>
         <StepFoot
           step={step}
-          onCheckSign={openSignCheck}
           onHowToPay={() => setPayStep(stepIndex)}
           actions={
             <Button
@@ -204,6 +203,26 @@ export function NavigateScreen({
       />
       <BottomSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="Trip options">
         <div className="flex flex-col gap-gutter-md">
+          <Toggle
+            label="Simulated walk"
+            description="Practice the route without moving"
+            checked={mode === "sim"}
+            onChange={(on) => {
+              setOptionsOpen(false);
+              changeMode(on);
+            }}
+          />
+          {step.signCheck && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setOptionsOpen(false);
+                openSignCheck();
+              }}
+            >
+              Check a sign
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={() => {
@@ -214,15 +233,6 @@ export function NavigateScreen({
           >
             Routes
           </Button>
-          <Toggle
-            label="Simulated walk"
-            description="Practice the route without moving"
-            checked={mode === "sim"}
-            onChange={(on) => {
-              setOptionsOpen(false);
-              changeMode(on);
-            }}
-          />
           {needsPermission && (
             <Button
               variant="outline"

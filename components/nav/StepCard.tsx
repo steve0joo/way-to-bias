@@ -69,13 +69,11 @@ export function StepBand({ step, total }: { step: RouteStep; total: number }) {
 
 export function StepFoot({
   step,
-  onCheckSign,
   onHowToPay,
   actions,
   children,
 }: {
   step: RouteStep;
-  onCheckSign(): void;
   onHowToPay(): void;
   actions?: ReactNode;
   children?: ReactNode;
@@ -98,11 +96,6 @@ export function StepFoot({
           {opensPayGuide(step) && (
             <Button variant="inverse" onClick={onHowToPay}>
               How to pay
-            </Button>
-          )}
-          {step.signCheck && (
-            <Button variant="inverse" onClick={onCheckSign}>
-              Check a sign
             </Button>
           )}
         </div>

@@ -14,7 +14,7 @@ const of = (list: RouteStep[], kind: RouteStep["kind"]) => list.find((step) => s
 afterEach(cleanup);
 
 function renderFoot(step: RouteStep, extra: Partial<Parameters<typeof StepFoot>[0]> = {}) {
-  const handlers = { onCheckSign: vi.fn(), onHowToPay: vi.fn() };
+  const handlers = { onHowToPay: vi.fn() };
   render(<StepFoot step={step} {...handlers} {...extra} />);
   return handlers;
 }
@@ -73,12 +73,8 @@ describe("StepFoot", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask staff" }));
     expect(within(screen.getByRole("dialog")).getByText(steps[0].staffPhrase.ko)).toBeTruthy();
   });
-  it("offers Check a sign only on a step with a sign check", () => {
-    const handlers = renderFoot(of(steps, "board"));
-    fireEvent.click(screen.getByRole("button", { name: "Check a sign" }));
-    expect(handlers.onCheckSign).toHaveBeenCalledOnce();
-    cleanup();
-    renderFoot(steps[0]);
+  it("leaves Check a sign out of the step actions", () => {
+    renderFoot(of(steps, "board"));
     expect(screen.queryByRole("button", { name: "Check a sign" })).toBeNull();
   });
   it("offers How to pay on the transit card step and the bus boarding step only", () => {
