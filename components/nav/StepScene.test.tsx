@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import routeJson from "@/mocks/route.gwanghwamun-kspo.json";
 import transferJson from "@/mocks/route.transfer.json";
 import busJson from "@/mocks/route.bus.json";
@@ -11,7 +11,11 @@ const transferSteps = (transferJson as Route).steps;
 const busSteps = (busJson as Route).steps;
 const of = (list: RouteStep[], kind: RouteStep["kind"]) => list.find((step) => step.kind === kind)!;
 
-afterEach(cleanup);
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function renderScene(step: RouteStep, view: "map" | "scene" = "scene") {
   const onView = vi.fn();
@@ -112,5 +116,43 @@ describe("StepScene", () => {
     renderScene(steps[0], "scene");
     expect(screen.queryByRole("button", { name: "You'll see" })).toBeNull();
     expect(screen.queryByTestId("scene-art")).toBeNull();
+  });
+});
+
+describe("StepScene sign toast", () => {
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  it("says what to do at the exit and writes the exit as a labelled plate", () => {
+    renderScene(of(steps, "exit"));
+    expect(screen.getByText("Leave through Exit 3")).toBeTruthy();
+    const plate = screen.getByTestId("exit-plate");
+    expect(plate.textContent).toBe("Exit3");
+    expect(screen.getByText("3번 출구")).toBeTruthy();
+  });
+
+  it("says to enter at the exit while walking to the station", () => {
+    renderScene(steps[0], "map");
+    expect(screen.getByText("Enter at Exit 2")).toBeTruthy();
+  });
+
+  it("slides the signs away after a while and keeps a chip to bring them back", () => {
+    renderScene(of(steps, "exit"));
+    wait(7000);
+    expect(screen.queryByText("Leave through Exit 3")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show signs again" }));
+    expect(screen.getByText("Leave through Exit 3")).toBeTruthy();
+  });
+
+  it("shows the new step's signs when the step changes", () => {
+    const { rerender } = render(<StepScene step={of(steps, "exit")} view="map" onView={vi.fn()} map={<div />} />);
+    wait(7000);
+    rerender(<StepScene step={steps[0]} view="map" onView={vi.fn()} map={<div />} />);
+    expect(screen.getByText("Enter at Exit 2")).toBeTruthy();
+  });
+
+  it("has neither toast nor chip when a step has no sign to look for", () => {
+    renderScene({ ...steps[0], lookFor: [], avoid: [], exitNo: undefined }, "map");
+    expect(screen.queryByRole("list", { name: "Signs to look for" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show signs again" })).toBeNull();
   });
 });

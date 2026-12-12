@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Toast } from "@/components/ui/Toast";
+import { signCue } from "@/lib/nav/signCue";
 import type { LineRef, RouteStep, StepKind } from "@/types/contracts";
 import { LineBullet } from "./LineBullet";
 import { known } from "./routeSummary";
@@ -93,7 +95,7 @@ function SignMark({ mark }: { mark: "yes" | "no" }) {
   );
 }
 
-function SignPlate({ sign }: { sign: SceneSign }) {
+function SignPlate({ sign, exitKo }: { sign: SceneSign; exitKo?: string }) {
   const large = sign.size === "lg";
   return (
     <li
@@ -107,20 +109,24 @@ function SignPlate({ sign }: { sign: SceneSign }) {
             {sign.en}
           </span>
         </span>
-        {sign.ko && (
-          <span lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-sm"}`}>
-            {sign.ko}
-          </span>
+        {[sign.ko, exitKo].map(
+          (ko) =>
+            ko && (
+              <span key={ko} lang="ko" className={`font-ko font-medium opacity-90 ${large ? "text-title-lg" : "text-body-sm"}`}>
+                {ko}
+              </span>
+            ),
         )}
       </span>
       {sign.exitNo && (
         <span
           data-testid="exit-plate"
-          className={`flex size-touch-lg shrink-0 items-center justify-center rounded-md text-display-md-mobile font-semibold leading-none tabular-nums ${
+          className={`flex size-touch-lg shrink-0 flex-col items-center justify-center gap-gutter-xs rounded-md font-semibold leading-none ${
             sign.tone === "exit" ? "bg-primary text-band-accent" : "bg-band-accent text-on-band-accent"
           }`}
         >
-          {sign.exitNo}
+          <span className="text-label-eyebrow uppercase tracking-wide">Exit</span>
+          <span className="text-display-md-mobile tabular-nums">{sign.exitNo}</span>
         </span>
       )}
       {sign.mark && <SignMark mark={sign.mark} />}
@@ -234,6 +240,8 @@ export function StepScene({
   const kind = sceneKindOf(step);
   const drawing = kind !== null && view === "scene";
   const signs = sceneSigns(step);
+  const cue = signCue(step);
+  const [replay, setReplay] = useState(0);
   return (
     <figure aria-label={drawing ? "What you'll see" : "Map"} className="relative m-0 min-h-0 flex-1 overflow-hidden rounded-xl bg-band-tint">
       <div className="absolute inset-0 isolate">{map}</div>
@@ -243,11 +251,28 @@ export function StepScene({
         </div>
       )}
       {signs.length > 0 && (
-        <ul aria-label="Signs to look for" className="absolute inset-x-gutter-lg top-gutter-lg flex flex-col gap-gutter-sm">
-          {signs.map((sign) => (
-            <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} />
-          ))}
-        </ul>
+        <>
+          <Toast key={`${step.index}:${replay}`} label="Signs" className="absolute inset-x-gutter-lg top-gutter-lg">
+            {cue.actionEn && (
+              <p className="mb-gutter-sm w-fit rounded-full bg-surface px-gutter-lg py-gutter-xs text-label-md font-semibold text-on-surface">
+                {cue.actionEn}
+              </p>
+            )}
+            <ul aria-label="Signs to look for" className="flex flex-col gap-gutter-sm">
+              {signs.map((sign) => (
+                <SignPlate key={`${sign.tone}-${sign.en}`} sign={sign} exitKo={sign.exitNo ? cue.exitKo : undefined} />
+              ))}
+            </ul>
+          </Toast>
+          <button
+            type="button"
+            aria-label="Show signs again"
+            onClick={() => setReplay((n) => n + 1)}
+            className="absolute bottom-gutter-md left-gutter-md min-h-touch rounded-full bg-surface px-gutter-lg text-label-md font-semibold text-on-surface"
+          >
+            Signs
+          </button>
+        </>
       )}
       {kind !== null && (
         <div role="group" aria-label="View" className="absolute bottom-gutter-md right-gutter-md flex rounded-full bg-surface p-gutter-xs">
