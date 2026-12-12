@@ -192,6 +192,13 @@ describe("Home app shell", () => {
     expect(main.classList.contains("px-page-margin")).toBe(false);
   });
 
+  it("fits the arrival chat into the viewport so its composer sits at the bottom", async () => {
+    await goTo("confirm", "skip", "route", "arrived");
+    const main = screen.getByRole("main");
+    expect(main.parentElement?.classList.contains("h-dvh")).toBe(true);
+    expect(main.classList.contains("min-h-0")).toBe(true);
+  });
+
   it("keeps page margins and page scrolling on the other screens", async () => {
     await goTo("confirm", "skip");
     const main = screen.getByRole("main");

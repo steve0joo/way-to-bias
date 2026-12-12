@@ -9,6 +9,7 @@ import { ScreenBand } from "@/components/ui/ScreenBand";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
+import { Marker, MarkerContent } from "@/components/ui/Marker";
 import { QuickReplies } from "@/components/ui/QuickReplies";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { StepProgress } from "@/components/ui/StepProgress";
@@ -41,6 +42,9 @@ export default function DevUiPage() {
         <KoSignChip kind="avoid" ko="방화 방면" />
       </Card>
       <Card className="flex flex-col gap-gutter-sm">
+        <Marker variant="separator">
+          <MarkerContent>Arrived</MarkerContent>
+        </Marker>
         <ChatBubble role="assistant">Is your ticket standing or a reserved seat?</ChatBubble>
         <QuickReplies options={[{ label: "Standing", onSelect: () => {} }, { label: "Reserved seat", onSelect: () => {} }]} />
         <ChatBubble role="user">Standing</ChatBubble>

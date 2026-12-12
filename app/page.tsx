@@ -115,7 +115,7 @@ export default function Home() {
 
   if (state === null) return null;
 
-  const fillsViewport = showsNavigate(state);
+  const fillsViewport = showsNavigate(state) || state.phase === "arrived";
   const screenPadsItself = state.phase !== "origin" || !state.venueId;
 
   return (

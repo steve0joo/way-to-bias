@@ -77,6 +77,21 @@ describe("ArrivalScreen", () => {
     expect(screen.getAllByTestId("chat-turn")[0].getAttribute("data-role")).toBe("assistant");
   });
 
+  it("scrolls the messages on their own and keeps the composer outside them", () => {
+    renderScreen();
+    const viewport = screen.getByRole("region", { name: "Messages" });
+    expect(viewport.contains(screen.getByRole("log", { name: "Arrival chat" }))).toBe(true);
+    expect(viewport.contains(screen.getByLabelText("Message"))).toBe(false);
+    expect(viewport.contains(screen.getByRole("button", { name: "Map" }))).toBe(false);
+  });
+
+  it("opens the thread with an Arrived marker above the greeting", () => {
+    renderScreen();
+    const marker = screen.getByText("Arrived").closest("[data-slot=marker]") as HTMLElement;
+    expect(marker.getAttribute("data-variant")).toBe("separator");
+    expect(Boolean(marker.compareDocumentPosition(screen.getByText(/You're at KSPO DOME/)) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
   it("tells the fan what they can ask instead of offering question buttons", () => {
     renderScreen();
     const hint = screen.getByText("Anything else? Type your question below. I can help with:").closest("[data-testid=chat-turn]") as HTMLElement;

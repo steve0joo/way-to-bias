@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertDetail, CATEGORY_LABEL, hhmm } from "@/components/alerts/AlertBanner";
 import { savedAlerts } from "@/components/alerts/useAlertPolling";
 import { AccountScreen } from "@/components/prep/AccountScreen";
@@ -11,6 +11,15 @@ import { Card } from "@/components/ui/Card";
 import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Marker, MarkerContent } from "@/components/ui/Marker";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/MessageScroller";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StaffPhraseCard } from "@/components/ui/StaffPhraseCard";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
@@ -67,7 +76,6 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = () => setSheet(null);
   const [guideStatus, setGuideStatus] = useState<GuideStatus>("loading");
-  const endRef = useRef<HTMLDivElement>(null);
   const [alerts] = useState(() => (subscription ? savedAlerts(subscription) : []));
   const [alertPosts] = useState(() => alerts.map((a) => a.post));
   const [notices, setNotices] = useState<OfficialNotice[]>(() => savedNotices(key));
@@ -88,10 +96,6 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
     setMapFocus({ facilityId, at: Date.now() });
     setSheet("map");
   };
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: "end" });
-  }, [turns, guideStatus]);
 
   function refreshNotices() {
     setNoticesLoading(true);
@@ -127,54 +131,72 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
   }
 
   return (
-    <div className="flex min-h-full flex-col">
-      <div role="log" aria-label="Arrival chat" className="flex flex-1 flex-col gap-gutter-sm px-page-margin py-gutter-md">
-        <ChatBubble role="assistant">
-          <p className="font-medium">You&apos;re at {venue ? venue.name.en : "the venue"}</p>
-          {(concert.artist || concert.eventTitle) && (
-            <p className="text-body-sm text-on-surface-variant">
-              {[concert.eventTitle || concert.artist, concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
-            </p>
-          )}
-        </ChatBubble>
-        <ArrivalGuideThread
-          venueId={venueId}
-          poster={poster}
-          notices={notices}
-          posts={alertPosts}
-          noticeUrl={concert.noticeUrl}
-          onShowOnMap={showOnMap}
-          onStatus={setGuideStatus}
-        />
-        {guideStatus === "done" && (
-          <ChatBubble role="assistant">
-            <p>Anything else? Type your question below. I can help with:</p>
-            <ul className="mt-gutter-xs list-disc pl-gutter-lg">
-              {ASK_TOPICS.map((topic) => (
-                <li key={topic}>{topic}</li>
-              ))}
-            </ul>
-          </ChatBubble>
-        )}
-        {turns.map((turn) => (
-          <Fragment key={turn.id}>
-            <ChatBubble role="user">{turn.question}</ChatBubble>
-            <ChatBubble role="assistant">
-              {turn.reply.kind === "asking" && <TypingIndicator />}
-              {turn.reply.kind === "error" && (
-                <ErrorState
-                  message={turn.reply.error.messageEn}
-                  staffPhrase={turn.reply.error.staffPhrase ?? HELP_PHRASE}
-                  onRetry={() => void answerTurn(turn.id, turn.question)}
+    <div className="flex h-full min-h-0 flex-col">
+      <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+        <MessageScroller className="flex-1">
+          <MessageScrollerViewport>
+            <MessageScrollerContent aria-label="Arrival chat" className="gap-gutter-sm px-page-margin py-gutter-md">
+              <MessageScrollerItem>
+                <Marker variant="separator">
+                  <MarkerContent>Arrived</MarkerContent>
+                </Marker>
+              </MessageScrollerItem>
+              <MessageScrollerItem>
+                <ChatBubble role="assistant">
+                  <p className="font-medium">You&apos;re at {venue ? venue.name.en : "the venue"}</p>
+                  {(concert.artist || concert.eventTitle) && (
+                    <p className="text-body-sm text-on-surface-variant">
+                      {[concert.eventTitle || concert.artist, concert.eventTitle && concert.artist, concert.dates?.join(", ")].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </ChatBubble>
+              </MessageScrollerItem>
+              <MessageScrollerItem className="flex flex-col gap-gutter-sm">
+                <ArrivalGuideThread
+                  venueId={venueId}
+                  poster={poster}
+                  notices={notices}
+                  posts={alertPosts}
+                  noticeUrl={concert.noticeUrl}
+                  onShowOnMap={showOnMap}
+                  onStatus={setGuideStatus}
                 />
+              </MessageScrollerItem>
+              {guideStatus === "done" && (
+                <MessageScrollerItem>
+                  <ChatBubble role="assistant">
+                    <p>Anything else? Type your question below. I can help with:</p>
+                    <ul className="mt-gutter-xs list-disc pl-gutter-lg">
+                      {ASK_TOPICS.map((topic) => (
+                        <li key={topic}>{topic}</li>
+                      ))}
+                    </ul>
+                  </ChatBubble>
+                </MessageScrollerItem>
               )}
-              {turn.reply.kind === "answered" && <Answer answer={turn.reply.answer} venue={venue} onShowOnMap={showOnMap} />}
-            </ChatBubble>
-          </Fragment>
-        ))}
-      </div>
+              {turns.map((turn) => (
+                <MessageScrollerItem key={turn.id} messageId={`turn-${turn.id}`} scrollAnchor className="flex flex-col gap-gutter-sm">
+                  <ChatBubble role="user">{turn.question}</ChatBubble>
+                  <ChatBubble role="assistant">
+                    {turn.reply.kind === "asking" && <TypingIndicator />}
+                    {turn.reply.kind === "error" && (
+                      <ErrorState
+                        message={turn.reply.error.messageEn}
+                        staffPhrase={turn.reply.error.staffPhrase ?? HELP_PHRASE}
+                        onRetry={() => void answerTurn(turn.id, turn.question)}
+                      />
+                    )}
+                    {turn.reply.kind === "answered" && <Answer answer={turn.reply.answer} venue={venue} onShowOnMap={showOnMap} />}
+                  </ChatBubble>
+                </MessageScrollerItem>
+              ))}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
 
-      <div className="sticky bottom-0 flex flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
+      <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
         <div className="grid grid-cols-3 gap-gutter-xs">
           <Button variant="secondary" size="sm" onClick={() => setSheet("map")}>Map</Button>
           <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}>Notices</Button>
@@ -182,7 +204,6 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed }
         </div>
         <ChatComposer onSend={ask} placeholder="Ask about the venue…" />
       </div>
-      <div ref={endRef} />
 
       <BottomSheet open={sheet === "map"} onClose={closeSheet} title="Venue map">
         <VenueMapCard venueId={venueId} eventId={eventId} focus={mapFocus} />
