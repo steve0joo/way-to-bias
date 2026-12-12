@@ -5,6 +5,7 @@ import type { AppState } from "@/types/contracts";
 import { appReducer, type AppAction } from "./reducer";
 import {
   clearAppStorage,
+  clearAppStorageOnNewTab,
   defaultDemoSettings,
   loadDemoSettings,
   loadState,
@@ -41,6 +42,7 @@ export function useAppState(): {
   const [{ app, demo }, send] = useReducer(hookReducer, { app: null, demo: defaultDemoSettings });
 
   useEffect(() => {
+    clearAppStorageOnNewTab(sessionStorage, localStorage);
     send({ type: "hydrated", app: loadState(localStorage), demo: loadDemoSettings(localStorage) });
   }, []);
 
