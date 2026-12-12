@@ -229,9 +229,9 @@ describe("PosterScreen ticket profile", () => {
     render(<PosterScreen onConfirmed={vi.fn()} />);
     upload();
     await screen.findByText("Is this your venue?");
-    fireEvent.click(screen.getByRole("button", { name: "Standing" }));
-    fireEvent.click(screen.getByRole("button", { name: "No pre-order" }));
-    expect(screen.getByRole("button", { name: "Standing" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: /Standing/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /No pre-order/ }));
+    expect((screen.getByRole("radio", { name: /Standing/ }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(savedProfile(key)).toEqual({ seat: "standing", goodsPreordered: false });
   });

@@ -13,11 +13,12 @@ import { EMPTY_PROFILE, saveProfile } from "@/components/arrival/fanProfile";
 import { requestNotices } from "@/components/arrival/officialNotices";
 import { ApiRequestError, fetchApi } from "@/lib/http/fetchApi";
 import { UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image/resize";
-import { isAllowedNoticeUrl, UNSUPPORTED_TICKET_SITE } from "@/lib/notice/client";
 import { getVenue, VENUES } from "@/lib/venues";
 import { concertFromPoster, concertKey } from "@/lib/venues/concert";
-import type { ApiError, FanProfile, ImageInput, PosterReadRequest, PosterReadResult, SeatType, VenueId } from "@/types/contracts";
+import type { ApiError, FanProfile, ImageInput, PosterReadRequest, PosterReadResult, VenueId } from "@/types/contracts";
 import { preparePoster } from "./posterImage";
+import { TicketInfo } from "./TicketInfo";
+import { checkTicketLink, SUPPORTED_TICKET_SITES } from "./ticketLink";
 
 export type PosterScreenProps = {
   onConfirmed(venueId: VenueId, poster: PosterReadResult, noticeUrl?: string): void;
@@ -29,6 +30,7 @@ type View =
   | { kind: "read"; poster: PosterReadResult; fromLink: boolean }
   | { kind: "error"; error: ApiError["error"]; request: PosterReadRequest };
 
+const SITES_SENTENCE = `Works with ${SUPPORTED_TICKET_SITES.slice(0, -1).join(", ")} and ${SUPPORTED_TICKET_SITES.at(-1)} pages.`;
 
 export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [view, setView] = useState<View>({ kind: "idle" });
@@ -36,11 +38,12 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   const [link, setLink] = useState("");
   const [profile, setProfile] = useState<FanProfile>(EMPTY_PROFILE);
 
-  const trimmedUrl = noticeUrl.trim();
-  const noticeProblem = trimmedUrl && !isAllowedNoticeUrl(trimmedUrl) ? UNSUPPORTED_TICKET_SITE : null;
+  const noticeCheck = checkTicketLink(noticeUrl);
+  const noticeProblem = noticeCheck.kind === "problem" ? noticeCheck.message : null;
+  const confirmedNoticeUrl = noticeCheck.kind === "ok" ? noticeCheck.url : undefined;
 
-  const trimmedLink = link.trim();
-  const linkProblem = trimmedLink && !isAllowedNoticeUrl(trimmedLink) ? UNSUPPORTED_TICKET_SITE : null;
+  const linkCheck = checkTicketLink(link);
+  const linkProblem = linkCheck.kind === "problem" ? linkCheck.message : null;
 
   async function send(request: PosterReadRequest) {
     setProfile(EMPTY_PROFILE);
@@ -57,8 +60,7 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
   }
 
   function submitLink() {
-    if (!trimmedLink || linkProblem) return;
-    void send({ noticeUrl: trimmedLink });
+    if (linkCheck.kind === "ok") void send({ noticeUrl: linkCheck.url });
   }
 
   async function onFile(file: File) {
@@ -74,10 +76,10 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
 
   function confirm(venueId: VenueId, poster: PosterReadResult) {
     if (noticeProblem) return;
-    const concert = concertFromPoster(venueId, poster, trimmedUrl);
+    const concert = concertFromPoster(venueId, poster, confirmedNoticeUrl);
     saveProfile(concertKey(concert), profile);
     void requestNotices(concert).catch(() => undefined);
-    onConfirmed(venueId, poster, trimmedUrl || undefined);
+    onConfirmed(venueId, poster, confirmedNoticeUrl);
   }
 
   const upload = (message?: string) => (
@@ -98,8 +100,9 @@ export function PosterScreen({ onConfirmed }: PosterScreenProps) {
           inputMode="url"
           placeholder="https://nol.yanolja.com/ticket/products/…"
         />
+        <p className="text-body-sm text-on-surface-variant">{SITES_SENTENCE}</p>
         {linkProblem && <p className="text-body-sm text-error">{linkProblem}</p>}
-        <Button type="submit" variant="secondary" disabled={!trimmedLink || Boolean(linkProblem)}>
+        <Button type="submit" variant="secondary" disabled={linkCheck.kind !== "ok"}>
           Use this link
         </Button>
       </form>
@@ -258,47 +261,5 @@ function Extracted({ poster }: { poster: PosterReadResult }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-const SEATS: [SeatType, string][] = [
-  ["standing", "Standing"],
-  ["reserved", "Reserved seat"],
-  ["unknown", "Not sure"],
-];
-const GOODS: [boolean, string][] = [
-  [true, "I pre-ordered MD"],
-  [false, "No pre-order"],
-];
-
-function TicketInfo({ profile, onChange }: { profile: FanProfile; onChange(p: FanProfile): void }) {
-  return (
-    <div className="flex flex-col gap-gutter-sm">
-      <p className="text-body-sm text-on-surface-variant">Choose your seat type for arrival directions. This is optional and saved on this phone.</p>
-      <div className="flex flex-wrap gap-gutter-xs">
-        {SEATS.map(([seat, label]) => (
-          <Button
-            key={seat}
-            variant={profile.seat === seat ? "inverse" : "secondary"}
-            aria-pressed={profile.seat === seat}
-            onClick={() => onChange({ ...profile, seat })}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-gutter-xs">
-        {GOODS.map(([preordered, label]) => (
-          <Button
-            key={label}
-            variant={profile.goodsPreordered === preordered ? "inverse" : "secondary"}
-            aria-pressed={profile.goodsPreordered === preordered}
-            onClick={() => onChange({ ...profile, goodsPreordered: preordered })}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-    </div>
   );
 }
