@@ -72,6 +72,13 @@ describe("ArrivalGuideThread", () => {
     expect(fetchApi.mock.calls[1][1].body.profile.seat).toBe("reserved");
   });
 
+  it("lines the quick replies up with the start of the chat bubbles, not the avatar", async () => {
+    fetchApi.mockResolvedValueOnce({ followUp: "seat", steps: [], lineFound: true });
+    render(<ArrivalGuideThread venueId="kspo-dome" notices={[]} />);
+    const replies = await screen.findByRole("group", { name: "Quick replies" });
+    expect(replies.closest("[data-slot=chat-bubble-aside]")).toBeTruthy();
+  });
+
   it("keeps the question and the fan's answer as chat bubbles and drops the quick replies", async () => {
     fetchApi.mockResolvedValueOnce({ followUp: "seat", steps: [], lineFound: true }).mockResolvedValueOnce(guide);
     render(<ArrivalGuideThread venueId="kspo-dome" notices={[]} />);

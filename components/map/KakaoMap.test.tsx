@@ -181,6 +181,27 @@ describe("KakaoMap", () => {
     expect(points.map((content) => content.dataset.point)).toEqual(["step", "current", "step"]);
   });
 
+  it("makes numbered pins named buttons that report which pin was pressed", async () => {
+    const onAnchorClick = vi.fn();
+    render(
+      <KakaoMap segments={[]} anchors={anchors} anchorLabels={["1", "2", "3"]} anchorNames={["Gate", "Lockers", "MD booth"]} onAnchorClick={onAnchorClick} currentAnchor={-1} me={null} />,
+    );
+    await waitFor(() => expect(FakeCustomOverlay.instances.length).toBe(3));
+    const overlays = FakeCustomOverlay.instances;
+    const pins = overlays.map((overlay) => overlay.options.content as HTMLElement);
+    expect(pins.map((pin) => pin.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON"]);
+    expect(pins[1].getAttribute("aria-label")).toBe("2. Lockers");
+    expect(overlays.every((overlay) => overlay.options.clickable === true)).toBe(true);
+    pins[1].click();
+    expect(onAnchorClick).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it("keeps pins as plain marks when nothing listens for a press", async () => {
+    render(<KakaoMap segments={[]} anchors={anchors} anchorLabels={["1", "2", "3"]} currentAnchor={-1} me={null} />);
+    await waitFor(() => expect(FakeCustomOverlay.instances.length).toBe(3));
+    expect(FakeCustomOverlay.instances.every((overlay) => (overlay.options.content as HTMLElement).tagName === "DIV")).toBe(true);
+  });
+
   it("marks no pin when nothing is chosen", async () => {
     render(<KakaoMap segments={[]} anchors={anchors} anchorLabels={["1", "2", "3"]} currentAnchor={-1} me={null} />);
     await waitFor(() => expect(FakeCustomOverlay.instances.length).toBe(3));

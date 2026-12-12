@@ -7,6 +7,7 @@ import { AccountScreen } from "@/components/prep/AccountScreen";
 import { Badge } from "@/components/ui/Badge";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { BellIcon, MapIcon, MegaphoneIcon } from "@/components/ui/icons";
 import { Card } from "@/components/ui/Card";
 import { ChatBubble } from "@/components/ui/ChatBubble";
 import { ChatComposer } from "@/components/ui/ChatComposer";
@@ -160,7 +161,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className="flex-1">
           <MessageScrollerViewport>
-            <MessageScrollerContent aria-label="Arrival chat" className="gap-gutter-sm px-page-margin py-gutter-md">
+            <MessageScrollerContent aria-label="Arrival chat" className="gap-gutter-md px-page-margin pt-gutter-lg pb-gutter-lg">
               <MessageScrollerItem>
                 <Marker variant="separator">
                   <MarkerContent>Arrived</MarkerContent>
@@ -189,7 +190,7 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
                 </MessageScrollerItem>
               )}
               {turns.map((turn) => (
-                <MessageScrollerItem key={turn.id} messageId={`turn-${turn.id}`} scrollAnchor className="flex flex-col gap-gutter-sm">
+                <MessageScrollerItem key={turn.id} messageId={`turn-${turn.id}`} scrollAnchor className="flex flex-col gap-gutter-md">
                   <ChatBubble role="user">{turn.question}</ChatBubble>
                   <ChatBubble role="assistant">
                     {turn.reply.kind === "asking" && <TypingIndicator />}
@@ -210,11 +211,11 @@ function ConcertArrival({ venueId, poster, subscription, concert, onSubscribed, 
         </MessageScroller>
       </MessageScrollerProvider>
 
-      <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin py-gutter-sm">
-        <div className="grid grid-cols-3 gap-gutter-xs">
-          <Button variant="secondary" size="sm" onClick={() => setSheet("map")}>Map</Button>
-          <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}>Notices</Button>
-          <Button variant="secondary" size="sm" onClick={() => setSheet("alerts")}>Alerts</Button>
+      <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface px-page-margin pt-gutter-sm pb-gutter-md">
+        <div className="grid grid-cols-3 gap-gutter-sm">
+          <Button variant="secondary" size="sm" onClick={() => setSheet("map")}><MapIcon className="size-4 shrink-0" />Map</Button>
+          <Button variant="secondary" size="sm" onClick={() => setSheet("notices")}><MegaphoneIcon className="size-4 shrink-0" />Notices</Button>
+          <Button variant="secondary" size="sm" onClick={() => setSheet("alerts")}><BellIcon className="size-4 shrink-0" />Alerts</Button>
         </div>
         <ChatComposer onSend={ask} placeholder="Ask about the venue…" />
       </div>

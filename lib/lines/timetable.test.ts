@@ -31,6 +31,12 @@ describe("destinationsFromTimetables", () => {
     expect(d!.reverse).toEqual(["방화"]);
   });
 
+  it("타는 방향의 INOUT_TAG를 함께 돌려준다", () => {
+    const there = destinationsFromTimetables({ board: gwanghwamun, alight: olympicPark });
+    const back = destinationsFromTimetables({ board: olympicPark, alight: gwanghwamun });
+    expect(new Set([there!.tag, back!.tag])).toEqual(new Set(["1", "2"]));
+  });
+
   it("올림픽공원→광화문: 방화행이 reaching이다", () => {
     const d = destinationsFromTimetables({ board: olympicPark, alight: gwanghwamun });
     expect(d).not.toBeNull();

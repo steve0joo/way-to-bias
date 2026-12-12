@@ -88,8 +88,16 @@ describe("범위 안 부품", () => {
     expect(screen.getByLabelText("Take or choose a photo").hasAttribute("capture")).toBe(false);
   });
   it("AppHeader", () => {
-    render(<AppHeader title="Road to Bias" subtitle="Transit Guide" />);
+    render(<AppHeader title="Way to My Bias" subtitle="Transit Guide" />);
     expect(screen.getByRole("banner").textContent).toContain("Transit Guide");
+  });
+  it("AppHeader shows the logo as a home link named by the title", () => {
+    render(<AppHeader title="Way to My Bias" />);
+    const home = screen.getByRole("link", { name: "Way to My Bias" });
+    expect(home.getAttribute("href")).toBe("/");
+    const logo = home.querySelector("img");
+    expect(logo?.getAttribute("alt")).toBe("");
+    expect(logo?.getAttribute("draggable")).toBe("false");
   });
 });
 

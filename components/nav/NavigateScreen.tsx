@@ -171,8 +171,8 @@ export function NavigateScreen({
   return (
     <div className="flex h-full flex-col">
       <StepBand step={step} total={route.steps.length} />
-      <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto pb-gutter-md pt-gutter-md">
-        <div className="flex min-h-80 flex-auto shrink-0 flex-col px-gutter-md">
+      <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto">
+        <div className="flex min-h-80 flex-1 flex-col">
           <StepScene
             step={step}
             view={viewChoice?.step === stepIndex ? viewChoice.view : mode === "sim" ? "map" : "scene"}
@@ -182,7 +182,6 @@ export function NavigateScreen({
         </div>
         <StepFoot
           step={step}
-          onCheckSign={openSignCheck}
           onHowToPay={() => setPayStep(stepIndex)}
           actions={
             <Button
@@ -204,6 +203,26 @@ export function NavigateScreen({
       />
       <BottomSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="Trip options">
         <div className="flex flex-col gap-gutter-md">
+          <Toggle
+            label="Simulated walk"
+            description="Practice the route without moving"
+            checked={mode === "sim"}
+            onChange={(on) => {
+              setOptionsOpen(false);
+              changeMode(on);
+            }}
+          />
+          {step.signCheck && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setOptionsOpen(false);
+                openSignCheck();
+              }}
+            >
+              Check a sign
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={() => {
@@ -214,15 +233,6 @@ export function NavigateScreen({
           >
             Routes
           </Button>
-          <Toggle
-            label="Simulated walk"
-            description="Practice the route without moving"
-            checked={mode === "sim"}
-            onChange={(on) => {
-              setOptionsOpen(false);
-              changeMode(on);
-            }}
-          />
           {needsPermission && (
             <Button
               variant="outline"

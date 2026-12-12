@@ -9,3 +9,8 @@ export function DeviceFrame({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+export function scrollScreenToTop() {
+  document.getElementById(DEVICE_FRAME_ID)?.firstElementChild?.scrollTo?.({ top: 0, behavior: "instant" });
+  window.scrollTo({ top: 0, behavior: "instant" });
+}

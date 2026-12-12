@@ -11,6 +11,12 @@ export function topCropBox(width: number, height: number): CropBox | null {
   return { sx: 0, sy: 0, sw: width, sh: Math.round(width * CROP_RATIO) };
 }
 
+export type PosterFocusClass = "object-top" | "object-center";
+
+export function posterFocusClass(width: number, height: number): PosterFocusClass {
+  return topCropBox(width, height) ? "object-top" : "object-center";
+}
+
 async function cropTop(file: Blob): Promise<Blob> {
   let bitmap: ImageBitmap;
   try {

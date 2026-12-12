@@ -36,7 +36,7 @@
 | 판정 | `verdict-{follow,not-this-way,both,neutral}-{bg,text}` `mark-yes` `mark-no` | 표지판 판정, ✓/✕ 칩, 배지. `not-this-way`·`both`·`neutral` 값은 시안에 없어 시안의 색 안에서 정했다 |
 | 띠 | `band-{lime,tint,candy,papaya,crimson,aubergine,accent}` + `on-band-*` | `ScreenBand`의 바탕과 글자. `band-accent`(노랑)는 짙은 띠 위의 강조 글자 |
 | 그림 | `art-{accent,aubergine,papaya,candy,steel,ink}-*` | 단계 그림(`components/nav/StepScene`)과 결제 안내 그림의 음영 색. 시안 SVG에서 옮긴 값이다. 그림 밖에서는 쓰지 않는다 |
-| 그 밖 | `scrim` `staff-bg` `staff-text` `location` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 |
+| 그 밖 | `scrim` `staff-bg` `staff-text` `location` `device-frame` | 시트 뒤 가림막 / 직원용 문장 전체 화면 / 지도의 현재 위치 점 / 넓은 화면에서 앱을 감싸는 휴대폰 프레임 테두리(`#000000`, 시안에 없는 값으로 휴대폰처럼 검은색이다. 사용자 결정 2026-12-12) |
 | 글꼴 | `font-billboard` `font-display` `font-sans` `font-ko` | Anton(OFL, 화면 제목 전용) / Inter / Inter / Noto Sans KR |
 | 크기 | `text-label-eyebrow` … `text-display-md-mobile`, `text-billboard`(32px), `text-billboard-lg`(44px, 전체 경로의 총 시간), `text-billboard-xl`(56px, 고른 경로의 분 수), `text-sign`(20px), `text-staff`(28px) | 화면 제목이 가장 크다 |
 | 모서리 | `rounded-sm/md/lg/xl/screen` | 6 / 12 / 24 / 36 / 44px. 카드 `lg`, 그림 영역 `xl`, 화면을 덮는 띠 `screen`, 버튼과 입력칸은 `rounded-full` |
@@ -70,7 +70,7 @@
 | `StepProgress` | `6 / 10`과 단계 눈금. 오른쪽 `label`에 탈것 칩이나 `Arrived` | 비율 막대 (→ `SegmentedProgress`) |
 
 **범위 안 (카탈로그)** — PRD 화면에 필요하다.
-`ChatBubble`·`ChatComposer`·`QuickReplies`·`TypingIndicator`(A1 대화의 말풍선, 하단 입력칸, 빠른 답장, 입력 중 표시, ADR-035) · `MessageScroller`·`Message`·`Bubble`·`Marker`(shadcn 채팅 부품을 토큰으로 옮긴 것. 대화만 스크롤하는 영역과 맨 아래로 버튼, 아바타가 붙는 한 턴, 말풍선 면, 구분선·상태 줄. `ChatBubble`은 `Message`+`Bubble`로 그린다, ADR-037) · `ChoiceItem`(고를 수 있는 목록 항목. `selected`는 굵은 primary 테두리·연한 초록 바탕·채운 번호로 고른 상태를 드러낸다. A1 지도 시트의 장소 목록이 쓴다) · `Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안. 줄 모양은 `lines`, 목록·사진 자리는 `SkeletonShape`로 그린다. 색은 `bg-surface-low`) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 사진 찍기 또는 고르기. 시연 표지판은 저장된 이미지를 고르므로 카메라만 여는 `capture`를 두지 않는다) · `AppHeader`(화면 맨 위 로고. 길게 누르면 숨은 메뉴, PRD `시연 보조`).
+`ChatBubble`·`ChatComposer`·`QuickReplies`·`TypingIndicator`(A1 대화의 말풍선, 하단 입력칸, 빠른 답장, 입력 중 표시, ADR-035) · `MessageScroller`·`Message`·`Bubble`·`Marker`(shadcn 채팅 부품을 토큰으로 옮긴 것. 대화만 스크롤하는 영역과 맨 아래로 버튼, 아바타가 붙는 한 턴, 말풍선 면, 구분선·상태 줄. `ChatBubble`은 `Message`+`Bubble`로 그린다, ADR-037) · `ChoiceItem`(고를 수 있는 목록 항목. `selected`는 굵은 primary 테두리·연한 초록 바탕·채운 번호로 고른 상태를 드러낸다. A1 지도 시트의 장소 목록이 쓴다) · `Badge`(짧은 상태·"Ignored"·알림 카테고리) · `Alert`(한 줄 안내) · `Toast`(Radix Toast. 오른쪽에서 들어와 약 6초 뒤 왼쪽으로 나가고, 눌러 두면 멈추며 왼쪽으로 밀어 닫는다. 지금 쓰는 화면은 없다, ADR-043) · `Input`(장소·계정 검색) · `Tabs`(모드 전환) · `Toggle`(Simulated walk) · `Skeleton`(기다리는 동안. 줄 모양은 `lines`, 목록·사진 자리는 `SkeletonShape`로 그린다. 색은 `bg-surface-low`) · `StepBanner`("Step 5 of 10"+노선 색) · `BottomSheet`(판정 시트 S1) · `SignComparisonCard`(읽은 표지 vs 찾는 표지) · `UploadDropzone`(포스터·표지판 사진 찍기 또는 고르기. 시연 표지판은 저장된 이미지를 고르므로 카메라만 여는 `capture`를 두지 않는다) · `AppHeader`(화면 맨 위 로고. 길게 누르면 숨은 메뉴, PRD `시연 보조`).
 
 **범위 밖 (ADR-014)** — 만들어만 두었고 어느 화면에서도 쓰지 않는다. 쓰려면 PRD를 먼저 바꾼다.
 `Carousel` · `RadioCard` · `Select` · `SegmentedProgress` · `MapToggle` · `ShareCard`(네이버 연결 대신 일반 링크).

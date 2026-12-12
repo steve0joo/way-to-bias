@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitForElementToBeRemoved } from "@testing-library/react";
 import { Button } from "./Button";
 import { KoSignChip } from "./KoSignChip";
 import { StaffPhraseCard } from "./StaffPhraseCard";
@@ -41,15 +41,15 @@ describe("KoSignChip", () => {
 });
 
 describe("StaffPhraseCard", () => {
-  it("opens a full-screen dialog with Korean and English, then closes", () => {
+  it("opens a full-screen dialog with Korean and English, then closes", async () => {
     render(<StaffPhraseCard ko="3번 출구가 어디예요?" en="Where is exit 3?" />);
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /3번 출구가 어디예요\?/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Full screen: Where is exit 3?" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("3번 출구가 어디예요?");
     expect(dialog.textContent).toContain("Where is exit 3?");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitForElementToBeRemoved(() => screen.queryByRole("dialog"));
   });
 });
 
@@ -66,7 +66,8 @@ describe("ErrorState", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledOnce();
     expect(screen.getByText("X search isn't responding right now.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /도움이 필요해요\./ })).toBeTruthy();
+    expect(screen.getByText("도움이 필요해요.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Full screen: I need help." })).toBeTruthy();
   });
   it("omits Retry when no handler is given", () => {
     render(<ErrorState message="Oops" />);
