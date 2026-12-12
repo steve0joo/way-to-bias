@@ -43,6 +43,12 @@ export type TargetResolver = (ride: RideQuery, nowIso: string) => Promise<RideTa
 
 type Stations = { rows: StationRow[]; en: Record<string, string> };
 
+type StationNaming = (name: string) => KoText;
+
+type Found = { targets: RideTargets; text: StationNaming };
+
+type TargetFinder = (ride: RideQuery, nowIso: string) => Promise<Found>;
+
 class ParseFailed extends Error {}
 
 function lineData(ride: RideQuery): RideTargets {
@@ -81,14 +87,15 @@ async function withLiveToward(
   ride: RideQuery,
   targets: RideTargets,
   fetchArrivals: (stationName: string) => Promise<unknown>,
+  text: StationNaming,
 ): Promise<RideTargets> {
   if (!ride.next) return targets;
   try {
     const arrivals = parseArrivals(await fetchArrivals(normalizeName(ride.from)), ride.lineName);
     const confirmed = arrivals && confirmToward(arrivals, ride.next);
     if (!arrivals || !confirmed) return targets;
-    const from = label(stationText(stripParens(ride.from)));
-    const next = label(targets.platform.toward ?? stationText(stripParens(ride.next)));
+    const from = label(text(ride.from));
+    const next = label(targets.platform.toward ?? text(ride.next));
     const evidenceEn = `${targets.platform.evidenceEn} Live arrivals at ${from} show trains toward ${next}.`;
     const oppositeToward = arrivals
       .filter((a) => confirmed.updn !== "" && a.updn !== "" && a.updn !== confirmed.updn)
@@ -100,14 +107,16 @@ async function withLiveToward(
 }
 
 export function createTargetResolver(deps: SeoulDeps | null): TargetResolver {
-  const findTargets = timetableResolver(deps);
+  const findTargets = timetableFinder(deps);
   const fetchArrivals = deps?.fetchArrivals;
-  if (!fetchArrivals) return findTargets;
-  return async (ride, nowIso) => withLiveToward(ride, await findTargets(ride, nowIso), fetchArrivals);
+  return async (ride, nowIso) => {
+    const { targets, text } = await findTargets(ride, nowIso);
+    return fetchArrivals ? withLiveToward(ride, targets, fetchArrivals, text) : targets;
+  };
 }
 
-function timetableResolver(deps: SeoulDeps | null): TargetResolver {
-  if (!deps?.fetchStationList || !deps.fetchTimetable) return async (ride) => lineData(ride);
+function timetableFinder(deps: SeoulDeps | null): TargetFinder {
+  if (!deps?.fetchStationList || !deps.fetchTimetable) return async (ride) => ({ targets: lineData(ride), text: stationText });
   const { fetchStationList, fetchTimetable } = deps;
 
   const stationCache = new Map<string, Promise<Stations>>();
@@ -127,6 +136,14 @@ function timetableResolver(deps: SeoulDeps | null): TargetResolver {
       return rows;
     });
 
+  const namingOf =
+    (stations: Stations): StationNaming =>
+    (name) => {
+      const ko = stripParens(name);
+      const en = stations.en[normalizeName(ko)];
+      return en ? { ko, en } : stationText(ko);
+    };
+
   async function fromTimetable(ride: RideQuery, nowIso: string, stations: Stations): Promise<RideTargets | null> {
     const boardCd = findStationCd(stations.rows, ride.lineName, ride.from);
     const alightCd = findStationCd(stations.rows, ride.lineName, ride.to);
@@ -145,11 +162,7 @@ function timetableResolver(deps: SeoulDeps | null): TargetResolver {
     );
     if (destinations === null) return null;
 
-    const text = (name: string): KoText => {
-      const ko = stripParens(name);
-      const en = stations.en[normalizeName(ko)];
-      return en ? { ko, en } : stationText(ko);
-    };
+    const text = namingOf(stations);
     const { branch, platform } = targetsFromTimetable({
       line: lineRef(ride.lineName),
       from: text(ride.from),
@@ -175,10 +188,10 @@ function timetableResolver(deps: SeoulDeps | null): TargetResolver {
     try {
       stations = await loadStations();
     } catch {
-      return lineData(ride);
+      return { targets: lineData(ride), text: stationText };
     }
     const targets = await targetsWith(ride, nowIso, stations);
     const lines = linesAtStation(stations.rows, ride.from);
-    return lines.length === 0 ? targets : { ...targets, linesAtBoarding: lines };
+    return { targets: lines.length === 0 ? targets : { ...targets, linesAtBoarding: lines }, text: namingOf(stations) };
   };
 }
